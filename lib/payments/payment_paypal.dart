@@ -1248,13 +1248,22 @@ class MyApp extends State<PaypalPayment> with TickerProviderStateMixin  {
               currency: e[4],
               amount_due: e[5],
               status: e[6],
-              tourist: e[7],
-              invoiced_amount: e[8],
-              tax: e[9],
-              amount_paid: e[10],
-              payer_names: e[11],
-              date_paid: e[12],
-              method: e[13]
+              // These seven were each one or more places out. The server
+              // sends amount_paid at 7 and invoiced_amount at 12, so the page
+              // was showing the tourist's name as the invoice total and the
+              // payment date as the amount already paid.
+              amount_paid: e.length > 18 && e[18].trim().isNotEmpty
+                  // Everything ever paid against this invoice. The invoice row
+                  // itself keeps only the latest payment, so an instalment plan
+                  // understated it.
+                  ? e[18]
+                  : e[7],
+              tourist: e[8],
+              payer_names: e[9],
+              date_paid: e[10],
+              method: e[11],
+              invoiced_amount: e[12],
+              tax: e[13]
           );
           // 14/15/16 are the display-currency view appended by get_invoice.
           // Older responses stop at 13, so fall back to the invoice's own

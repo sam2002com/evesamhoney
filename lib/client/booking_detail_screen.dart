@@ -3338,7 +3338,12 @@ class _BookingInvoice {
       invoiceDate: data[3].toString(),
       currency: data[4].toString(),
       amountDue: data[5].toString(),
-      amountPaid: data[7].toString(),
+      // Everything paid against the invoice, appended by the server at 18. The
+      // invoice row's own column holds only the latest payment, so a booking
+      // settled in instalments read low. Older API builds stop short of 18.
+      amountPaid: (data.length > 18 && data[18].toString().trim().isNotEmpty)
+          ? data[18].toString()
+          : data[7].toString(),
       status: data[6].toString(),
     );
   }
