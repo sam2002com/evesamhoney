@@ -1,0 +1,14 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(/c/xampp/php/php.exe \"C:/Users/Admin/AppData/Local/Temp/claude/c--Users-Admin-StudioProjects-laquetesafaris/02488610-28e2-4ded-bfd7-6d5ea67fa47f/scratchpad/test_delete.php\")",
+      "Bash(/c/xampp/php/php.exe -r ' *)",
+      "Bash(/c/xampp/php/php.exe C:/Users/Admin/AppData/Local/Temp/claude/c--Users-Admin-StudioProjects-laquetesafaris/02488610-28e2-4ded-bfd7-6d5ea67fa47f/scratchpad/probe_invoice.php BP2A.250605.031.A3 5)",
+      "Bash(/c/xampp/php/php.exe -l \"C:/xampp/htdocs/laquete_tours/appi/mpesa/booking_stk_push.php\")",
+      "Bash(/c/xampp/php/php.exe -l \"C:/xampp/htdocs/laquete_tours/appi/mpesa/mpesa_helpers.php\")",
+      "Bash(/c/xampp/php/php.exe C:/Users/Admin/AppData/Local/Temp/claude/c--Users-Admin-StudioProjects-laquetesafaris/02488610-28e2-4ded-bfd7-6d5ea67fa47f/scratchpad/test_mpesa_kes.php)",
+      "Bash(/c/xampp/php/php.exe -l \"C:/xampp/htdocs/laquete_tours/appi/profile_update.php\")",
+      "Bash(grep -n 'invoice_amount,$\\\\|_summaryTile\\(\"Amount\"' /c/Users/Admin/StudioProjects/laquetesafaris/lib/payments/payment_paypal.dart)"
+    ]
+  }
+}

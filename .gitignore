@@ -1,0 +1,81 @@
+# Miscellaneous
+*.class
+*.log
+*.pyc
+*.swp
+.DS_Store
+.atom/
+.buildlog/
+.history
+.svn/
+migrate_working_dir/
+
+# IntelliJ related
+*.iml
+*.ipr
+*.iws
+.idea/
+
+# The .vscode folder contains launch configuration and tasks you configure in
+# VS Code which you may wish to be included in version control, so this line
+# is commented out by default.
+#.vscode/
+
+# Flutter/Dart/Pub related
+**/doc/api/
+**/ios/Flutter/.last_build_id
+.dart_tool/
+.flutter-plugins
+.flutter-plugins-dependencies
+.packages
+.pub-cache/
+.pub/
+/build/
+
+# Symbolication related
+app.*.symbols
+
+# Obfuscation related
+app.*.map.json
+
+# Android Studio will place build artifacts here
+/android/app/debug
+/android/app/profile
+/android/app/release
+
+# deployment credentials - never commit
+.secrets.ini
+*.sql.gz
+
+# --- credentials and signing material: never commit ---
+# The rule above named .secrets.ini, but the file this project actually uses is
+# _secrets.py, and it holds the production SSH password. The signing key cannot
+# be rotated once an app is published, so it must never reach a remote either.
+_secrets.py
+apk signing key/
+*.jks
+*.keystore
+*.pepk
+*.p12
+# Copies of the server's own config, pulled down for comparison. These carry the
+# production database user and password.
+dbinfo.remote.php
+dbinfo.inc.remote.php
+*.remote.php
+
+# --- build output and local scratch ---
+build/
+.gradle-user/
+qa/
+*.apk
+*.aab
+
+# A stray empty repository - no files, no commits, remote github.com/sam2002com/git.
+# Git refuses to add a directory holding another repo, which is what blocked the
+# first commit. Ignored rather than deleted; safe to remove by hand.
+git/
+
+# A local debug script with several database passwords hardcoded in it,
+# including production's and a root one. Not on the server (404), and not
+# something to publish either.
+appi/find_database.php

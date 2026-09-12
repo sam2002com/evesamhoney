@@ -1,0 +1,134 @@
+{
+    "stops": [
+        {
+            "shape": "travel",
+            "name": "Amboseli",
+            "day": 1,
+            "category": "travel",
+            "start": 480,
+            "end": 600,
+            "duration": 120,
+            "accommodation": 0,
+            "nights": 0,
+            "km": 0
+        },
+        {
+            "shape": "visit",
+            "name": "Amboseli",
+            "day": 1,
+            "category": "game park",
+            "start": 630,
+            "end": 930,
+            "duration": 300,
+            "accommodation": 0,
+            "nights": 0,
+            "km": 0
+        },
+        {
+            "shape": "travel",
+            "name": "Karen Museum",
+            "day": 1,
+            "category": "travel",
+            "start": 960,
+            "end": 990,
+            "duration": 30,
+            "accommodation": 0,
+            "nights": 0,
+            "km": 15
+        },
+        {
+            "shape": "visit",
+            "name": "Karen Museum",
+            "day": 1,
+            "category": "museum",
+            "start": 1020,
+            "end": 1140,
+            "duration": 120,
+            "accommodation": 0,
+            "nights": 0,
+            "km": 0
+        },
+        {
+            "shape": "travel",
+            "name": "Diani",
+            "day": 1,
+            "category": "travel",
+            "start": 1170,
+            "end": 1770,
+            "duration": 600,
+            "accommodation": 0,
+            "nights": 0,
+            "km": 461
+        },
+        {
+            "shape": "visit",
+            "name": "Diani",
+            "day": 1,
+            "category": "beach",
+            "start": 1800,
+            "end": 2040,
+            "duration": 240,
+            "accommodation": 0,
+            "nights": 0,
+            "km": 0
+        },
+        {
+            "shape": "travel",
+            "name": "Sarova",
+            "day": 1,
+            "category": "travel",
+            "start": 2070,
+            "end": 2670,
+            "duration": 600,
+            "accommodation": 0,
+            "nights": 0,
+            "km": 456
+        },
+        {
+            "shape": "stay",
+            "name": "Sarova",
+            "day": 1,
+            "category": "accommodation",
+            "start": 2700,
+            "end": 600,
+            "duration": 0,
+            "accommodation": 1,
+            "nights": 2,
+            "km": 0
+        },
+        {
+            "shape": "travel",
+            "name": "Nairobi Park",
+            "day": 2,
+            "category": "travel",
+            "start": 480,
+            "end": 510,
+            "duration": 30,
+            "accommodation": 0,
+            "nights": 0,
+            "km": 11
+        },
+        {
+            "shape": "visit",
+            "name": "Nairobi Park",
+            "day": 2,
+            "category": "game park",
+            "start": 540,
+            "end": 840,
+            "duration": 300,
+            "accommodation": 0,
+            "nights": 0,
+            "km": 0
+        }
+    ],
+    "warnings": [
+        {
+            "day": 1,
+            "ends": 1140
+        },
+        {
+            "day": 1,
+            "ends": 2040
+        }
+    ]
+}

@@ -1,0 +1,677 @@
+import 'dart:async';
+import '../log.dart';
+import 'dart:convert';
+import 'package:flutter/material.dart';
+import 'package:LaQuete/config.dart';
+import 'package:LaQuete/httpclient.dart';
+import 'package:LaQuete/models/booking_models.dart';
+import 'package:LaQuete/component/loading.dart';
+import 'package:url_launcher/url_launcher.dart';
+import '../component/app_background.dart';
+import '../component/page_header.dart';
+import '../features/pa_translator/pa_translator_screen.dart';
+import '../features/sightings/sightings_screen.dart';
+import '../features/trip_talk/trip_talk_screen.dart';
+import '../localization/app_language_controller.dart';
+import '../client/faq_screen.dart';
+
+HttpClient httpClient = HttpClient();
+
+class GuideItineraryScreen extends StatefulWidget {
+  final String bookingId;
+
+  GuideItineraryScreen({Key? key, required this.bookingId}) : super(key: key);
+
+  @override
+  _GuideItineraryScreenState createState() => _GuideItineraryScreenState();
+}
+
+class _GuideItineraryScreenState extends State<GuideItineraryScreen> {
+  BookingDetails? bookingDetails;
+  bool isLoading = true;
+  bool isUpdating = false;
+  Map<int, bool> expandedItems = {};
+  Timer? _refreshTimer;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadBookingDetails();
+    _refreshTimer = Timer.periodic(const Duration(seconds: 20), (_) {
+      // Skipped while the guide's own update is in flight - refreshing
+      // mid-write shows them the state from before their change.
+      if (mounted && !isUpdating) {
+        _loadBookingDetails(background: true);
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    _refreshTimer?.cancel();
+    super.dispose();
+  }
+
+  /// Loads the booking.
+  ///
+  /// [background] is what the poll passes. A background refresh must not touch
+  /// [isLoading]: flipping it swapped the whole screen for a spinner every 20
+  /// seconds, throwing away the scroll position and every itinerary item the
+  /// guide had expanded, mid-task. It must not raise a snackbar either, or a
+  /// patch of bad signal becomes an error message every 20 seconds. It replaces
+  /// the data and nothing else.
+  Future<void> _loadBookingDetails({bool background = false}) async {
+    if (!background) setState(() => isLoading = true);
+
+    try {
+      String param = "rid=" + jsonEncode({
+        "HTTP_USER_AGENT": "ANDROID",
+        "act": "get_tourism",
+        "do": "get_booking_details",
+        "imei": Globals.deviceid,
+        "reservationid": widget.bookingId,
+      });
+
+      Map<String, String> headers = {"Content-Type": "application/x-www-form-urlencoded"};
+      String response = await httpClient.postPage(Globals.server + "get_tourism.php", param, headers);
+
+      if (response != "") {
+        Map<String, dynamic> httpResponse = jsonDecode(response);
+        if (httpResponse["status"] == "Ok") {
+          if (mounted) {
+            setState(() {
+              bookingDetails = BookingDetails.fromArray(httpResponse["data"]);
+            });
+          }
+        } else if (!background) {
+          _showError(httpResponse["statusMessage"] ?? "Failed to load booking");
+        }
+      }
+    } catch (e) {
+      if (!background) {
+        _showError("Error: $e");
+      }
+    }
+
+    if (!background && mounted) setState(() => isLoading = false);
+  }
+
+  Future<void> _updateProgress(String destinationId, int destinationIndex, String status, String notes) async {
+    setState(() => isUpdating = true);
+
+    try {
+      String param = "rid=" + jsonEncode({
+        "HTTP_USER_AGENT": "ANDROID",
+        "act": "get_tourism",
+        "do": "update_itinerary_progress",
+        "imei": Globals.deviceid,
+        "reservationid": widget.bookingId,
+        // destination_id identifies the stop uniquely; destination_index
+        // restarts each day and cannot address a stop on its own.
+        "destination_id": destinationId,
+        "destination_index": destinationIndex,
+        "status": status,
+        "notes": notes,
+      });
+
+      Map<String, String> headers = {"Content-Type": "application/x-www-form-urlencoded"};
+      String response = await httpClient.postPage(Globals.server + "get_tourism.php", param, headers);
+
+      if (response != "") {
+        Map<String, dynamic> httpResponse = jsonDecode(response);
+        if (httpResponse["status"] == "Ok") {
+          _showSuccess("Itinerary updated: $status");
+          await Future.delayed(Duration(seconds: 1));
+          // Background: the guide has just marked a stop and is still
+              // looking at it. A foreground reload swapped that for a
+              // spinner and collapsed every leg they had open.
+              _loadBookingDetails(background: true);
+        } else {
+          _showError(httpResponse["statusMessage"] ?? "Failed to update");
+        }
+      }
+    } catch (e) {
+      appLog("Error updating progress: $e");
+      _showError("Error: $e");
+    }
+
+    setState(() => isUpdating = false);
+  }
+
+  void _showError(String message) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(message), backgroundColor: Colors.red),
+    );
+  }
+
+  void _showSuccess(String message) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(message), backgroundColor: Colors.green),
+    );
+  }
+
+  /// Reaches the traveller who made the booking. A guide at a pickup point
+  /// with a list of names and no number cannot do their job.
+  Future<void> _contactLead(String raw, {bool sms = false}) async {
+    final value = raw.trim();
+    if (value.isEmpty) {
+      _showError(AppLanguageController.instance
+          .translateDerivedText('No phone number available'));
+      return;
+    }
+    final uri = Uri.parse((sms ? 'sms:' : 'tel:') + value);
+    try {
+      await launchUrl(uri, mode: LaunchMode.externalApplication);
+    } catch (e) {
+      _showError('Cannot open: $e');
+    }
+  }
+
+  Widget _sectionCard({required String title, required List<Widget> children}) {
+    return Container(
+      padding: const EdgeInsets.all(16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(title,
+              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+          const SizedBox(height: 12),
+          ...children,
+        ],
+      ),
+    );
+  }
+
+  /// The two things a guide reaches for while a trip is running.
+  ///
+  /// Both are in the home screen's app bar as well, but this is the page they
+  /// actually sit on during a drive — and the announcement binds to *this*
+  /// booking rather than whichever one the home screen decided was active.
+  Widget _fieldTools() {
+    final appLanguage = AppLanguageController.instance;
+
+    Widget tool({
+      required IconData icon,
+      required String label,
+      required VoidCallback onTap,
+    }) =>
+        Expanded(
+          child: InkWell(
+            onTap: onTap,
+            borderRadius: BorderRadius.circular(12),
+            child: Container(
+              padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 10),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: Colors.grey.shade200),
+              ),
+              child: Column(
+                children: [
+                  Icon(icon, color: Globals.swatchColor),
+                  const SizedBox(height: 6),
+                  Text(
+                    label,
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(
+                        fontSize: 12.5, fontWeight: FontWeight.w600),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        );
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(12, 12, 12, 0),
+      child: Row(
+        children: [
+          tool(
+            icon: Icons.campaign_rounded,
+            label: appLanguage.translateDerivedText('Announce to the van'),
+            onTap: () => Navigator.of(context).push(MaterialPageRoute(
+              builder: (context) =>
+                  PaTranslatorScreen(reservationId: widget.bookingId),
+            )),
+          ),
+          const SizedBox(width: 10),
+          tool(
+            icon: Icons.visibility_outlined,
+            label: appLanguage.translateDerivedText('Sightings today'),
+            onTap: () => Navigator.of(context).push(MaterialPageRoute(
+              builder: (context) => const SightingsScreen(),
+            )),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildStatusButton(String destinationId, int destinationIndex, String currentStatus) {
+    final appLanguage = AppLanguageController.instance;
+    bool isInProgress = currentStatus == 'in_progress';
+    bool isDone = currentStatus == 'done';
+
+    return Row(
+      children: [
+        if (!isDone)
+          Expanded(
+            child: ElevatedButton.icon(
+              onPressed: isUpdating
+                  ? null
+                  : () => _showNotesDialog(destinationId, destinationIndex, 'in_progress'),
+              icon: Icon(Icons.play_arrow),
+              label: Text(isInProgress ? appLanguage.tr('in_progress') : appLanguage.tr('start')),
+              style: ElevatedButton.styleFrom(
+                // Same colour the traveller sees for a leg in progress.
+                backgroundColor: itineraryProgressColor('in_progress'),
+                disabledBackgroundColor: Colors.grey.shade400,
+              ),
+            ),
+          ),
+        if (!isDone) SizedBox(width: 8),
+        Expanded(
+          child: ElevatedButton.icon(
+            onPressed: isUpdating
+                ? null
+                : () => _showNotesDialog(destinationId, destinationIndex, 'done'),
+            icon: Icon(Icons.check_circle),
+            label: Text(isDone ? appLanguage.tr('completed_status') : appLanguage.tr('complete')),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: itineraryProgressColor('done'),
+              disabledBackgroundColor: Colors.grey.shade400,
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  void _showNotesDialog(String destinationId, int destinationIndex, String status) {
+    final appLanguage = AppLanguageController.instance;
+    TextEditingController notesController = TextEditingController();
+
+    showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(status == 'in_progress' ? appLanguage.tr('mark_as_in_progress') : appLanguage.tr('mark_as_complete')),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              appLanguage.tr('add_optional_notes'),
+              style: TextStyle(fontSize: 12),
+            ),
+            SizedBox(height: 12),
+            TextField(
+              controller: notesController,
+              maxLines: 3,
+              decoration: InputDecoration(
+                hintText: appLanguage.tr('enter_notes'),
+                border: OutlineInputBorder(),
+              ),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: Text(appLanguage.tr('cancel')),
+          ),
+          ElevatedButton(
+            onPressed: () {
+              Navigator.pop(context);
+              _updateProgress(destinationId, destinationIndex, status, notesController.text);
+            },
+            child: Text(appLanguage.tr('update')),
+          ),
+        ],
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: AppBackground.ground,
+      // Transparent over the banner, which carries the title instead.
+      extendBodyBehindAppBar: true,
+      appBar: AppBar(
+        backgroundColor: Colors.transparent,
+        foregroundColor: Colors.white,
+        elevation: 0,
+      ),
+      // Only while there is nothing to show. Once the booking has
+      // loaded, a reload leaves the itinerary on screen rather than
+      // swapping it for a spinner and collapsing every open leg.
+      body: isLoading && bookingDetails == null
+          ? Center(child: LoadingAnimation(30))
+          : (bookingDetails == null
+              ? Center(
+                      child: Text(AppLanguageController.instance
+                          .translateDerivedText('Could not load the booking.')))
+              : SingleChildScrollView(
+                  // The refresh button floats over the bottom of this page,
+                  // so without clearance the last leg sits underneath it and
+                  // reads as cut off. 56 is the button, 16 its margin, and the
+                  // view padding is the gesture bar on phones that have one.
+                  padding: EdgeInsets.only(
+                    bottom: 56 +
+                        kFloatingActionButtonMargin +
+                        24 +
+                        MediaQuery.of(context).padding.bottom,
+                  ),
+                  child: Column(
+                    children: [
+                      PageHeader(
+                        title: AppLanguageController.instance
+                            .translateDerivedText('Itinerary'),
+                        subtitle: bookingDetails?.packageName ?? '',
+                        height: 165,
+                      ),
+                      _fieldTools(),
+                      // Booking Header
+                      Container(
+                        color: Globals.swatchColor.withOpacity(0.1),
+                        padding: EdgeInsets.all(16),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              bookingDetails!.packageName,
+                              style: TextStyle(
+                                fontSize: 18,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                            SizedBox(height: 8),
+                            Text(
+                              "Booking ID: ${bookingDetails!.bookingId}",
+                              style: TextStyle(fontSize: 12, color: Colors.grey),
+                            ),
+                            SizedBox(height: 8),
+                            Text(
+                              "${bookingDetails!.startDate} to ${bookingDetails!.endDate}",
+                              style: TextStyle(fontSize: 12, color: Colors.grey),
+                            ),
+                          ],
+                        ),
+                      ),
+
+                      // Tourist List
+                      if (bookingDetails!.touristManifest.isNotEmpty)
+                        // Who to ring, and the paperwork for the day.
+                        if (bookingDetails!.leadPhone.trim().isNotEmpty ||
+                            bookingDetails!.leadName.trim().isNotEmpty)
+                          _sectionCard(
+                            title: AppLanguageController.instance.translateDerivedText('Lead traveller'),
+                            children: [
+                          Card(
+                            child: ListTile(
+                              leading: const CircleAvatar(child: Icon(Icons.person_rounded, size: 20)),
+                              title: Text(bookingDetails!.leadName.trim().isEmpty
+                                  ? AppLanguageController.instance.translateDerivedText('Traveller')
+                                  : bookingDetails!.leadName),
+                              subtitle: Text(
+                                [bookingDetails!.leadPhone, bookingDetails!.leadEmail]
+                                    .where((v) => v.trim().isNotEmpty).join('  ·  '),
+                                style: const TextStyle(fontSize: 12),
+                              ),
+                              // Translated talk instead of a phone call and an SMS: the guide and
+                              // the traveller frequently do not share a language, and neither a
+                              // call nor a text helps with that. The screen itself says when it
+                              // is closed.
+                              trailing: IconButton(
+                                tooltip: AppLanguageController.instance
+                                    .translateDerivedText('Talk to traveller'),
+                                icon: Icon(Icons.record_voice_over_rounded,
+                                    color: Globals.swatchColor),
+                                onPressed: () => Navigator.of(context).push(MaterialPageRoute(
+                                  builder: (context) => TripTalkScreen(
+                                    reservationId: widget.bookingId,
+                                    counterpartLabel: AppLanguageController.instance
+                                        .translateDerivedText('traveller'),
+                                  ),
+                                )),
+                              ),
+                            ),
+                          ),
+                            ],
+                          ),
+
+                        // Who to ring if something happens out there.
+                        if (bookingDetails!.nextOfKin.isNotEmpty &&
+                            '${bookingDetails!.nextOfKin[0]}'.trim().isNotEmpty)
+                          _sectionCard(
+                            title: AppLanguageController.instance.translateDerivedText('Emergency contact'),
+                            children: [
+                          Card(
+                            child: ListTile(
+                              leading: const CircleAvatar(
+                                backgroundColor: Color(0xFFFDECEA),
+                                child: Icon(Icons.emergency_rounded, size: 19, color: Color(0xFFC0392B)),
+                              ),
+                              title: Text('${bookingDetails!.nextOfKin[0]}'),
+                              subtitle: Text(
+                                [
+                                  bookingDetails!.nextOfKin.length > 1 ? '${bookingDetails!.nextOfKin[1]}' : '',
+                                  bookingDetails!.nextOfKin.length > 2 ? '${bookingDetails!.nextOfKin[2]}' : '',
+                                ].where((v) => v.trim().isNotEmpty).join('  ·  '),
+                                style: const TextStyle(fontSize: 12),
+                              ),
+                              trailing: IconButton(
+                                icon: const Icon(Icons.call_rounded, color: Color(0xFFC0392B)),
+                                tooltip: AppLanguageController.instance.translateDerivedText('Call'),
+                                onPressed: bookingDetails!.nextOfKin.length > 2
+                                    ? () => _contactLead('${bookingDetails!.nextOfKin[2]}')
+                                    : null,
+                              ),
+                            ),
+                          ),
+                            ],
+                          ),
+
+                        Container(
+                          padding: EdgeInsets.all(16),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                "${AppLanguageController.instance.translateDerivedText('Travellers')} (${bookingDetails!.touristManifest.length})",
+                                style: TextStyle(
+                                  fontSize: 16,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                              SizedBox(height: 12),
+                              ...bookingDetails!.touristManifest.asMap().entries.map((entry) {
+                                int idx = entry.key;
+                                dynamic tourist = entry.value;
+                                return Card(
+                                  child: ListTile(
+                                    leading: CircleAvatar(
+                                      child: Text("${idx + 1}"),
+                                    ),
+                                    // The manifest writes 'names', not 'name', so every traveller
+                                    // used to render as the literal word "Tourist".
+                                    title: Text(
+                                      "${tourist['names'] ?? tourist['name'] ?? 'Traveller'}".trim(),
+                                    ),
+                                    subtitle: Text(
+                                      [
+                                        "${tourist['nationality'] ?? ''}".trim(),
+                                        "${tourist['agegroup'] ?? ''}".trim(),
+                                        "${tourist['age'] ?? ''}".trim().isEmpty ? '' : "age ${tourist['age']}",
+                                        "${tourist['passport'] ?? ''}".trim().isEmpty ? '' : "passport ${tourist['passport']}",
+                                      ].where((v) => v.isNotEmpty).join('  ·  '),
+                                      style: TextStyle(fontSize: 12),
+                                    ),
+                                  ),
+                                );
+                              }).toList(),
+                            ],
+                          ),
+                        ),
+
+                      // Itinerary Section
+                      Padding(
+                        padding: EdgeInsets.all(16),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              "Itinerary Progress",
+                              style: TextStyle(
+                                fontSize: 18,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                            SizedBox(height: 12),
+                            ...bookingDetails!.itinerary.asMap().entries.map((entry) {
+                              BookingItineraryItem item = entry.value;
+                              bool isExpanded = expandedItems[entry.key] ?? false;
+
+                              return GestureDetector(
+                                onTap: () {
+                                  setState(() {
+                                    expandedItems[entry.key] = !isExpanded;
+                                  });
+                                },
+                                child: Card(
+                                  margin: EdgeInsets.only(bottom: 12),
+                                  child: Column(
+                                    children: [
+                                      // Summary Row
+                                      Container(
+                                        padding: EdgeInsets.all(12),
+                                        decoration: BoxDecoration(
+                                          color: Globals.swatchColor.withOpacity(0.1),
+                                          borderRadius: BorderRadius.vertical(
+                                            top: Radius.circular(4),
+                                          ),
+                                        ),
+                                        child: Row(
+                                          children: [
+                                            Expanded(
+                                              child: Column(
+                                                crossAxisAlignment: CrossAxisAlignment.start,
+                                                children: [
+                                                  Text(
+                                                    "Day ${item.day}: ${item.destination}",
+                                                    style: TextStyle(
+                                                      fontWeight: FontWeight.bold,
+                                                      fontSize: 14,
+                                                    ),
+                                                  ),
+                                                  SizedBox(height: 4),
+                                                  Text(
+                                                    item.destinationType,
+                                                    style: TextStyle(
+                                                      fontSize: 11,
+                                                      color: Colors.grey,
+                                                    ),
+                                                  ),
+                                                ],
+                                              ),
+                                            ),
+                                            Container(
+                                              padding: EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                                              decoration: BoxDecoration(
+                                                // Same colours the traveller sees for the same leg.
+                                                color: itineraryProgressColor(item.progressStatus),
+                                                borderRadius: BorderRadius.circular(12),
+                                              ),
+                                              child: Text(
+                                                itineraryProgressLabel(item.progressStatus),
+                                                style: TextStyle(
+                                                  color: Colors.white,
+                                                  fontSize: 10,
+                                                  fontWeight: FontWeight.bold,
+                                                ),
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+
+                                      // Expanded Details
+                                      if (isExpanded)
+                                        Padding(
+                                          padding: EdgeInsets.all(12),
+                                          child: Column(
+                                            crossAxisAlignment: CrossAxisAlignment.start,
+                                            children: [
+                                              Divider(),
+                                              SizedBox(height: 8),
+                                              // Hidden when the leg has none -
+                                              // a bare "Activities:" reads as
+                                              // something failing to load.
+                                              if (item.activities.trim().isNotEmpty) ...[
+                                                Text(
+                                                  "${AppLanguageController.instance.translateDerivedText('Activities')}: ${item.activities}",
+                                                  style: const TextStyle(fontSize: 12),
+                                                ),
+                                                const SizedBox(height: 8),
+                                              ],
+                                              Text(
+                                                "Travel: ${item.travelStartTime} - ${item.travelEndTime}",
+                                                style: TextStyle(fontSize: 11, color: Colors.grey),
+                                              ),
+                                              Text(
+                                                "Activity: ${item.destinationStartTime} - ${item.destinationEndTime}",
+                                                style: TextStyle(fontSize: 11, color: Colors.grey),
+                                              ),
+                                              if (item.completedAt != null)
+                                                Padding(
+                                                  padding: EdgeInsets.only(top: 8),
+                                                  child: Column(
+                                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                                    children: [
+                                                      Text(
+                                                        "Completed: ${item.completedAt}",
+                                                        style: TextStyle(
+                                                          fontSize: 11,
+                                                          color: Colors.green,
+                                                          fontWeight: FontWeight.bold,
+                                                        ),
+                                                      ),
+                                                      if (item.notes != null && item.notes!.isNotEmpty)
+                                                        Padding(
+                                                          padding: EdgeInsets.only(top: 4),
+                                                          child: Text(
+                                                            "Notes: ${item.notes}",
+                                                            style: TextStyle(
+                                                              fontSize: 11,
+                                                              fontStyle: FontStyle.italic,
+                                                            ),
+                                                          ),
+                                                        ),
+                                                    ],
+                                                  ),
+                                                ),
+                                              SizedBox(height: 12),
+                                                _buildStatusButton(item.id, item.destinationIndex, item.progressStatus),
+                                            ],
+                                          ),
+                                        ),
+                                    ],
+                                  ),
+                                ),
+                              );
+                            }).toList(),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                )),
+      floatingActionButton: FloatingActionButton(
+        heroTag: "guide_itinerary_screen_1",
+        onPressed: _loadBookingDetails,
+        backgroundColor: Globals.swatchColor,
+        child: Icon(Icons.refresh),
+        tooltip: "Refresh itinerary",
+      ),
+    );
+  }
+}

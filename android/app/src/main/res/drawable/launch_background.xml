@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The brand green the Flutter splash opens on. A single colour on
+     purpose: the native launch screen must stay cheap, and anything
+     drawn here is replaced the moment Flutter renders its first frame. -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:drawable="@color/launch_background" />
+</layer-list>

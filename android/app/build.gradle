@@ -1,0 +1,94 @@
+plugins {
+    id "com.android.application"
+    id "kotlin-android"
+    id "dev.flutter.flutter-gradle-plugin"
+}
+
+def localProperties = new Properties()
+def localPropertiesFile = rootProject.file('local.properties')
+if (localPropertiesFile.exists()) {
+    localPropertiesFile.withReader('UTF-8') { reader ->
+        localProperties.load(reader)
+    }
+}
+
+def flutterVersionCode = localProperties.getProperty('flutter.versionCode')
+if (flutterVersionCode == null) {
+    flutterVersionCode = '1'
+}
+
+def flutterVersionName = localProperties.getProperty('flutter.versionName')
+if (flutterVersionName == null) {
+    flutterVersionName = '1.0'
+}
+
+android {
+    namespace "com.laquetesafaris.safarisapp"
+    compileSdk = 36
+    ndkVersion flutter.ndkVersion
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_1_8
+        targetCompatibility JavaVersion.VERSION_1_8
+    }
+
+    kotlinOptions {
+        jvmTarget = '1.8'
+    }
+
+    sourceSets {
+        main.java.srcDirs += 'src/main/kotlin'
+    }
+
+    defaultConfig {
+        // TODO: Specify your own unique Application ID (https://developer.android.com/studio/build/application-id.html).
+        applicationId "com.laquetesafaris.safarisapp"
+        // You can update the following values to match your application needs.
+        // For more information, see: https://docs.flutter.dev/deployment/android#reviewing-the-gradle-build-configuration.
+        minSdkVersion 30
+        targetSdkVersion 35
+        versionCode flutterVersionCode.toInteger()
+        versionName flutterVersionName
+
+        // The universal APK carried native libraries for four ABIs - 99MB of a
+        // 121MB download - and 44.6MB of that was x86 and x86_64, which no
+        // shipping Android handset uses. They exist for emulators, and an
+        // emulator can be served by a debug build.
+        //
+        // Debug builds are left alone (see buildTypes below) so the emulator
+        // still works during development.
+        ndk {
+            abiFilters "armeabi-v7a", "arm64-v8a"
+        }
+    }
+
+    buildTypes {
+        debug {
+            // Emulators are x86_64; keep every ABI available for development.
+            ndk {
+                abiFilters "armeabi-v7a", "arm64-v8a", "x86_64"
+            }
+        }
+        release {
+            // WARNING: this release is signed with the DEBUG keystore.
+            //
+            // That keystore ships with the Flutter SDK and its password is
+            // public, so anyone can forge an update that Android will accept as
+            // this app. Google Play will also refuse an upload signed this way.
+            //
+            // Fixing it means generating a release keystore and keeping it
+            // safe - if it is lost, no further update to this app can ever be
+            // published. That is the owner's decision and the owner's secret to
+            // hold, so it is flagged here rather than silently invented.
+            // See qa/bugs.md REL-001.
+            signingConfig signingConfigs.debug
+        }
+    }
+}
+
+flutter {
+    source '../..'
+}
+
+dependencies {
+}

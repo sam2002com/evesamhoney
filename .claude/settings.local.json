@@ -1,0 +1,16 @@
+{
+  "permissions": {
+    "allow": [
+      "Read(//c/Users/Admin/.claude/projects/C--Users-Admin-StudioProjects-laquetesafaris/memory//**)",
+      "Read(//c/Users/Admin/.claude/projects/C--Users-Admin-StudioProjects-laquetesafaris/memory/**)",
+      "Read(//c/Users/Admin/AppData/Roaming/Code/User/**)",
+      "Read(//c/Users/Admin/AppData/Roaming/Code/User/prompts//**)",
+      "PowerShell(Get-NetIPAddress -AddressFamily IPv4 | Where-Object { $_.IPAddress -ne '127.0.0.1' } | Select-Object IPAddress, InterfaceAlias | Format-Table -AutoSize)",
+      "PowerShell(Get-ChildItem \"C:\\\\xampp\\\\htdocs\\\\laquete_tours\" | Select-Object Name, Length, @{n='Type';e={if\\($_.PSIsContainer\\){'dir'}else{'file'}}} | Format-Table -AutoSize)",
+      "Bash(curl -s -o /tmp/probe1.txt -w \"http=%{http_code} len=%{size_download}\\\\n\" -X POST \"https://supersoko.co.ke/laquete_tours/appi/get_tourism.php\" --data-urlencode 'rid={\"HTTP_USER_AGENT\":\"ANDROID\",\"act\":\"get_tourism\",\"do\":\"load_booking_review\",\"imei\":\"probe-nonexistent-device\",\"bookingid\":\"0\"}' --max-time 30)",
+      "Read(//tmp/**)",
+      "Bash(grep -oE \"\\\\\\\\\\\\$\\(db_?host|db_?user|db_?pass|db_?name|database|username|password|hostname\\)[^;]{0,60};\" dbinfo.inc.php)",
+      "Bash(php -r ' *)"
+    ]
+  }
+}
