@@ -367,8 +367,9 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
     final yes = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: Text(appLanguage.translateDerivedText('Clear all notifications?')),
+        title: Text(appLanguage.translateDerivedText('Clear all notifications')),
         content: Text(appLanguage.translateDerivedText(
+            'You are about to clear all notifications, do you want to continue? '
             'They will be removed from this device. Your bookings and invoices are not affected.')),
         actions: [
           TextButton(
