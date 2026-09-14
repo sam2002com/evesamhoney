@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../component/loading.dart';
 import '../config.dart';
@@ -8,7 +9,11 @@ import '../httpclient.dart';
 import '../localization/app_language_controller.dart';
 import 'booking_detail_screen.dart';
 
-final HttpClient _httpClient = HttpClient();
+final HttpClient _defaultHttpClient = HttpClient();
+
+/// The same seam every other screen goes through, so a test can stand in for
+/// the network here as it does elsewhere.
+HttpClient get _httpClient => Globals.httpClientOverride ?? _defaultHttpClient;
 
 /// One entry in the tourist's notification centre.
 /// Row: 0 id, 1 type, 2 title, 3 body, 4 reservationid, 5 invoiceid,
@@ -36,6 +41,39 @@ class ClientNotification {
 
   bool get isUnread => readAt.trim().isEmpty;
 
+  ClientNotification copyWith({String? readAt}) => ClientNotification(
+        id: id,
+        type: type,
+        title: title,
+        body: body,
+        reservationId: reservationId,
+        invoiceId: invoiceId,
+        readAt: readAt ?? this.readAt,
+        createdAt: createdAt,
+      );
+
+  Map<String, String> toMap() => {
+        'id': id,
+        'type': type,
+        'title': title,
+        'body': body,
+        'reservationId': reservationId,
+        'invoiceId': invoiceId,
+        'readAt': readAt,
+        'createdAt': createdAt,
+      };
+
+  factory ClientNotification.fromMap(Map map) => ClientNotification(
+        id: "${map['id'] ?? ''}",
+        type: "${map['type'] ?? ''}",
+        title: "${map['title'] ?? ''}",
+        body: "${map['body'] ?? ''}",
+        reservationId: "${map['reservationId'] ?? ''}",
+        invoiceId: "${map['invoiceId'] ?? ''}",
+        readAt: "${map['readAt'] ?? ''}",
+        createdAt: "${map['createdAt'] ?? ''}",
+      );
+
   factory ClientNotification.fromArray(List data) {
     return ClientNotification(
       id: "${data[0]}",
@@ -50,6 +88,78 @@ class ClientNotification {
   }
 }
 
+/// The traveller's notifications, kept on the device.
+///
+/// They used to be fetched from the server every time the screen opened and
+/// shown only if it answered, so a traveller with no signal was told the
+/// server could not be reached where their messages should have been. The list
+/// now lives here: the server is merged into it when it can be reached, and
+/// anything the traveller clears stays cleared rather than returning on the
+/// next refresh.
+class NotificationStore {
+  static const String _itemsKey = 'notifications_items';
+  static const String _clearedKey = 'notifications_cleared';
+
+  /// Enough to remember what was cleared without growing without bound. The
+  /// server only returns recent notifications, so an id that falls off the end
+  /// of this list is long past being re-sent.
+  static const int _clearedCap = 300;
+
+  static Future<List<ClientNotification>> read() async {
+    try {
+      final raw = (await SharedPreferences.getInstance()).getString(_itemsKey);
+      if (raw == null || raw.trim().isEmpty) return [];
+      final decoded = json.decode(raw);
+      if (decoded is! List) return [];
+      return decoded
+          .whereType<Map>()
+          .map((e) => ClientNotification.fromMap(e))
+          .toList();
+    } catch (_) {
+      // Unreadable storage is the same as none; the next sync rebuilds it.
+      return [];
+    }
+  }
+
+  static Future<void> write(List<ClientNotification> items) async {
+    try {
+      await (await SharedPreferences.getInstance()).setString(
+          _itemsKey, json.encode(items.map((e) => e.toMap()).toList()));
+    } catch (_) {}
+  }
+
+  static Future<Set<String>> cleared() async {
+    try {
+      final raw = (await SharedPreferences.getInstance()).getStringList(_clearedKey);
+      return (raw ?? const <String>[]).toSet();
+    } catch (_) {
+      return <String>{};
+    }
+  }
+
+  static Future<void> remember(Iterable<String> ids) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final kept = <String>[
+        ...(prefs.getStringList(_clearedKey) ?? const <String>[]),
+        ...ids,
+      ];
+      // Newest last, so trimming drops the oldest.
+      final trimmed = kept.length > _clearedCap
+          ? kept.sublist(kept.length - _clearedCap)
+          : kept;
+      await prefs.setStringList(_clearedKey, trimmed);
+    } catch (_) {}
+  }
+
+  @visibleForTesting
+  static Future<void> wipe() async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.remove(_itemsKey);
+    await prefs.remove(_clearedKey);
+  }
+}
+
 /// Shared unread count so the bell badge and the list agree without each
 /// screen keeping its own copy.
 class NotificationCentre {
@@ -57,6 +167,80 @@ class NotificationCentre {
   NotificationCentre._();
 
   final ValueNotifier<int> unread = ValueNotifier<int>(0);
+
+  /// What the device already holds. No network, so it is what the screen
+  /// shows first and what it keeps showing if the server cannot be reached.
+  Future<List<ClientNotification>> cached() async {
+    final items = await NotificationStore.read();
+    unread.value = items.where((e) => e.isUnread).length;
+    return items;
+  }
+
+  /// Merge whatever the server has into what the device holds.
+  ///
+  /// Never throws: a traveller out of signal keeps the notifications they
+  /// already had. Anything cleared stays gone, and the badge is counted from
+  /// the resident list so it cannot disagree with what is on screen.
+  Future<List<ClientNotification>> sync({int limit = 30}) async {
+    final resident = await NotificationStore.read();
+    final cleared = await NotificationStore.cleared();
+
+    List<ClientNotification> fromServer;
+    try {
+      fromServer = await load(limit: limit);
+    } catch (_) {
+      unread.value = resident.where((e) => e.isUnread).length;
+      return resident;
+    }
+
+    // The server's copy wins on anything it still knows about - it holds the
+    // authoritative read state - and resident-only entries are kept, because
+    // the server returns just the most recent few.
+    final merged = <String, ClientNotification>{
+      for (final item in resident) item.id: item,
+    };
+    for (final item in fromServer) {
+      merged[item.id] = item;
+    }
+    for (final id in cleared) {
+      merged.remove(id);
+    }
+
+    final items = merged.values.toList()
+      ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
+    await NotificationStore.write(items);
+    unread.value = items.where((e) => e.isUnread).length;
+    return items;
+  }
+
+  /// Clear one, or all of them.
+  ///
+  /// Cleared on the device and remembered as cleared, so the next sync does
+  /// not bring it back. The server is told it was read as a courtesy, so the
+  /// two do not drift; failing to reach it does not undo the clear.
+  Future<List<ClientNotification>> clearItems({String? id}) async {
+    final resident = await NotificationStore.read();
+    final going = id == null
+        ? resident.map((e) => e.id).toList()
+        : resident.where((e) => e.id == id).map((e) => e.id).toList();
+    if (going.isEmpty) return resident;
+
+    final keeping = resident.where((e) => !going.contains(e.id)).toList();
+    await NotificationStore.write(keeping);
+    await NotificationStore.remember(going);
+    unread.value = keeping.where((e) => e.isUnread).length;
+
+    if (resident.any((e) => going.contains(e.id) && e.isUnread)) {
+      // Best effort only.
+      if (id == null) {
+        await markRead(all: true);
+      } else {
+        await markRead(id: id);
+      }
+      unread.value = keeping.where((e) => e.isUnread).length;
+    }
+    return keeping;
+  }
 
   Future<List<ClientNotification>> load({int limit = 30}) async {
     final param = "rid=" + json.encode({
@@ -83,10 +267,14 @@ class NotificationCentre {
         .toList();
   }
 
-  /// Refresh only the badge. Cheap enough to call whenever the home tab loads.
+  /// Refresh the badge, and the device's copy with it.
+  ///
+  /// This used to fetch a single notification purely for the count. Now that
+  /// the list is resident it syncs properly instead - the same request - so
+  /// opening the notification screen has something to show immediately.
   Future<void> refreshUnread() async {
     try {
-      await load(limit: 1);
+      await sync();
     } catch (_) {
       // A failed badge refresh must not disturb the screen that asked for it.
     }
@@ -110,7 +298,16 @@ class NotificationCentre {
       }
       final decoded = json.decode(response);
       if (decoded["status"] == "Ok") {
-        unread.value = int.tryParse("${decoded["unread"] ?? 0}") ?? 0;
+        final resident = await NotificationStore.read();
+        if (resident.isNotEmpty) {
+          final updated = resident
+              .map((e) => (all || e.id == id) ? e.copyWith(readAt: 'read') : e)
+              .toList();
+          await NotificationStore.write(updated);
+          unread.value = updated.where((e) => e.isUnread).length;
+        } else {
+          unread.value = int.tryParse("${decoded["unread"] ?? 0}") ?? 0;
+        }
       }
     } catch (_) {}
   }
@@ -136,27 +333,57 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
     _load();
   }
 
+  /// What the device already has, on screen straight away, then whatever the
+  /// server can add. The spinner only appears when there is nothing to show
+  /// yet - a traveller who has been here before should not watch it again.
   Future<void> _load() async {
-    if (mounted) {
-      setState(() {
-        _loading = true;
-        _failed = false;
-      });
-    }
-    try {
-      final items = await NotificationCentre.instance.load();
-      if (!mounted) return;
-      setState(() {
-        _items = items;
-        _loading = false;
-      });
-    } catch (_) {
-      if (!mounted) return;
-      setState(() {
-        _loading = false;
-        _failed = true;
-      });
-    }
+    final cached = await NotificationCentre.instance.cached();
+    if (!mounted) return;
+    setState(() {
+      _items = cached;
+      _loading = cached.isEmpty;
+      _failed = false;
+    });
+
+    final items = await NotificationCentre.instance.sync();
+    if (!mounted) return;
+    setState(() {
+      _items = items;
+      _loading = false;
+      // Only an empty list with nothing resident counts as a failure worth
+      // showing; otherwise the traveller reads what they already had.
+      _failed = items.isEmpty && cached.isEmpty;
+    });
+  }
+
+  Future<void> _clear({String? id}) async {
+    final remaining = await NotificationCentre.instance.clearItems(id: id);
+    if (!mounted) return;
+    setState(() => _items = remaining);
+  }
+
+  Future<void> _confirmClearAll() async {
+    final appLanguage = AppLanguageController.instance;
+    final yes = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(appLanguage.translateDerivedText('Clear all notifications?')),
+        content: Text(appLanguage.translateDerivedText(
+            'They will be removed from this device. Your bookings and invoices are not affected.')),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: Text(appLanguage.tr('cancel')),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(true),
+            child: Text(appLanguage.translateDerivedText('Clear all'),
+                style: const TextStyle(color: Colors.red)),
+          ),
+        ],
+      ),
+    );
+    if (yes == true) await _clear();
   }
 
   IconData _iconFor(String type) {
@@ -253,6 +480,12 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                 style: const TextStyle(color: Colors.white, fontSize: 12),
               ),
             ),
+          if (_items.isNotEmpty)
+            IconButton(
+              tooltip: appLanguage.translateDerivedText('Clear all'),
+              onPressed: _confirmClearAll,
+              icon: const Icon(Icons.delete_sweep_outlined),
+            ),
         ],
       ),
       body: RefreshIndicator(
@@ -271,7 +504,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                         physics: const AlwaysScrollableScrollPhysics(),
                         padding: appListPadding(context, top: 12, bottom: 12),
                         itemCount: _items.length,
-                        itemBuilder: (context, i) => _card(_items[i]),
+                        itemBuilder: (context, i) => _dismissible(_items[i]),
                       ),
       ),
     );
@@ -295,6 +528,34 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
           ),
         ),
       ],
+    );
+  }
+
+  /// Swipe a notification away. The card itself is unchanged; this only wraps
+  /// it, so tapping still opens the booking it refers to.
+  Widget _dismissible(ClientNotification item) {
+    final appLanguage = AppLanguageController.instance;
+    return Dismissible(
+      key: ValueKey('notification-${item.id}'),
+      direction: DismissDirection.endToStart,
+      background: Container(
+        margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 5),
+        padding: const EdgeInsets.only(right: 20),
+        alignment: Alignment.centerRight,
+        decoration: BoxDecoration(
+          color: Colors.red.shade400,
+          borderRadius: BorderRadius.circular(18),
+        ),
+        child: const Icon(Icons.delete_outline_rounded, color: Colors.white),
+      ),
+      onDismissed: (_) {
+        _clear(id: item.id);
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          content: Text(appLanguage.translateDerivedText('Notification cleared')),
+          duration: const Duration(seconds: 2),
+        ));
+      },
+      child: _card(item),
     );
   }
 
