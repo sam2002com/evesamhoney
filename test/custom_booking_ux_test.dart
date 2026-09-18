@@ -4,7 +4,9 @@ import 'package:LaQuete/client/custom_booking_screen.dart';
 import 'package:LaQuete/config.dart' as config;
 import 'package:LaQuete/httpclient.dart';
 import 'package:LaQuete/itinerary_planner.dart';
+import 'package:LaQuete/localization/app_language_controller.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -48,6 +50,7 @@ void main() {
     await tester.pumpWidget(const MaterialApp(home: CustomBookingScreen()));
     await tester.pumpAndSettle();
     expect(find.text('Review request'), findsOneWidget);
+    expect(find.text('Add your first destination'), findsOneWidget);
     await tester.tap(find.text('Review request'));
     await tester.pumpAndSettle();
     expect(client.submissions, 0);
@@ -111,5 +114,88 @@ void main() {
     final saved = jsonDecode(prefs.getString('custom_booking_plan_v1_ux-test')!);
     expect(saved['stops'].single, stop);
     expect(client.submissions, 0);
+  });
+
+  testWidgets('three nights show the last planned day and the following checkout', (tester) async {
+    final start = DateTime(DateTime.now().year + 1, 9, 12);
+    await tester.pumpWidget(MaterialApp(home: CustomBookingScreen(
+      seedKind: 'hotel', seedEntityId: 'hotel-1', seedDays: 3, seedStart: start)));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Last planned day: ${start.year}-09-14'), findsOneWidget);
+    expect(find.textContaining('Final checkout: ${start.year}-09-15'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets('missing destination is preserved until an explicit searched replacement', (tester) async {
+    await tester.pumpWidget(const MaterialApp(home: CustomBookingScreen(
+      seedKind: 'hotel', seedEntityId: 'removed-hotel')));
+    await tester.pumpAndSettle();
+    final missing = find.text('Destination unavailable');
+    expect(missing, findsOneWidget);
+    await tester.ensureVisible(missing);
+    await tester.tap(missing);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Destination unavailable').last);
+    await tester.pumpAndSettle();
+    final search = find.widgetWithText(TextField, 'Search by name or location');
+    await tester.enterText(search, 'not-a-match');
+    await tester.pumpAndSettle();
+    expect(find.text('No destinations found'), findsOneWidget);
+    await tester.enterText(search, 'Test Lodge');
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(ListTile, 'Test Lodge'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Done'));
+    await tester.pumpAndSettle();
+    expect(find.text('Destination unavailable'), findsNothing);
+    expect(find.text('Test Lodge'), findsOneWidget);
+    expect(client.submissions, 0);
+    await tester.pumpWidget(const SizedBox());
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets('review exposes traveller and schedule details without submitting', (tester) async {
+    const location = MethodChannel('flutter.baseflow.com/geolocator');
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(location, (_) async => 1);
+    addTearDown(() => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(location, null));
+    await tester.pumpWidget(const MaterialApp(home: CustomBookingScreen(
+      seedKind: 'hotel', seedEntityId: 'hotel-1', seedDays: 3,
+      seedTravellers: [{'names': 'Jane Tourist', 'nationality': 'Kenya',
+        'passport': 'SECRET1234', 'age': '35', 'agegroup': 'Adult'}])));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('SECRET1234'), findsNothing);
+    final logistics = find.textContaining('In:');
+    await tester.ensureVisible(logistics);
+    await tester.pumpAndSettle();
+    await tester.tap(logistics);
+    await tester.pumpAndSettle();
+    expect(find.byType(AlertDialog), findsOneWidget);
+    await tester.enterText(find.widgetWithText(TextField,
+      AppLanguageController.instance.translateDerivedText('Home airport')), 'NBO');
+    await tester.enterText(find.widgetWithText(TextField,
+      AppLanguageController.instance.translateDerivedText('Kenyan arrival airport')), 'NBO');
+    final departure = find.widgetWithText(TextField,
+      AppLanguageController.instance.translateDerivedText('Kenyan airport'));
+    await tester.ensureVisible(departure);
+    await tester.enterText(departure, 'NBO');
+    await tester.tap(find.text('Done'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Review request'));
+    await tester.pumpAndSettle();
+    expect(find.text('Request a quote'), findsOneWidget);
+    await tester.tap(find.text('Travellers: 1'));
+    await tester.pumpAndSettle();
+    expect(find.text('Jane Tourist'), findsWidgets);
+    expect(find.textContaining('SECRET1234'), findsNothing);
+    expect(find.textContaining('Passport: ****1234'), findsOneWidget);
+    final stop = find.text('Day 1 - Test Lodge');
+    await tester.ensureVisible(stop);
+    await tester.tap(stop);
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Start time:'), findsOneWidget);
+    expect(client.submissions, 0);
+    await tester.pumpWidget(const SizedBox());
+    await tester.pumpAndSettle();
   });
 }

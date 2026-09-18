@@ -1,6 +1,9 @@
 plugins {
     id "com.android.application"
-    id "kotlin-android"
+    // Use the fully-qualified plugin id so this module uses the Kotlin 2.2.20
+    // version declared in settings.gradle. The legacy alias can resolve an
+    // older embedded compiler, which cannot read Kotlin 2.2 metadata.
+    id "org.jetbrains.kotlin.android"
     id "dev.flutter.flutter-gradle-plugin"
 }
 

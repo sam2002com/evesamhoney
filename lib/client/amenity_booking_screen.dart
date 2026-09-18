@@ -43,6 +43,7 @@ class _ManifestPersonDraft {
   final TextEditingController passport = TextEditingController();
   final TextEditingController age = TextEditingController();
   String ageGroup = "Adult";
+  String documentType = "Passport";
 
   /// The person doing the booking. Tracked on the draft rather than by
   /// position: rows can be deleted, and index 0 would then label somebody
@@ -202,6 +203,7 @@ class _AmenityBookingScreenState extends State<AmenityBookingScreen> {
                   "names": "${p["names"] ?? ""}",
                   "nationality": "${p["nationality"] ?? ""}",
                   "passport": "${p["passport"] ?? ""}",
+                  "document_type": "${p["document_type"] ?? _defaultDocumentType}",
                   "agegroup": "${p["agegroup"] ?? "Adult"}",
                   "age": "${p["age"] ?? ""}",
                 })
@@ -246,6 +248,11 @@ class _AmenityBookingScreenState extends State<AmenityBookingScreen> {
     draft.names.text = person["names"] ?? "";
     draft.nationality.text = person["nationality"] ?? "";
     draft.passport.text = person["passport"] ?? "";
+    draft.documentType = person["document_type"] == "ID"
+        ? "ID"
+        : person["document_type"] == "Passport"
+            ? "Passport"
+            : _defaultDocumentType;
     draft.age.text = person["age"] ?? "";
     final group = (person["agegroup"] ?? "").trim().toLowerCase();
     draft.ageGroup = group == "child"
@@ -344,7 +351,8 @@ class _AmenityBookingScreenState extends State<AmenityBookingScreen> {
 
   Future<void> _addManifestPerson() async {
     setState(() {
-      _manifest.add(_ManifestPersonDraft());
+      _manifest.add(_ManifestPersonDraft()
+        ..documentType = _defaultDocumentType);
     });
     // Straight into the form: adding a row that says nothing and
     // waits to be tapped is a step for its own sake.
@@ -377,6 +385,7 @@ class _AmenityBookingScreenState extends State<AmenityBookingScreen> {
             "agegroup": person.ageGroup,
             "age": person.age.text.trim(),
             "passport": person.passport.text.trim(),
+            "document_type": person.documentType,
           },
         )
         .toList();
@@ -471,6 +480,7 @@ class _AmenityBookingScreenState extends State<AmenityBookingScreen> {
       "names": person.names.text,
       "nationality": person.nationality.text,
       "passport": person.passport.text,
+      "documentType": person.documentType,
       "age": person.age.text,
       "ageGroup": person.ageGroup,
     };
@@ -529,11 +539,26 @@ class _AmenityBookingScreenState extends State<AmenityBookingScreen> {
                     ),
                   ),
                   const SizedBox(height: 12),
+                  DropdownButtonFormField<String>(
+                    value: person.documentType,
+                    decoration: const InputDecoration(
+                      labelText: "Document type",
+                      border: OutlineInputBorder(),
+                    ),
+                    items: const [
+                      DropdownMenuItem(value: "ID", child: Text("ID")),
+                      DropdownMenuItem(
+                          value: "Passport", child: Text("Passport")),
+                    ],
+                    onChanged: (value) => setInner(
+                        () => person.documentType = value ?? _defaultDocumentType),
+                  ),
+                  const SizedBox(height: 12),
                   TextField(
                     controller: person.passport,
-                    decoration: const InputDecoration(
-                      labelText: "Passport *",
-                      border: OutlineInputBorder(),
+                    decoration: InputDecoration(
+                      labelText: "${person.documentType} number *",
+                      border: const OutlineInputBorder(),
                     ),
                   ),
                   const SizedBox(height: 12),
@@ -604,6 +629,7 @@ class _AmenityBookingScreenState extends State<AmenityBookingScreen> {
       person.names.text = before["names"]!;
       person.nationality.text = before["nationality"]!;
       person.passport.text = before["passport"]!;
+      person.documentType = before["documentType"]!;
       person.age.text = before["age"]!;
       person.ageGroup = before["ageGroup"]!;
     });
@@ -634,6 +660,7 @@ class _AmenityBookingScreenState extends State<AmenityBookingScreen> {
     if (Globals.residence.trim().toLowerCase() == "resident") {
       residence = "resident";
     }
+    _manifest.first.documentType = _defaultDocumentType;
     for (final field in [_arrivalPickup, _departurePickup]) {
       field.addListener(() {
         if (mounted) setState(() {});
@@ -798,6 +825,7 @@ class _AmenityBookingScreenState extends State<AmenityBookingScreen> {
         "amenity": {
           "entity_type": _kind,
           "entityid": widget.entityId,
+          "country_of_origin": Globals.country_of_residence.trim(),
           "start_date": _fmt(startDate),
           "end_date": _fmt(endDate),
           "residence": residence,
@@ -1382,6 +1410,9 @@ class _AmenityBookingScreenState extends State<AmenityBookingScreen> {
   /// Travelling under their own steam, rather than on something we book.
   bool _arranged(String? mode) => (mode ?? "Flight") != "Personal means";
 
+  String get _defaultDocumentType =>
+      residence.trim().toLowerCase() == "resident" ? "ID" : "Passport";
+
   /// A transfer we are asked to arrange needs somewhere to collect them from.
   bool get _transfersComplete =>
       (!_arranged(arrivalMode) || _arrivalPickup.text.trim().isNotEmpty) &&
@@ -1468,6 +1499,16 @@ class _AmenityBookingScreenState extends State<AmenityBookingScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
+        RadioListTile<String>(
+          contentPadding: EdgeInsets.zero,
+          dense: true,
+          value: "Personal means",
+          groupValue: mode,
+          activeColor: Globals.swatchColor,
+          title: Text(appLanguage.translateDerivedText("Personal means"),
+              style: const TextStyle(fontSize: 14)),
+          onChanged: (value) => onChanged(value ?? "Personal means"),
+        ),
         RadioListTile<String>(
           contentPadding: EdgeInsets.zero,
           dense: true,

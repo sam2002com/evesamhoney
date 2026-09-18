@@ -330,6 +330,39 @@ class _GuideItineraryScreenState extends State<GuideItineraryScreen> {
     );
   }
 
+  bool _isArrivalHandover(BookingItineraryItem item) =>
+      item.destinationType.trim().toLowerCase() == 'arrival';
+
+  bool _isDepartureHandover(BookingItineraryItem item) =>
+      item.destinationType.trim().toLowerCase() == 'departure';
+
+  Widget _buildVirtualItineraryMarker({
+    required String title,
+    required String message,
+    required IconData icon,
+    required Color color,
+    required Color background,
+  }) {
+    return Container(
+      width: double.infinity,
+      margin: const EdgeInsets.only(bottom: 12),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      decoration: BoxDecoration(
+        color: background,
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: color.withOpacity(0.22)),
+      ),
+      child: Row(children: [
+        Icon(icon, color: color, size: 19),
+        const SizedBox(width: 9),
+        Expanded(child: Text.rich(TextSpan(children: [
+          TextSpan(text: title, style: TextStyle(color: color, fontWeight: FontWeight.bold, fontSize: 12)),
+          TextSpan(text: message, style: TextStyle(color: color, fontSize: 12)),
+        ]))),
+      ]),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -531,7 +564,17 @@ class _GuideItineraryScreenState extends State<GuideItineraryScreen> {
                               BookingItineraryItem item = entry.value;
                               bool isExpanded = expandedItems[entry.key] ?? false;
 
-                              return GestureDetector(
+                              return Column(
+                                children: [
+                                  if (_isArrivalHandover(item))
+                                    _buildVirtualItineraryMarker(
+                                      title: 'Arrival',
+                                      message: '',
+                                      icon: Icons.flight_land_rounded,
+                                      color: const Color(0xff155b82),
+                                      background: const Color(0xffeaf5fb),
+                                    ),
+                                  GestureDetector(
                                 onTap: () {
                                   setState(() {
                                     expandedItems[entry.key] = !isExpanded;
@@ -657,6 +700,16 @@ class _GuideItineraryScreenState extends State<GuideItineraryScreen> {
                                     ],
                                   ),
                                 ),
+                                  ),
+                                  if (_isDepartureHandover(item))
+                                    _buildVirtualItineraryMarker(
+                                      title: 'Departure',
+                                      message: '',
+                                      icon: Icons.flight_takeoff_rounded,
+                                      color: const Color(0xff8b4a19),
+                                      background: const Color(0xfffff3e7),
+                                    ),
+                                ],
                               );
                             }).toList(),
                           ],

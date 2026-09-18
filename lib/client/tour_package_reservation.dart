@@ -81,9 +81,10 @@ class MyApp extends State<TourPackageReservation> with TickerProviderStateMixin,
     _resolveInsideKenya();
     _loadPrevTravellers();
     cost="0";
+    _resetBookingDraft();
     txtAdditionRequest.text="";
     txtAirport.text="";
-    txtCountry.text="";
+    txtCountry.text=Globals.country_of_residence.trim();
     FAB_visibility=true;
     () async { support_mobile=await fetchSettings ("contact_us");}();
     () async {
@@ -94,6 +95,30 @@ class MyApp extends State<TourPackageReservation> with TickerProviderStateMixin,
   }
 
   bool FAB_visibility=true;
+
+  /// Package details are held in legacy module globals. A second reservation
+  /// must start with an empty party and room plan, otherwise room assignments
+  /// from the first booking can disable the Rooming next button.
+  void _resetBookingDraft() {
+    final charges = packageDetails?.charges;
+    if (charges != null) {
+      for (final group in [...charges.resident, ...charges.nonresident]) {
+        group.persons.clear();
+      }
+      charges.room_order.clear();
+    }
+    Tourist.charges = null;
+    packageReservation = null;
+    residence = null;
+    roompersons = <Person>[];
+    nopeople = 0;
+    nopeople_withroom = 0;
+    activeStep = 0;
+    selected_hotel_type = null;
+    selected_vehicle_type = null;
+    arrival_mode = null;
+    departure_mode = null;
+  }
 
 
   @override
@@ -314,6 +339,7 @@ class MyApp extends State<TourPackageReservation> with TickerProviderStateMixin,
                   "names": "${p["names"] ?? ""}",
                   "nationality": "${p["nationality"] ?? ""}",
                   "passport": "${p["passport"] ?? ""}",
+                  "document_type": "${p["document_type"] ?? "Passport"}",
                   "agegroup": "${p["agegroup"] ?? ""}",
                   "age": "${p["age"] ?? ""}",
                 })
@@ -396,7 +422,7 @@ class MyApp extends State<TourPackageReservation> with TickerProviderStateMixin,
                         title:
                             Text(name, style: const TextStyle(fontSize: 14)),
                         subtitle: Text(
-                          "$bucket${(person["passport"] ?? "").isEmpty ? "" : " - ${person["passport"]}"}",
+                          "$bucket${(person["passport"] ?? "").isEmpty ? "" : " - ••••${(person["passport"] ?? "").toString().length > 4 ? (person["passport"] ?? "").toString().substring((person["passport"] ?? "").toString().length - 4) : ''}"}",
                           style: TextStyle(
                               fontSize: 11.5, color: Colors.grey.shade600),
                         ),
@@ -456,6 +482,7 @@ class MyApp extends State<TourPackageReservation> with TickerProviderStateMixin,
                 names: name,
                 nationality: person["nationality"] ?? "",
                 passport: person["passport"] ?? "",
+                documentType: person["document_type"] == "ID" ? "ID" : "Passport",
                 age: person["age"] ?? "",
                 agegroup: bucket,
               ),
@@ -511,6 +538,7 @@ class MyApp extends State<TourPackageReservation> with TickerProviderStateMixin,
       // A choice already sitting on it has to give way: somebody abroad cannot
       // be met at the roadside.
       if (!inside && arrival_mode == "Tour vehicle") arrival_mode = "Flight";
+      if (!inside && departure_mode == "Tour vehicle") departure_mode = "Flight";
     });
   }
 
@@ -670,8 +698,8 @@ class MyApp extends State<TourPackageReservation> with TickerProviderStateMixin,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
          _sectionCard(
-           child: Padding(
-             padding: const EdgeInsets.all(18),
+             child: Padding(
+             padding: const EdgeInsets.fromLTRB(18, 14, 18, 10),
              child: Column(
                crossAxisAlignment: CrossAxisAlignment.start,
                children: [
@@ -679,7 +707,7 @@ class MyApp extends State<TourPackageReservation> with TickerProviderStateMixin,
                    "Booking steps",
                    subtitle: "Complete the reservation in three guided steps",
                  ),
-                 const SizedBox(height: 14),
+                 const SizedBox(height: 6),
                  EasyStepper(
                    activeStep: activeStep,
                    lineStyle: const LineStyle(
@@ -696,12 +724,12 @@ class MyApp extends State<TourPackageReservation> with TickerProviderStateMixin,
                    stepShape: StepShape.rRectangle,
                    stepBorderRadius: 30,
                    borderThickness: 2,
-                   internalPadding: 10,
+                   internalPadding: 6,
                    padding: const EdgeInsetsDirectional.symmetric(
                      horizontal: 20,
-                     vertical: 10,
+                     vertical: 2,
                    ),
-                   stepRadius: 20,
+                   stepRadius: 18,
                    finishedStepBorderColor: const Color(0x22000000),
                    finishedStepTextColor: const Color(0x22000000),
                    finishedStepBackgroundColor: const Color(0x2255BA55),
@@ -718,7 +746,7 @@ class MyApp extends State<TourPackageReservation> with TickerProviderStateMixin,
                            child: Text(
                              "1",
                              style: TextStyle(
-                               fontSize: 30,
+                               fontSize: 22,
                                fontWeight: FontWeight.bold,
                                color: _stepColour(0),
                              ),
@@ -735,7 +763,7 @@ class MyApp extends State<TourPackageReservation> with TickerProviderStateMixin,
                            child: Text(
                              "2",
                              style: TextStyle(
-                               fontSize: 30,
+                               fontSize: 22,
                                fontWeight: FontWeight.bold,
                                color: _stepColour(1),
                              ),
@@ -752,7 +780,7 @@ class MyApp extends State<TourPackageReservation> with TickerProviderStateMixin,
                            child: Text(
                              "3",
                              style: TextStyle(
-                               fontSize: 30,
+                               fontSize: 22,
                                fontWeight: FontWeight.bold,
                                color: _stepColour(2),
                              ),
@@ -810,6 +838,7 @@ class MyApp extends State<TourPackageReservation> with TickerProviderStateMixin,
   final txtNationality=TextEditingController();
   final txtPassport=TextEditingController();
   final txtAge=TextEditingController();
+  String txtDocumentType = "Passport";
   String ?txtRoomType;
   final txtPersons=TextEditingController();
   final persons=TextEditingController();
@@ -913,6 +942,11 @@ class MyApp extends State<TourPackageReservation> with TickerProviderStateMixin,
               ),
             ),
           ),
+          const SizedBox(height: 8),
+          Text(
+            'Choose an age group to apply the right package price.',
+            style: TextStyle(fontSize: 12, color: Colors.grey.shade700),
+          ),
           txtAgeGroup!=null?Column(
             children: [
               SizedBox(height: 20,),
@@ -928,6 +962,20 @@ class MyApp extends State<TourPackageReservation> with TickerProviderStateMixin,
                   border: OutlineInputBorder(),
                   labelText: 'Names',
                 ),
+              ),
+              SizedBox(height: 10,),
+              DropdownButtonFormField<String>(
+                value: txtDocumentType,
+                decoration: const InputDecoration(
+                  border: OutlineInputBorder(),
+                  labelText: 'Document type',
+                ),
+                items: const [
+                  DropdownMenuItem(value: 'ID', child: Text('ID')),
+                  DropdownMenuItem(value: 'Passport', child: Text('Passport')),
+                ],
+                onChanged: (value) => setMyState(
+                    () => txtDocumentType = value ?? 'Passport'),
               ),
               SizedBox(height: 10,),
               TextFormField(
@@ -954,7 +1002,7 @@ class MyApp extends State<TourPackageReservation> with TickerProviderStateMixin,
                 controller: txtPassport,
                 decoration: InputDecoration(
                   border: OutlineInputBorder(),
-                  labelText: 'Passport',
+                  labelText: '$txtDocumentType number',
                 ),
               ),
               SizedBox(height: 10,),
@@ -986,6 +1034,11 @@ class MyApp extends State<TourPackageReservation> with TickerProviderStateMixin,
               SizedBox(width: 20),
               Expanded(
                 child: ElevatedButton(
+                    style: ElevatedButton.styleFrom(
+                      disabledBackgroundColor: const Color(0xFFE1E6E0),
+                      disabledForegroundColor: const Color(0xFF58665B),
+                      minimumSize: const Size.fromHeight(48),
+                    ),
                     onPressed: txtAgeGroup==null?null:  () async {
                       if(Globals.residence=="resident") {
                         if(residence.where((i) => i.agegroup==txtAgeGroup).toList().where((j) => j.persons!.where((z) => z.passport==txtPassport).length>0).length>0){
@@ -996,6 +1049,7 @@ class MyApp extends State<TourPackageReservation> with TickerProviderStateMixin,
                                 names: txtNames.text,
                                 nationality: txtNationality.text,
                                 passport: txtPassport.text,
+                                documentType: txtDocumentType,
                                 age: txtAge.text,
                                 agegroup: txtAgeGroup!
                             )
@@ -1008,6 +1062,7 @@ class MyApp extends State<TourPackageReservation> with TickerProviderStateMixin,
                                 names: txtNames.text,
                                 nationality: txtNationality.text,
                                 passport: txtPassport.text,
+                                documentType: txtDocumentType,
                                 age: txtAge.text,
                                 agegroup: txtAgeGroup!
                             )
@@ -1140,6 +1195,20 @@ class MyApp extends State<TourPackageReservation> with TickerProviderStateMixin,
             ),
           ),
           SizedBox(height: 10,),
+          DropdownButtonFormField<String>(
+            value: txtDocumentType,
+            decoration: const InputDecoration(
+              border: OutlineInputBorder(),
+              labelText: 'Document type',
+            ),
+            items: const [
+              DropdownMenuItem(value: 'ID', child: Text('ID')),
+              DropdownMenuItem(value: 'Passport', child: Text('Passport')),
+            ],
+            onChanged: (value) => setMyState(
+                () => txtDocumentType = value ?? 'Passport'),
+          ),
+          SizedBox(height: 10,),
           TextFormField(
             validator: (value) {
               if (value == null || value.isEmpty) {
@@ -1164,7 +1233,7 @@ class MyApp extends State<TourPackageReservation> with TickerProviderStateMixin,
             controller: txtPassport,
             decoration: InputDecoration(
               border: OutlineInputBorder(),
-              labelText: 'Passport',
+              labelText: '$txtDocumentType number',
             ),
           ),
           SizedBox(height: 10,),
@@ -2105,6 +2174,21 @@ class MyApp extends State<TourPackageReservation> with TickerProviderStateMixin,
       (sum, room) => sum + room.persons.length,
     );
 
+    for (final group in selectedResidence) {
+      for (final person in group.persons) {
+        if (person.names.trim().isEmpty ||
+            person.nationality.trim().isEmpty ||
+            person.passport.trim().isEmpty ||
+            person.age.trim().isEmpty) {
+          return {
+            "complete": false,
+            "step": 0,
+            "message": "Complete every traveller's name, nationality, document number and age."
+          };
+        }
+      }
+    }
+
     if (manifestCount == 0) {
       return {"complete": false, "step": 0, "message": "Add at least one person to the manifest."};
     }
@@ -2130,6 +2214,80 @@ class MyApp extends State<TourPackageReservation> with TickerProviderStateMixin,
       }
     }
     return {"complete": true, "step": 2, "message": ""};
+  }
+
+  Future<bool> _reviewPackageRequest() async {
+    final people = <Person>[];
+    for (final group in residence ?? const <AgeGroup>[]) {
+      people.addAll(group.persons);
+    }
+    final rooms = packageDetails?.charges?.room_order ?? const <Room>[];
+    final accepted = await showModalBottomSheet<bool>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      useRootNavigator: true,
+      builder: (context) => FractionallySizedBox(
+        heightFactor: 0.9,
+        child: Column(children: [
+          ListTile(
+            title: const Text('Review package request',
+                style: TextStyle(fontSize: 21, fontWeight: FontWeight.w700)),
+            subtitle: const Text('Our team will confirm availability and prepare your quotation.'),
+            trailing: IconButton(
+              icon: const Icon(Icons.close),
+              onPressed: () => Navigator.pop(context, false),
+            ),
+          ),
+          Expanded(
+            child: ListView(
+              padding: const EdgeInsets.all(20),
+              children: [
+                Text(widget.package_name,
+                    style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
+                const SizedBox(height: 8),
+                Text('Dates: ${season?.date ?? ''} to ${season == null ? '' : DateFormat('yyyy-MM-dd').format(_packageEndDate(season!))}'),
+                Text('${people.length} traveller${people.length == 1 ? '' : 's'} · ${rooms.length} room${rooms.length == 1 ? '' : 's'}'),
+                const Divider(height: 32),
+                const Text('Travellers', style: TextStyle(fontWeight: FontWeight.w700)),
+                for (final person in people)
+                  ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    title: Text(person.names),
+                    subtitle: Text('${person.agegroup} · ${person.documentType}: ${person.passport.length > 4 ? '••••${person.passport.substring(person.passport.length - 4)}' : '••••'}'),
+                  ),
+                const Divider(height: 32),
+                const Text('Travel logistics', style: TextStyle(fontWeight: FontWeight.w700)),
+                Text('Arrival: ${arrival_mode ?? 'To be confirmed'}'),
+                Text('Departure: ${departure_mode ?? 'To be confirmed'}'),
+                if ((selected_vehicle_type ?? '').isNotEmpty)
+                  Text('Preferred vehicle: $selected_vehicle_type'),
+                if (txtAdditionRequest.text.trim().isNotEmpty) ...[
+                  const Divider(height: 32),
+                  const Text('Additional request', style: TextStyle(fontWeight: FontWeight.w700)),
+                  Text(txtAdditionRequest.text.trim()),
+                ],
+              ],
+            ),
+          ),
+          SafeArea(
+            top: false,
+            minimum: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+            child: SizedBox(
+              width: double.infinity,
+              child: FilledButton(
+                style: FilledButton.styleFrom(
+                    backgroundColor: Globals.swatchColor,
+                    minimumSize: const Size.fromHeight(52)),
+                onPressed: () => Navigator.pop(context, true),
+                child: const Text('Request a quotation'),
+              ),
+            ),
+          ),
+        ]),
+      ),
+    );
+    return accepted == true;
   }
 
   Widget Manifest(){
@@ -2246,6 +2404,7 @@ class MyApp extends State<TourPackageReservation> with TickerProviderStateMixin,
                                               txtAge.text=i.age;
                                               txtNames.text=i.names;
                                               txtPassport.text=i.passport;
+                                              txtDocumentType=i.documentType;
                                               txtNationality.text=i.nationality;
                                               showDialog(
                                                 useSafeArea: true,
@@ -2271,6 +2430,7 @@ class MyApp extends State<TourPackageReservation> with TickerProviderStateMixin,
                                                   i.age=txtAge.text;
                                                   i.names = txtNames.text;
                                                   i.passport= txtPassport.text;
+                                                  i.documentType= txtDocumentType;
                                                   i.nationality= txtNationality.text;
                                                 });
                                               });
@@ -2419,6 +2579,7 @@ class MyApp extends State<TourPackageReservation> with TickerProviderStateMixin,
                           txtAgeGroup=null;
                           txtAge.text="";
                           txtPassport.text="";
+                          txtDocumentType = Globals.residence == "resident" ? "ID" : "Passport";
                           // The first traveller is the account holder. The age
                           // group is still theirs to pick - it sets the fare,
                           // and the profile does not say which band they are in.
@@ -2991,6 +3152,11 @@ class MyApp extends State<TourPackageReservation> with TickerProviderStateMixin,
 
   final txtAirport = TextEditingController();
   final txtCountry = TextEditingController();
+  final txtDepartureCountry = TextEditingController(text: "Kenya");
+  final txtDeparturePoint = TextEditingController();
+
+  DateTime _packageEndDate(Season selected) => DateTime.parse(selected.date)
+      .add(Duration(days: int.parse(packageDetails!.days) - 1));
 
   Widget Reservation(){
 
@@ -3163,6 +3329,68 @@ class MyApp extends State<TourPackageReservation> with TickerProviderStateMixin,
                   ],
                 ),
               ):Container() ,
+              Container(
+                margin: const EdgeInsets.fromLTRB(20, 0, 20, 20),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      AppLanguageController.instance
+                          .translateDerivedText('Departure'),
+                      style: const TextStyle(
+                          fontWeight: FontWeight.bold,
+                          fontSize: 16,
+                          color: Color(0xFF62839B)),
+                    ),
+                    const SizedBox(height: 10),
+                    Text(
+                      AppLanguageController.instance.translateDerivedText(
+                          'Optional now — our team will confirm your departure details.'),
+                      style: TextStyle(
+                          fontSize: 13, color: Colors.grey.shade700),
+                    ),
+                    const SizedBox(height: 10),
+                    DropdownButtonFormField<String>(
+                      value: departure_mode,
+                      decoration: InputDecoration(
+                        labelText: AppLanguageController.instance
+                            .translateDerivedText('Select departure mode'),
+                        border: const OutlineInputBorder(),
+                      ),
+                      items: _arrivalModes
+                          .map((mode) => DropdownMenuItem(
+                              value: mode, child: Text(mode)))
+                          .toList(),
+                      onChanged: (value) => setState(() {
+                        departure_mode = value;
+                        txtDeparturePoint.clear();
+                      }),
+                    ),
+                    if (departure_mode != null) ...[
+                      const SizedBox(height: 10),
+                      if (departure_mode == "Flight")
+                        TextFormField(
+                          controller: txtDepartureCountry,
+                          decoration: const InputDecoration(
+                            border: OutlineInputBorder(),
+                            labelText: 'Departure country',
+                          ),
+                        ),
+                      if (departure_mode == "Flight")
+                        const SizedBox(height: 10),
+                      TextFormField(
+                        controller: txtDeparturePoint,
+                        decoration: InputDecoration(
+                          border: const OutlineInputBorder(),
+                          labelText: departure_mode == "Flight"
+                              ? 'Departure airport'
+                              : 'Drop-off point - Within Kenya only',
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
               Container(
                 margin: EdgeInsets.fromLTRB(10, 20, 5, 20),
                 child: Row(
@@ -3404,7 +3632,7 @@ class MyApp extends State<TourPackageReservation> with TickerProviderStateMixin,
                     Row(children: [
                       SizedBox(width: 100,child: Text("${AppLanguageController.instance.translateDerivedText('end date')}:")),
                       SizedBox(width: 10,),
-                      Text("${DateFormat('yyyy-MM-dd').format(DateTime.parse(season!.date).add(Duration(days:int.parse( packageDetails!.days))))}"),
+                      Text("${DateFormat('yyyy-MM-dd').format(_packageEndDate(season!))}"),
                     ],),
                     Row(children: [
                       SizedBox(width: 100,child: Text("${AppLanguageController.instance.translateDerivedText('duration')}:")),
@@ -3499,6 +3727,9 @@ class MyApp extends State<TourPackageReservation> with TickerProviderStateMixin,
                     }
                     return;
                   }
+                  if (!await _reviewPackageRequest() || !mounted) {
+                    return;
+                  }
                   setState(() {
                     Globals.busy=true;
                   });
@@ -3510,7 +3741,7 @@ class MyApp extends State<TourPackageReservation> with TickerProviderStateMixin,
                       package: widget.package_name,
                       residence: Globals.residence ,
                       start_date: season!.date,
-                      end_date: "${DateFormat('yyyy-MM-dd').format(DateTime.parse(season!.date).add(Duration(days:int.parse( packageDetails!.days)-1)))}",
+                      end_date: "${DateFormat('yyyy-MM-dd').format(_packageEndDate(season!))}",
                       currency: Globals.currency!,
                       amount_due: "",
                       tourist_manifest: persons,
@@ -3880,6 +4111,7 @@ class MyApp extends State<TourPackageReservation> with TickerProviderStateMixin,
         "package": pr.package,
         "residence": pr.residence,
         "currency": pr.currency,
+        "country_of_origin": Globals.country_of_residence.trim(),
         "additional_info": pr.additional_info,
         "amount_due": pr.amount_due,
         "end_date": pr.end_date,
@@ -3892,7 +4124,8 @@ class MyApp extends State<TourPackageReservation> with TickerProviderStateMixin,
                             "nationality":e.nationality,
                             "agegroup":e.agegroup,
                             "age":e.age,
-                            "passport":e.passport,
+                          "passport":e.passport,
+                          "document_type":e.documentType,
                           }).toList(),
                         "boarding_type":e.room_boarding_type}).toList(),
         "tourist_manifest": pr.tourist_manifest.map((e) => {
@@ -3901,6 +4134,7 @@ class MyApp extends State<TourPackageReservation> with TickerProviderStateMixin,
           "agegroup":e.agegroup,
           "age":e.age,
           "passport":e.passport,
+          "document_type":e.documentType,
         }).toList(),
         "contact": Globals.mobile,
         "email": Globals.email,
@@ -3908,16 +4142,16 @@ class MyApp extends State<TourPackageReservation> with TickerProviderStateMixin,
         "prefered_hotel_type": selected_hotel_type,
         "arrival_mode":arrival_mode,
         "arrival_mode_details":{
-          "country":txtCountry.text==""?"Kenya": txtCountry.text,
+          "country":txtCountry.text=="" ? Globals.country_of_residence.trim() : txtCountry.text,
           "home_airport":arrival_mode=="Flight"? txtAirport.text:"",
           "local_airport":arrival_mode!="Flight"? txtAirport.text:"",
           "airline":"",
         },
-        "departure_mode": departure_mode ?? arrival_mode,
+        "departure_mode": departure_mode ?? "",
         "departure_mode_details": {
-          "country": txtCountry.text == "" ? "Kenya" : txtCountry.text,
-          "home_airport": (departure_mode ?? arrival_mode) == "Flight" ? txtAirport.text : "",
-          "local_airport": (departure_mode ?? arrival_mode) != "Flight" ? txtAirport.text : "",
+          "country": txtDepartureCountry.text == "" ? "Kenya" : txtDepartureCountry.text,
+          "home_airport": departure_mode == "Flight" ? txtDeparturePoint.text : "",
+          "local_airport": departure_mode != "Flight" ? txtDeparturePoint.text : "",
           "airline": "",
         },
       },
@@ -4131,7 +4365,8 @@ class Person{
   String passport;
   String age;
   String agegroup;
-  Person({required this.names, required this.nationality, required this.passport, required this.age, required this.agegroup});
+  String documentType;
+  Person({required this.names, required this.nationality, required this.passport, required this.age, required this.agegroup, this.documentType = "Passport"});
 }
 class Room{
   String room_type;

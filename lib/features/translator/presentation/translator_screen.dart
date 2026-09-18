@@ -442,13 +442,31 @@ class _TranslatorScreenState extends State<TranslatorScreen> {
                         _sectionCard(
                           child: Column(
                             children: [
-                              _textPanel(
-                                title: appLanguage.tr('recognized_text'),
-                                text: state.recognizedText,
-                                icon: Icons.mic_none_rounded,
-                                color: Colors.blue,
-                                onPlay: null,
+                              Padding(
+                                padding: const EdgeInsets.all(16),
+                                child: TextField(
+                                  controller: TextEditingController(text: state.recognizedText)
+                                    ..selection = TextSelection.collapsed(offset: state.recognizedText.length),
+                                  enabled: !state.isBusy,
+                                  minLines: 1,
+                                  maxLines: 4,
+                                  onChanged: _controller.updateRecognizedText,
+                                  decoration: const InputDecoration(
+                                    labelText: 'Recognized text — review before translating',
+                                    prefixIcon: Icon(Icons.mic_none_rounded),
+                                    border: OutlineInputBorder(),
+                                  ),
+                                ),
                               ),
+                              if (state.recognizedText.trim().isNotEmpty && state.translatedText.trim().isEmpty)
+                                Padding(
+                                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+                                  child: SizedBox(width: double.infinity, child: FilledButton.icon(
+                                    onPressed: state.isBusy ? null : _controller.translateRecognizedText,
+                                    icon: const Icon(Icons.translate_rounded),
+                                    label: const Text('Translate and play'),
+                                  )),
+                                ),
                               const Divider(height: 1),
                               _textPanel(
                                 title: appLanguage.tr('translated_text'),

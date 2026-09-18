@@ -65,6 +65,8 @@ class _PaTranslatorScreenState extends State<PaTranslatorScreen> {
   final SpeechRecognitionService _speech = PackageSpeechRecognitionService();
   final TextToSpeechService _tts = FlutterTextToSpeechService();
   final TranslationService _translator = ApiTranslationService();
+  String _pendingAnnouncement = '';
+  bool _speechReady = false;
 
   static const String _audienceKey = "pa_audience_language";
 
@@ -162,6 +164,11 @@ class _PaTranslatorScreenState extends State<PaTranslatorScreen> {
       setState(() => _error = _tr('Microphone permission is needed to speak.'));
       return;
     }
+    if (!_speechReady) {
+      _speechReady = true;
+      if (mounted) setState(() => _error = _tr('Microphone is ready. Hold again to announce.'));
+      return;
+    }
     if (!mounted) return;
     setState(() {
       _listening = true;
@@ -192,7 +199,9 @@ class _PaTranslatorScreenState extends State<PaTranslatorScreen> {
           _error = _tr('Nothing was heard. Hold the button and speak.'));
       return;
     }
-    await _announce(spoken);
+    // A guide must be able to catch a misheard safety or destination message
+    // before it is broadcast to every passenger.
+    setState(() => _pendingAnnouncement = spoken);
   }
 
   Future<void> _stopListening() async {
@@ -434,6 +443,32 @@ class _PaTranslatorScreenState extends State<PaTranslatorScreen> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
+            if (_pendingAnnouncement.isNotEmpty) ...[
+              TextFormField(
+                initialValue: _pendingAnnouncement,
+                maxLines: 3,
+                onChanged: (value) => _pendingAnnouncement = value,
+                decoration: InputDecoration(
+                  labelText: _tr('Review announcement before sending'),
+                  border: const OutlineInputBorder(),
+                ),
+              ),
+              const SizedBox(height: 8),
+              SizedBox(
+                width: double.infinity,
+                child: FilledButton.icon(
+                  onPressed: _working ? null : () async {
+                    final announcement = _pendingAnnouncement.trim();
+                    if (announcement.isEmpty) return;
+                    setState(() => _pendingAnnouncement = '');
+                    await _announce(announcement);
+                  },
+                  icon: const Icon(Icons.campaign_rounded),
+                  label: Text(_tr('Translate and announce')),
+                ),
+              ),
+              const SizedBox(height: 10),
+            ],
             if (_listening || _partial.isNotEmpty)
               Padding(
                 padding: const EdgeInsets.only(bottom: 8),

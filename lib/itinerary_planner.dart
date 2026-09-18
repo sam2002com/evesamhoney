@@ -397,6 +397,26 @@ class ItineraryPlanner {
     return _rules.categories[category] ?? _rules.categories['other'] ?? 180;
   }
 
+  /// Returns human-readable clashes in a computed itinerary. Accommodation is
+  /// overnight and therefore deliberately excluded from a day's daytime clock.
+  static List<String> scheduleConflicts(ItineraryPlan plan) {
+    final conflicts = <String>[];
+    for (final day in plan.days) {
+      final rows = day.rows.where((row) => !row.isAccommodation).toList()
+        ..sort((a, b) => a.startMinutes.compareTo(b.startMinutes));
+      PlannedStop? previous;
+      for (final row in rows) {
+        if (previous != null && row.startMinutes < previous.endMinutes) {
+          conflicts.add('Day \${day.day}: \${row.name} overlaps \${previous.name}');
+        }
+        if (previous == null || row.endMinutes > previous.endMinutes) {
+          previous = row;
+        }
+      }
+    }
+    return conflicts;
+  }
+
   /// Lay the whole trip out.
   ///
   /// Visits run in the order they were given, each starting when the one

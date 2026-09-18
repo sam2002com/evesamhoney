@@ -17,6 +17,7 @@ class ApiTranslationService implements TranslationService {
   final http.Client _client;
   final String apiUrl;
   final Duration timeout;
+  final Map<String, String> _shortPhraseCache = <String, String>{};
 
   ApiTranslationService({
     http.Client? client,
@@ -36,8 +37,17 @@ class ApiTranslationService implements TranslationService {
     required String sourceLanguage,
     required String targetLanguage,
   }) async {
+    final normalized = text.trim();
+    final cacheKey = '$sourceLanguage|$targetLanguage|$normalized';
+    final cached = _shortPhraseCache[cacheKey];
+    if (cached != null) return cached;
+    if (normalized.length > 2000) {
+      throw const TranslatorException(TranslatorErrorType.translationFailure, 'Please translate a shorter message.');
+    }
     try {
-      final response = await _client
+      http.Response? response;
+      for (var attempt = 0; attempt < 2; attempt++) {
+        response = await _client
           .post(
             Uri.parse(apiUrl),
             headers: const {
@@ -48,10 +58,12 @@ class ApiTranslationService implements TranslationService {
               "source": sourceLanguage,
               "target": targetLanguage,
             }),
-          )
-          .timeout(timeout);
+          ).timeout(timeout);
+        if (response.statusCode < 500 || attempt == 1) break;
+      }
 
-      final Map<String, dynamic>? decoded = _tryDecodeJson(response.body);
+      final resolvedResponse = response!;
+      final Map<String, dynamic>? decoded = _tryDecodeJson(resolvedResponse.body);
 
       if (decoded != null) {
         final unsupportedMessage = _unsupportedLanguageMessage(decoded);
@@ -63,14 +75,14 @@ class ApiTranslationService implements TranslationService {
         }
       }
 
-      if (response.statusCode == 429) {
+      if (resolvedResponse.statusCode == 429) {
         throw const TranslatorException(
           TranslatorErrorType.rateLimited,
           "Translation service rate limited the request.",
         );
       }
 
-      if (response.statusCode < 200 || response.statusCode >= 300) {
+      if (resolvedResponse.statusCode < 200 || resolvedResponse.statusCode >= 300) {
         final message = decoded?["message"]?.toString() ??
             decoded?["error"]?.toString() ??
             "Translation server returned an error.";
@@ -113,6 +125,7 @@ class ApiTranslationService implements TranslationService {
         );
       }
 
+      if (normalized.length <= 240 && _shortPhraseCache.length < 100) _shortPhraseCache[cacheKey] = translated;
       return translated;
     } on TranslatorException {
       rethrow;

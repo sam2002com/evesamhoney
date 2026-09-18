@@ -1835,6 +1835,69 @@ class _BookingDetailScreenState extends State<BookingDetailScreen> {
     );
   }
 
+  bool _isArrivalHandover(BookingItineraryItem item) =>
+      item.destinationType.trim().toLowerCase() == 'arrival';
+
+  bool _isDepartureHandover(BookingItineraryItem item) =>
+      item.destinationType.trim().toLowerCase() == 'departure';
+
+  List<Widget> _buildItineraryTimeline() {
+    final widgets = <Widget>[];
+    for (final item in bookingDetails!.itinerary) {
+      if (_isArrivalHandover(item)) {
+        widgets.add(_buildVirtualItineraryMarker(
+          title: 'Arrival',
+          message: '',
+          icon: Icons.flight_land_rounded,
+          color: const Color(0xff155b82),
+          background: const Color(0xffeaf5fb),
+        ));
+      }
+      widgets.add(_buildItineraryDayCard(item));
+      if (_isDepartureHandover(item)) {
+        widgets.add(_buildVirtualItineraryMarker(
+          title: 'Departure',
+          message: '',
+          icon: Icons.flight_takeoff_rounded,
+          color: const Color(0xff8b4a19),
+          background: const Color(0xfffff3e7),
+        ));
+      }
+    }
+    return widgets;
+  }
+
+  Widget _buildVirtualItineraryMarker({
+    required String title,
+    required String message,
+    required IconData icon,
+    required Color color,
+    required Color background,
+  }) {
+    return Container(
+      width: double.infinity,
+      margin: const EdgeInsets.only(bottom: 12),
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
+      decoration: BoxDecoration(
+        color: background,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: color.withValues(alpha: 0.22)),
+      ),
+      child: Row(
+        children: [
+          Icon(icon, color: color, size: 20),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text.rich(TextSpan(children: [
+              TextSpan(text: title, style: TextStyle(color: color, fontWeight: FontWeight.w800, fontSize: 12)),
+              TextSpan(text: message, style: TextStyle(color: color, fontSize: 12)),
+            ])),
+          ),
+        ],
+      ),
+    );
+  }
+
   Widget _buildItineraryDayCard(BookingItineraryItem item) {
     final isActive = item.progressStatus == 'in_progress';
     final accentColor = itineraryProgressColor(item.progressStatus);
@@ -3248,9 +3311,7 @@ class _BookingDetailScreenState extends State<BookingDetailScreen> {
                                     children: [
                                       _buildItineraryLiveSummary(),
                                       const SizedBox(height: 14),
-                                      ...bookingDetails!.itinerary
-                                          .map((item) => _buildItineraryDayCard(item))
-                                          .toList(),
+                                      ..._buildItineraryTimeline(),
                                     ],
                                   ),
                                 ),

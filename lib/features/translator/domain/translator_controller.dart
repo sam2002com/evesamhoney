@@ -184,7 +184,10 @@ class TranslatorController extends ChangeNotifier {
         errorMessage: null,
       );
       notifyListeners();
-      await _translateAndSpeak(recognized.trim());
+      // Speech recognition can mishear names, places and emergency details.
+      // Show the transcript first; the traveller explicitly confirms it in UI.
+      _state = _state.copyWith(micState: TranslatorMicState.idle);
+      notifyListeners();
     } on TranslatorException catch (error) {
       _setError(error);
     } catch (_) {
@@ -193,6 +196,18 @@ class TranslatorController extends ChangeNotifier {
         "Speech recognition failed.",
       ));
     }
+  }
+
+  Future<void> translateRecognizedText() async {
+    final text = _state.recognizedText.trim();
+    if (text.isEmpty || _state.isBusy) return;
+    await _translateAndSpeak(text);
+  }
+
+  void updateRecognizedText(String text) {
+    if (_state.isBusy) return;
+    _state = _state.copyWith(recognizedText: text, translatedText: '', errorMessage: null);
+    notifyListeners();
   }
 
   Future<void> stopHoldToSpeak() async {
@@ -273,7 +288,8 @@ class TranslatorController extends ChangeNotifier {
       );
       final updatedHistory = [entry, ..._state.history];
       _state = _state.copyWith(history: updatedHistory);
-      await historyRepository.saveHistory(updatedHistory);
+      // Voice conversations remain in this session only. Persisting them in
+      // plaintext device preferences is not appropriate by default.
       notifyListeners();
 
       await _speak(translated, _state.targetLanguage.locale);
