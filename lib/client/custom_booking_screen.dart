@@ -315,6 +315,13 @@ class _CustomBookingScreenState extends State<CustomBookingScreen>
     if (Globals.residence.trim().toLowerCase() == "resident") {
       residence = "resident";
     }
+    // Quote in the client's own currency when we have one on file - a
+    // hardcoded KES quote for a non-resident risks a payment method (PayPal
+    // cannot settle KES) that can't actually pay it.
+    final declaredCurrency = (Globals.currency ?? "").trim().toUpperCase();
+    if (declaredCurrency.isNotEmpty) {
+      currency = declaredCurrency;
+    }
     _manifest.first.documentType = _defaultDocumentType;
     _applySeed();
     _loadLists().then((_) => _offerDraft());
@@ -934,20 +941,24 @@ class _CustomBookingScreenState extends State<CustomBookingScreen>
     });
   }
 
-  void _addStop({String kind = "site"}) {
+  void _addStop({String kind = "site", int? day}) {
     setState(() {
+      // A day's own "+" names its day; otherwise the one the trip has reached.
+      // Never further than one day beyond what exists, so no day is skipped.
+      final reached = stops.isEmpty
+          ? 1
+          : stops.map((e) => e.day).reduce((a, b) => a > b ? a : b);
+      final chosen = day == null ? reached : (day < 1 ? 1 : (day > reached + 1 ? reached + 1 : day));
       final stop = _BookingStopDraft(
         kind: kind,
         entityId: null,
-        // The day after the last one, so a new destination starts its own
-        // day and can then be dragged onto an existing one.
-        day: stops.isEmpty
-            ? 1
-            : stops.map((e) => e.day).reduce((a, b) => a > b ? a : b) + 1,
+        // The day the trip has reached. A new day is something the traveller
+        // picks (the editor offers one beyond the last), never counted up
+        // for them.
+        day: chosen,
         days: 1,
         activities: const <String>[],
       );
-      _applyNewSiteSchedule(stop);
       _ensureStopEntity(stop);
       stops.add(stop);
     });
@@ -956,14 +967,141 @@ class _CustomBookingScreenState extends State<CustomBookingScreen>
     _editStop(stops.length - 1, isNew: true);
   }
 
-  /// A new site is a full visiting day unless the traveller chooses otherwise.
-  /// Keeping this as a default (rather than a user edit) lets itinerary rules
-  /// still alert staff when another site or a travel leg makes the day
-  /// unrealistic.
-  void _applyNewSiteSchedule(_BookingStopDraft stop) {
-    if (stop.kind != 'site') return;
-    stop.startTime ??= const TimeOfDay(hour: 8, minute: 0);
-    stop.durationMinutes ??= 10 * 60;
+  /// The day as one timeline, the stop being edited marked. Rows are what the
+  /// planner made of the order chosen, so it shows the sequence and any gap
+  /// as they will be booked.
+  Widget _dayTimeline(List<PlannedStop> rows, PlannedStop current, PlannedStop? drive) {
+    if (rows.length < 2) return const SizedBox.shrink();
+    final ordered = rows.toList()..sort((a, b) => a.startMinutes.compareTo(b.startMinutes));
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(10),
+      decoration: BoxDecoration(
+        color: Colors.blueGrey.shade50,
+        borderRadius: BorderRadius.circular(8),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          for (final row in ordered)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 2),
+              child: Text(
+                '${ItineraryPlanner.clock(row.startMinutes)} - ${ItineraryPlanner.clock(row.endMinutes)}  '
+                '${row.shape == StopShape.travel ? '${_ux('Drive to')} ${row.name}' : row.name}',
+                style: TextStyle(
+                  fontSize: 12,
+                  fontWeight: identical(row, current) || identical(row, drive) ? FontWeight.w700 : FontWeight.w400,
+                  color: identical(row, current) || identical(row, drive) ? Colors.black87 : Colors.blueGrey.shade600,
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
+  /// Carries a change down the day. When a stop ends earlier or later than it
+  /// did - it was removed, or its time or length was adjusted - the stops after
+  /// it whose start the traveller fixed move by the same amount, so the gap
+  /// they chose between them stays. Stops with no fixed time need nothing:
+  /// they follow the one before on their own. Returns what each was before,
+  /// so a removal can be undone.
+  Map<_BookingStopDraft, TimeOfDay?> _shiftFollowing(_BookingStopDraft after, int delta) {
+    final moved = <_BookingStopDraft, TimeOfDay?>{};
+    if (delta == 0) return moved;
+    var seen = false;
+    for (final s in stops) {
+      if (identical(s, after)) {
+        seen = true;
+        continue;
+      }
+      if (!seen || s.day != after.day || s.kind == 'hotel' || s.startTime == null) continue;
+      final minutes = s.startTime!.hour * 60 + s.startTime!.minute + delta;
+      final clamped = minutes < 0 ? 0 : (minutes > 23 * 60 + 45 ? 23 * 60 + 45 : minutes);
+      moved[s] = s.startTime;
+      s.startTime = TimeOfDay(hour: clamped ~/ 60, minute: clamped % 60);
+    }
+    return moved;
+  }
+
+  /// The last day any other stop is on; 0 when this is the only stop.
+  int _lastDayOfOthers(_BookingStopDraft stop) =>
+      stops.where((s) => !identical(s, stop)).fold<int>(0, (m, s) => s.day > m ? s.day : m);
+
+  /// The sightseeing stops of a day, in the order they run.
+  List<_BookingStopDraft> _visitsOn(int day, {_BookingStopDraft? except}) => stops
+      .where((s) => s.day == day && s.kind != 'hotel' && !identical(s, except))
+      .toList();
+
+  /// The stop this one comes straight after in its day; null when it opens it.
+  _BookingStopDraft? _followedBy(_BookingStopDraft stop) {
+    _BookingStopDraft? before;
+    for (final other in stops) {
+      if (identical(other, stop)) return before;
+      if (other.day == stop.day && other.kind != 'hotel') before = other;
+    }
+    return before;
+  }
+
+  /// Puts a stop straight after another in the same day, or first in the day
+  /// when [anchor] is null. Its time then follows from the stop before it, so
+  /// nothing overlaps.
+  void _placeAfter(_BookingStopDraft stop, _BookingStopDraft? anchor) {
+    stops.remove(stop);
+    if (anchor != null) {
+      stops.insert(stops.indexOf(anchor) + 1, stop);
+      return;
+    }
+    final firstOfDay = stops.indexWhere((s) => s.day == stop.day && s.kind != 'hotel');
+    if (firstOfDay >= 0) {
+      stops.insert(firstOfDay, stop);
+    } else {
+      stops.add(stop);
+    }
+  }
+
+  /// What the planner has made of a site right now: when it starts and ends,
+  /// what it follows, and whether it runs past the end of the site day.
+  ///
+  /// A new site is not stamped with a time or a length. The first site of a day
+  /// starts at eight; every later one follows the one before it, drive
+  /// included, and a length nobody chose is kept inside the site day. So
+  /// adding a stop to a day never lands it on top of another or into the night.
+  ({
+    String when,
+    String? after,
+    bool spills,
+    bool cannotFit,
+    int? asked,
+    List<PlannedStop> day,
+    PlannedStop row,
+    PlannedStop? drive,
+  })? _plannedNote(_BookingStopDraft stop) {
+    if (stop.kind != 'site') return null;
+    final built = _plan();
+    final row = built.rows[stop];
+    if (row == null) return null;
+    PlannedStop? before;
+    var dayRows = <PlannedStop>[];
+    for (final day in built.plan.days) {
+      if (day.day != stop.day) continue;
+      dayRows = day.rows.toList();
+      final visits = day.visits.toList();
+      final at = visits.indexWhere((v) => identical(v, row));
+      if (at > 0) before = visits[at - 1];
+    }
+    final rules = ItineraryPlanner.rules;
+    return (
+      when: '${ItineraryPlanner.clock(row.startMinutes)} - ${ItineraryPlanner.clock(row.endMinutes)}',
+      after: before?.name,
+      spills: row.endMinutes > rules.siteDayEnd,
+      cannotFit: row.startMinutes > rules.siteDayEnd - rules.minVisit,
+      asked: row.askedMinutes,
+      day: dayRows,
+      row: row,
+      drive: built.drives[stop],
+    );
   }
 
   /// The operator's durations, fetched once. A failure leaves the seeded
@@ -1095,6 +1233,9 @@ class _CustomBookingScreenState extends State<CustomBookingScreen>
         stop.durationMinutes = picked;
         stop.durationEdited = true;
       }
+      // Ends sooner or later now: what follows with a fixed time moves with it.
+      final after = _plan().rows[stop];
+      if (after != null) _shiftFollowing(stop, after.endMinutes - planned.endMinutes);
     });
   }
 
@@ -1105,8 +1246,14 @@ class _CustomBookingScreenState extends State<CustomBookingScreen>
   /// with its length. Anything not consecutive stays separate - going back to
   /// a lodge later in the week is two visits, not a longer one.
   List<Map<String, dynamic>> _itineraryItems() {
+    // Stable: within a day the order the traveller built is the order sent,
+    // because that is the sequence the server schedules.
+    final position = {for (var i = 0; i < stops.length; i++) stops[i]: i};
     final ordered = List<_BookingStopDraft>.from(stops)
-      ..sort((a, b) => a.day.compareTo(b.day));
+      ..sort((a, b) {
+        final byDay = a.day.compareTo(b.day);
+        return byDay != 0 ? byDay : position[a]!.compareTo(position[b]!);
+      });
 
     final items = <Map<String, dynamic>>[];
     final consumed = <_BookingStopDraft>[];
@@ -1477,6 +1624,16 @@ class _CustomBookingScreenState extends State<CustomBookingScreen>
               style: TextStyle(fontSize: 14, color: Colors.grey.shade500),
             ),
           ],
+          // Adds a destination to this day: the editor opens with it chosen.
+          IconButton(
+            key: ValueKey("add-to-day-${heading.day}"),
+            visualDensity: VisualDensity.compact,
+            constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
+            padding: EdgeInsets.zero,
+            icon: Icon(Icons.add_circle_outline, size: 22, color: Globals.swatchColor),
+            tooltip: '${_ux('Add a destination to day')} ${heading.day}',
+            onPressed: () => _addStop(day: heading.day),
+          ),
         ],
       ),
     );
@@ -1488,7 +1645,17 @@ class _CustomBookingScreenState extends State<CustomBookingScreen>
     }
     final removed = stops[index];
     final originalDays = {for (final stop in stops) stop: stop.day};
+    // What the stop took up - its drive, the visit and the gap after - is
+    // given back to the day: later stops with a fixed time move up by it.
+    final built = _plan();
+    final row = built.rows[removed];
+    final drive = built.drives[removed];
+    final freed = (removed.kind == 'hotel' || row == null)
+        ? 0
+        : row.endMinutes + ItineraryPlanner.rules.gap - (drive?.startMinutes ?? row.startMinutes);
+    var shifted = <_BookingStopDraft, TimeOfDay?>{};
     setState(() {
+      if (freed > 0) shifted = _shiftFollowing(removed, -freed);
       stops.removeAt(index);
       _normaliseDays();
     });
@@ -1500,6 +1667,7 @@ class _CustomBookingScreenState extends State<CustomBookingScreen>
           for (final stop in stops) {
             if (originalDays.containsKey(stop)) stop.day = originalDays[stop]!;
           }
+          shifted.forEach((stop, time) => stop.startTime = time);
           stops.insert(index.clamp(0, stops.length), removed);
           _normaliseDays();
         });
@@ -1565,7 +1733,7 @@ class _CustomBookingScreenState extends State<CustomBookingScreen>
 
       final conflicts = ItineraryPlanner.scheduleConflicts(_plan().plan);
       if (conflicts.isNotEmpty) {
-        return '\${conflicts.first}. Adjust the start time or duration before requesting a quotation.';
+        return '${conflicts.first}. Adjust the start time or duration before requesting a quotation.';
       }
     }
 
@@ -2063,6 +2231,32 @@ class _CustomBookingScreenState extends State<CustomBookingScreen>
     );
   }
 
+  /// How a traveller reaches a stop, as a dropdown like "Getting around" below
+  /// it. Arrival and departure keep the radio choice, which sits under a switch
+  /// that says whether we are arranging them at all.
+  Widget _travelModeDropdown({
+    required String? mode,
+    required ValueChanged<String> onChanged,
+  }) {
+    final appLanguage = AppLanguageController.instance;
+    return DropdownButtonFormField<String>(
+      value: _travelModes.contains(mode) ? mode : "Personal means",
+      isExpanded: true,
+      decoration: InputDecoration(
+        labelText: appLanguage.tr('getting_there'),
+        helperText: appLanguage.tr('getting_there_help'),
+        border: const OutlineInputBorder(),
+      ),
+      items: _travelModes
+          .map((m) => DropdownMenuItem(
+              value: m,
+              child: Text(appLanguage.translateDerivedText(m),
+                  overflow: TextOverflow.ellipsis)))
+          .toList(),
+      onChanged: (value) => onChanged(value ?? "Personal means"),
+    );
+  }
+
   Widget _logisticsCard({
     required String title,
     required String summary,
@@ -2144,12 +2338,17 @@ class _CustomBookingScreenState extends State<CustomBookingScreen>
   }
 
   /// Destination vehicle status comes from the hotel and site choices, so the
-  /// shared logistics card always reflects the current itinerary.
+  /// shared logistics card always reflects the current itinerary. This only
+  /// ever turns the need ON to pick up a stop's own transport choice - it
+  /// must never turn it OFF, or a vehicle the traveller explicitly asked for
+  /// via the logistics dialog's own switch silently vanishes from the booking.
   void _syncDestinationVehicleNeed() {
     final requestedAtStop = stops.any((stop) =>
         stop.travelMode == "Tour vehicle" ||
         stop.destinationTransportMode == "Tour vehicle");
-    needsVehicle = requestedAtStop;
+    if (requestedAtStop) {
+      needsVehicle = true;
+    }
     if (!needsVehicle) {
       selectedVehicleType = null;
     } else if (selectedVehicleType == null && vehicleBrands.isNotEmpty) {
@@ -2249,12 +2448,8 @@ class _CustomBookingScreenState extends State<CustomBookingScreen>
                   Text(destination.name,
                       style: const TextStyle(fontWeight: FontWeight.w600)),
                   const SizedBox(height: 8),
-                  Text(appLanguage.tr('getting_there'),
-                      style: const TextStyle(fontWeight: FontWeight.w600)),
-                  _travelModeChoice(
-                    mode: _travelModes.contains(stop.travelMode)
-                        ? stop.travelMode
-                        : "Personal means",
+                  _travelModeDropdown(
+                    mode: stop.travelMode,
                     onChanged: (value) =>
                         setInner(() => stop.travelMode = value),
                   ),
@@ -2941,6 +3136,9 @@ class _CustomBookingScreenState extends State<CustomBookingScreen>
     final beforeTime = stop.startTime;
     final beforeTravel = stop.travelMode;
     final beforeDestTransport = stop.destinationTransportMode;
+    final beforeOrder = List<_BookingStopDraft>.from(stops);
+    final beforeEnd = isNew ? null : _plan().rows[stop]?.endMinutes;
+    final beforeFollowed = _followedBy(stop);
 
     final saved = await showDialog<bool>(
       context: context,
@@ -2960,6 +3158,76 @@ class _CustomBookingScreenState extends State<CustomBookingScreen>
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
+              // Every day so far, and the one after: the list grows as the
+              // itinerary does, so a trip is built by picking the next day
+              // rather than typing a number.
+              Builder(builder: (_) {
+                // What the others reach decides the choices: this stop's own
+                // day must not stretch the list, or a day could be skipped.
+                final lastDay = _lastDayOfOthers(stop);
+                if (stop.day > lastDay + 1) stop.day = lastDay + 1;
+                if (stop.day < 1) stop.day = 1;
+                return DropdownButtonFormField<int>(
+                  value: stop.day,
+                  isExpanded: true,
+                  decoration: InputDecoration(
+                    labelText: appLanguage.tr('day'),
+                    border: const OutlineInputBorder(),
+                  ),
+                  items: [
+                    for (var d = 1; d <= (lastDay < 1 ? 1 : lastDay + 1); d++)
+                      DropdownMenuItem(
+                        value: d,
+                        child: Text(
+                          '${appLanguage.tr('day')} $d · ${_fmt(startDate.add(Duration(days: d - 1)))}'
+                          '${lastDay >= 1 && d == lastDay + 1 ? ' (${_ux('next day')})' : ''}',
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                  ],
+                  onChanged: (value) => setInner(() {
+                    stop.day = value ?? stop.day;
+                    // Onto another day it comes last, after what is there.
+                    final today = _visitsOn(stop.day, except: stop);
+                    _placeAfter(stop, stop.kind == 'hotel' || today.isEmpty ? null : today.last);
+                    if (stop.kind == 'hotel') {
+                      stops.remove(stop);
+                      stops.add(stop);
+                    }
+                  }),
+                );
+              }),
+              const SizedBox(height: 12),
+              if (stop.kind != 'hotel') ...[
+                // Which stop of the day this one comes after, like the staff
+                // editor's "start from": its time follows from that stop, so the
+                // day builds as one timeline and nothing overlaps.
+                DropdownButtonFormField<_BookingStopDraft?>(
+                  value: _followedBy(stop),
+                  isExpanded: true,
+                  decoration: InputDecoration(
+                    labelText: _ux('Comes after'),
+                    helperText: _ux('Its time follows from the stop you choose, so nothing overlaps.'),
+                    border: const OutlineInputBorder(),
+                  ),
+                  items: [
+                    DropdownMenuItem<_BookingStopDraft?>(
+                      value: null,
+                      child: Text(_ux('First stop of the day'), overflow: TextOverflow.ellipsis),
+                    ),
+                    for (final other in _visitsOn(stop.day, except: stop))
+                      DropdownMenuItem<_BookingStopDraft?>(
+                        value: other,
+                        child: Text(
+                          '${_ux('After')} ${_selectedItem(other)?.name ?? _ux('another stop')}',
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                  ],
+                  onChanged: (anchor) => setInner(() => _placeAfter(stop, anchor)),
+                ),
+                const SizedBox(height: 12),
+              ],
               Row(
                 children: [
                   Expanded(
@@ -2978,7 +3246,6 @@ class _CustomBookingScreenState extends State<CustomBookingScreen>
                           stop.kind = value ?? "site";
                           stop.entityId = null;
                           stop.activities = <String>[];
-                          _applyNewSiteSchedule(stop);
                           _ensureStopEntity(stop);
                         });
                       },
@@ -3092,22 +3359,6 @@ class _CustomBookingScreenState extends State<CustomBookingScreen>
                 children: [
                   Expanded(
                     child: TextFormField(
-                      initialValue: stop.day.toString(),
-                      keyboardType: TextInputType.number,
-                      decoration: InputDecoration(
-                        labelText: appLanguage.tr('day'),
-                        border: OutlineInputBorder(),
-                      ),
-                      onChanged: (value) {
-                        setInner(() {
-                          stop.day = int.tryParse(value) ?? 1;
-                        });
-                      },
-                    ),
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: TextFormField(
                       initialValue: stop.days.toString(),
                       keyboardType: TextInputType.number,
                       decoration: InputDecoration(
@@ -3150,7 +3401,7 @@ class _CustomBookingScreenState extends State<CustomBookingScreen>
                     helperText: stop.kind == 'site'
                         ? ItineraryPlanner.needsTravel(stop.travelMode)
                             ? _ux('Travel time is included before this visit.')
-                            : _ux('Sites start at 8:00 AM by default.')
+                            : _ux('The first site of a day starts at 8:00 AM; later ones follow the one before.')
                         : null,
                     border: const OutlineInputBorder(),
                     suffixIcon: stop.startTime == null
@@ -3164,9 +3415,8 @@ class _CustomBookingScreenState extends State<CustomBookingScreen>
                   ),
                   child: Text(
                     stop.startTime == null
-                        ? stop.kind == 'site' &&
-                                !ItineraryPlanner.needsTravel(stop.travelMode)
-                            ? _ux('8:00 AM (default)')
+                        ? _plannedNote(stop) != null
+                            ? '${_plannedNote(stop)!.when.split(' - ').first} (${_ux('chosen for you')})'
                             : appLanguage.tr('we_will_schedule_it')
                         : stop.startTime!.format(context),
                     style: TextStyle(
@@ -3178,28 +3428,70 @@ class _CustomBookingScreenState extends State<CustomBookingScreen>
                 ),
               ),
 
+              if (_plannedNote(stop) != null) ...[
+                const SizedBox(height: 6),
+                Builder(builder: (_) {
+                  final note = _plannedNote(stop)!;
+                  final rules = ItineraryPlanner.rules;
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        '${note.when}${note.after != null ? ' · ${_ux('after')} ${note.after}' : ' · ${_ux('first stop of the day')}'}',
+                        style: TextStyle(fontSize: 12.5, color: Colors.grey.shade700),
+                      ),
+                      if (note.asked != null) ...[
+                        const SizedBox(height: 4),
+                        Text(
+                          '${_ux('You asked for')} ${ItineraryPlanner.clock(note.asked!)}, ${_ux('but the stop before is still on. It starts when that ends.')}',
+                          style: TextStyle(fontSize: 12.5, color: Colors.orange.shade900, fontWeight: FontWeight.w600),
+                        ),
+                        Align(
+                          alignment: Alignment.centerLeft,
+                          child: TextButton.icon(
+                            icon: const Icon(Icons.auto_fix_high, size: 16),
+                            label: Text(_ux('Use the suggested time')),
+                            onPressed: () => setInner(() => stop.startTime = null),
+                          ),
+                        ),
+                      ],
+                      const SizedBox(height: 6),
+                      _dayTimeline(note.day, note.row, note.drive),
+                      if (note.spills) ...[
+                        const SizedBox(height: 4),
+                        Text(
+                          '${_ux('This runs past')} ${ItineraryPlanner.clock(rules.siteDayEnd)}, ${_ux('when sites close.')}',
+                          style: TextStyle(fontSize: 12.5, color: Colors.orange.shade900, fontWeight: FontWeight.w600),
+                        ),
+                        if (stop.day <= _lastDayOfOthers(stop))
+                          Align(
+                            alignment: Alignment.centerLeft,
+                            child: TextButton.icon(
+                              icon: const Icon(Icons.event_available, size: 16),
+                              label: Text('${_ux('Move to day')} ${stop.day + 1}'),
+                              onPressed: () => setInner(() {
+                                stop.day += 1;
+                                _placeAfter(stop, _visitsOn(stop.day, except: stop).lastOrNull);
+                              }),
+                            ),
+                          ),
+                      ],
+                    ],
+                  );
+                }),
+              ],
+
               const SizedBox(height: 12),
-              Text(appLanguage.tr('getting_there'),
-                  style: const TextStyle(fontWeight: FontWeight.w600)),
-              Text(appLanguage.tr('getting_there_help'),
-                  style: TextStyle(fontSize: 13, color: Colors.grey.shade600)),
-              _travelModeChoice(
-                mode: _travelModes.contains(stop.travelMode)
-                    ? stop.travelMode
-                    : "Personal means",
+              _travelModeDropdown(
+                mode: stop.travelMode,
                 onChanged: (value) => setInner(() {
                   stop.travelMode = value;
-                  // A drive is placed before a site visit by the planner, so
-                  // it owns the start time until the traveller chooses one.
+                  // The planner owns the start time until the traveller chooses
+                  // one: a stamp of 8:00 left by an older draft is cleared.
                   if (stop.kind == 'site' &&
-                      ItineraryPlanner.needsTravel(value) &&
                       !stop.durationEdited &&
                       stop.startTime == const TimeOfDay(hour: 8, minute: 0)) {
                     stop.startTime = null;
-                  } else if (stop.kind == 'site' &&
-                      !ItineraryPlanner.needsTravel(value) &&
-                      stop.startTime == null) {
-                    _applyNewSiteSchedule(stop);
                   }
                 }),
               ),
@@ -3258,13 +3550,25 @@ class _CustomBookingScreenState extends State<CustomBookingScreen>
       // moved on its own.
       setState(() {
         _splitStopAcrossDays(stop);
+        // Ending sooner or later than it did, with its place unchanged, carries
+        // the change down the day to the stops whose time was fixed.
+        if (beforeEnd != null &&
+            stop.day == beforeDay &&
+            stop.kind == beforeKind &&
+            stop.kind != 'hotel' &&
+            identical(_followedBy(stop), beforeFollowed)) {
+          final after = _plan().rows[stop];
+          if (after != null) _shiftFollowing(stop, after.endMinutes - beforeEnd);
+        }
+        // A day left empty by moving its last stop is closed up.
+        _normaliseDays();
         _syncDestinationVehicleNeed();
       });
       return;
     }
 
     if (isNew) {
-      setState(() => stops.removeAt(index));
+      setState(() => stops.remove(stop));
       return;
     }
     setState(() {
@@ -3278,6 +3582,9 @@ class _CustomBookingScreenState extends State<CustomBookingScreen>
       stop.startTime = beforeTime;
       stop.travelMode = beforeTravel;
       stop.destinationTransportMode = beforeDestTransport;
+      stops
+        ..clear()
+        ..addAll(beforeOrder);
     });
   }
 

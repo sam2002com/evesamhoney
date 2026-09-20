@@ -2973,7 +2973,20 @@ class _BookingDetailScreenState extends State<BookingDetailScreen> {
             child: isLoading
                 ? Center(child: LoadingAnimation(30))
                 : bookingDetails == null
-                    ? Center(child: Text("Failed to load booking details"))
+                    ? Center(
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const Text("Failed to load booking details"),
+                            const SizedBox(height: 12),
+                            ElevatedButton(
+                              onPressed: _loadBookingDetails,
+                              child: Text(AppLanguageController.instance
+                                  .translateDerivedText("Retry")),
+                            ),
+                          ],
+                        ),
+                      )
                     : RefreshIndicator(
                         onRefresh: _refreshBookingDetails,
                         color: Globals.swatchColor,

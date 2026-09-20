@@ -75,8 +75,43 @@ void main() {
         site('Diani', 'Beach'),
       ]);
       final visits = plan.days.single.visits.toList();
-      expect(visits.map((v) => v.durationMinutes), [300, 120, 240]);
+      // The beach would run to 8pm, so it is kept to what is left of the day.
+      expect(visits.map((v) => v.durationMinutes), [300, 120, 120]);
       expect(visits.every((v) => v.durationMinutes != 600), isTrue);
+    });
+
+    test('the day is kept inside the site day rather than running into the night', () {
+      final plan = ItineraryPlanner.plan([
+        site('Amboseli', 'Game park'),
+        site('Karen Museum', 'Museum'),
+        site('Diani', 'Beach'),
+      ]);
+      final last = plan.days.single.visits.last;
+      expect(ItineraryPlanner.clock(last.endMinutes), '6:00 PM');
+      expect(plan.warnings, isEmpty);
+    });
+
+    test('a length somebody chose is never shortened to fit', () {
+      final plan = ItineraryPlanner.plan([
+        site('Amboseli', 'Game park'),
+        site('Diani', 'Beach', minutes: 480, edited: true),
+      ]);
+      final last = plan.days.single.visits.last;
+      expect(last.durationMinutes, 480);
+      expect(plan.warnings, hasLength(1));
+    });
+
+    test('a visit with too little day left is not squeezed, and is reported', () {
+      final plan = ItineraryPlanner.plan([
+        site('Amboseli', 'Game park'),
+        site('Karen Museum', 'Museum'),
+        site('Nairobi Park', 'Game park'),
+        site('Diani', 'Beach'),
+      ]);
+      final last = plan.days.single.visits.last;
+      expect(last.durationMinutes, 240);
+      expect(last.endMinutes, greaterThan(18 * 60));
+      expect(plan.warnings, isNotEmpty);
     });
 
     test('and they follow one another without overlapping', () {
@@ -289,6 +324,75 @@ void main() {
       expect(ItineraryPlanner.spell(90), '1 hour 30 minutes');
       expect(ItineraryPlanner.spell(45), '45 minutes');
       expect(ItineraryPlanner.spell(0), '');
+    });
+  });
+
+  group('the first site of a day starts at eight', () {
+    const from = '-1.2833300,36.8166700';
+    PlannedInput driven(String name, {String ll = '-1.3733300,36.8583300', int day = 1, int? start}) =>
+        PlannedInput(kind: 'site', entityId: name, name: name, subType: 'Game park',
+            day: day, travelMode: 'Tour vehicle', latlng: ll, startMinutes: start);
+
+    test('with the drive before it, not after', () {
+      final plan = ItineraryPlanner.plan([driven('Nairobi Park')]);
+      final day = plan.days.single;
+      expect(ItineraryPlanner.clock(day.visits.single.startMinutes), '8:00 AM');
+      expect(day.travel.single.endMinutes, day.visits.single.startMinutes);
+    });
+
+    test('and a later site follows the one before, drive included', () {
+      final plan = ItineraryPlanner.plan([
+        driven('Nairobi Park'),
+        driven('Karen Museum', ll: '-1.3300000,36.7000000'),
+      ]);
+      final visits = plan.days.single.visits.toList();
+      expect(visits[1].startMinutes, greaterThan(visits[0].endMinutes));
+    });
+
+    test('a drive never sets off before five', () {
+      final plan = ItineraryPlanner.plan([
+        driven('Nairobi Park'),
+        driven('Far Park', ll: '-4.3166700,39.5833300', day: 2),
+      ]);
+      final day = plan.days.last;
+      expect(day.travel.single.startMinutes, 5 * 60);
+      expect(day.visits.single.startMinutes, day.travel.single.endMinutes);
+    });
+
+    test('a time the traveller chose is still theirs', () {
+      final plan = ItineraryPlanner.plan([driven('Nairobi Park', start: 10 * 60)]);
+      expect(ItineraryPlanner.clock(plan.days.single.visits.single.startMinutes), '10:00 AM');
+    });
+  });
+
+  group('a stop that follows another', () {
+    test('asked for while the one before is still on, it moves to the first free minute', () {
+      final plan = ItineraryPlanner.plan([
+        site('Amboseli', 'Game park'),
+        site('Karen Museum', 'Museum', start: 9 * 60),
+      ]);
+      final visits = plan.days.single.visits.toList();
+      expect(visits[1].startMinutes, visits[0].endMinutes + ItineraryPlanner.rules.gap);
+      expect(visits[1].askedMinutes, 9 * 60);
+    });
+
+    test('and a time that fits is kept, with nothing said about it', () {
+      final plan = ItineraryPlanner.plan([
+        site('Amboseli', 'Game park'),
+        site('Karen Museum', 'Museum', start: 15 * 60),
+      ]);
+      final second = plan.days.single.visits.last;
+      expect(ItineraryPlanner.clock(second.startMinutes), '3:00 PM');
+      expect(second.askedMinutes, isNull);
+    });
+
+    test('so no two stops in a day ever overlap', () {
+      final plan = ItineraryPlanner.plan([
+        site('Amboseli', 'Game park', start: 8 * 60),
+        site('Karen Museum', 'Museum', start: 8 * 60),
+        site('Diani', 'Beach', start: 9 * 60),
+      ]);
+      expect(ItineraryPlanner.scheduleConflicts(plan), isEmpty);
     });
   });
 }

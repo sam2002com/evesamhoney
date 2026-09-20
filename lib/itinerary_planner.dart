@@ -36,6 +36,13 @@ class DurationRules {
   final int checkOut;
   final Map<String, int> categories;
 
+  /// The shortest visit worth making, and the earliest a day's first drive
+  /// leaves. A default-length visit is shortened to fit the site day only when
+  /// at least [minVisit] minutes remain; nobody is asked to set off before
+  /// [earliestDeparture].
+  final int minVisit;
+  final int earliestDeparture;
+
   const DurationRules({
     required this.dayStart,
     required this.siteDayEnd,
@@ -50,6 +57,8 @@ class DurationRules {
     required this.checkIn,
     required this.checkOut,
     required this.categories,
+    this.minVisit = 90,
+    this.earliestDeparture = 5 * 60,
   });
 
   /// The same seeded numbers migration 024 writes, so an app that has not
@@ -102,6 +111,11 @@ class PlannedStop {
   /// Kilometres, on a travel row that could be measured. -1 otherwise.
   final double distanceKm;
 
+  /// The time the traveller asked for, when it could not be kept because it
+  /// would overlap the stop before (or the drive to this one). The stop is
+  /// planned at the first feasible minute instead.
+  final int? askedMinutes;
+
   const PlannedStop({
     required this.shape,
     required this.kind,
@@ -119,6 +133,7 @@ class PlannedStop {
     this.checkOut,
     this.isEstimate = false,
     this.distanceKm = -1,
+    this.askedMinutes,
   });
 
   bool get isAccommodation => shape == StopShape.stay;
@@ -407,7 +422,7 @@ class ItineraryPlanner {
       PlannedStop? previous;
       for (final row in rows) {
         if (previous != null && row.startMinutes < previous.endMinutes) {
-          conflicts.add('Day \${day.day}: \${row.name} overlaps \${previous.name}');
+          conflicts.add('Day ${day.day}: ${row.name} overlaps ${previous.name}');
         }
         if (previous == null || row.endMinutes > previous.endMinutes) {
           previous = row;
@@ -458,8 +473,9 @@ class ItineraryPlanner {
           endMinutes: start + duration, durationMinutes: duration, isEstimate: true));
       }
 
-      void travelTo(PlannedInput stop) {
-        if (!needsTravel(stop.travelMode)) return;
+      // Returns the minute the party arrives, or null when nobody is driven.
+      int? travelTo(PlannedInput stop, {int? given, bool opensDay = false}) {
+        if (!needsTravel(stop.travelMode)) return null;
         // How far it actually is, when both places have coordinates. The flat
         // allowance is only the fallback - it used to be every leg's answer,
         // which gave the same two hours to a river crossing and a day's drive.
@@ -469,8 +485,12 @@ class ItineraryPlanner {
           leg = _rules.travel;
           km = -1;
         }
-        final asked = stop.startMinutes == null ? clock : stop.startMinutes! - leg;
-        final start = asked < 0 ? 0 : asked;
+        final target = given ?? stop.startMinutes;
+        var start = target == null ? clock : target - leg;
+        // The day's first drive leaves at a civilised hour, and the visit
+        // then begins when the party arrives.
+        if (opensDay && start < _rules.earliestDeparture) start = _rules.earliestDeparture;
+        if (start < 0) start = 0;
         rows.add(PlannedStop(
           shape: StopShape.travel,
           kind: stop.kind,
@@ -485,6 +505,7 @@ class ItineraryPlanner {
           distanceKm: km,
         ));
         clock = start + leg + _rules.gap;
+        return start + leg;
       }
 
       if (day == 1 && pickupRequired) {
@@ -493,18 +514,39 @@ class ItineraryPlanner {
       }
 
       for (final stop in todays.where((s) => !isAccommodation(s.kind))) {
-        travelTo(stop);
+        // The first visit of a day nobody has timed opens the day: sites start
+        // at the day's start, and the drive to them is placed before it. Every
+        // later visit follows the one before.
+        final opensDay = stop.startMinutes == null && rows.isEmpty;
+        final given = stop.startMinutes ?? (opensDay ? _rules.dayStart : null);
+        final arrives = travelTo(stop, given: given, opensDay: opensDay);
         // A park follows the stop before it, like everything else. Shifting it
         // to a morning or evening drive opened a hole in the afternoon, and the
         // server stopped doing it - a preview that disagrees with the booking
         // is worse than no preview. Its length already reflects that it is a
         // park, and a traveller who wants the evening drive can set the time.
-        final start = stop.startMinutes ?? clock;
-        final duration = (stop.durationMinutes != null && stop.durationMinutes! > 0)
+        // A time somebody asked for is honoured where it fits. Where it would
+        // overlap the stop before, the stop moves to the first feasible minute
+        // - the same rule the server applies - and says what was asked.
+        final floor = arrives ?? clock;
+        final start = given == null ? clock : (floor > given ? floor : given);
+        final asked = (stop.startMinutes != null && start > stop.startMinutes!)
+            ? stop.startMinutes
+            : null;
+        var duration = (stop.durationMinutes != null && stop.durationMinutes! > 0)
             ? stop.durationMinutes!
             : suggestedDuration(stop.kind, stop.subType,
                 name: stop.name, onlySite: onlySite);
-        final end = start + duration;
+        var end = start + duration;
+        // A length nobody chose is kept inside the site day rather than left
+        // to run into the night, when enough of the day remains to be worth it.
+        if (!stop.isUserModified && end > _rules.siteDayEnd) {
+          final room = _rules.siteDayEnd - start;
+          if (room >= _rules.minVisit) {
+            duration = room - room % 15;
+            end = start + duration;
+          }
+        }
 
         rows.add(PlannedStop(
           shape: StopShape.visit,
@@ -518,6 +560,7 @@ class ItineraryPlanner {
           durationMinutes: duration,
           isDefaultDuration: !stop.isUserModified,
           isUserModified: stop.isUserModified,
+          askedMinutes: asked,
         ));
 
         if (end > _rules.siteDayEnd) {

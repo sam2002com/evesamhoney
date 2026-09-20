@@ -17,6 +17,12 @@ class _FakeClient extends HttpClient {
   Future<String> postPage(String url, String param, Map<String, String> headers) async {
     final payload = jsonDecode(param.substring(4)) as Map<String, dynamic>;
     if (payload['do'] == 'reserve_custom_booking') submissions++;
+    if (payload['do'] == 'load_sites') {
+      return jsonEncode({'status': 'Ok', 'data': [
+        ['site-1', 'Amboseli', '', '', '', '', 'Game park', '', [], []],
+        ['site-2', 'Karen Museum', '', '', '', '', 'Museum', '', [], []],
+      ]});
+    }
     if (payload['do'] == 'load_hotels') {
       return jsonEncode({'status': 'Ok', 'data': [
         ['hotel-1', 'Test Lodge', '', '', '', '', 'Lodge', '', [], ['Breakfast'], ['Double'], ['Half board']],
@@ -123,6 +129,216 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.textContaining('Last planned day: ${start.year}-09-14'), findsOneWidget);
     expect(find.textContaining('Final checkout: ${start.year}-09-15'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+    await tester.pumpAndSettle();
+  });
+
+  Future<void> _resumeTwoSitesOnDayOne(WidgetTester tester) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString('custom_booking_plan_v1_ux-test', jsonEncode({
+      'saved_at': DateTime.now().toIso8601String(),
+      'start_date': DateTime.now().add(const Duration(days: 10)).toIso8601String(),
+      'planning_mode': 'self',
+      'stops': [
+        {'kind': 'site', 'entity': 'site-1', 'day': 1, 'days': 1, 'activities': []},
+        {'kind': 'site', 'entity': 'site-2', 'day': 1, 'days': 1, 'activities': []},
+      ],
+    }));
+    await tester.pumpWidget(const MaterialApp(home: CustomBookingScreen()));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Resume plan'));
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets('the day is a dropdown of the days so far and one more, never a gap', (tester) async {
+    await _resumeTwoSitesOnDayOne(tester);
+    final museum = find.text('Karen Museum').first;
+    await tester.ensureVisible(museum);
+    await tester.tap(museum);
+    await tester.pumpAndSettle();
+    final dayField = find.byType(DropdownButtonFormField<int>);
+    expect(dayField, findsOneWidget);
+    await tester.tap(dayField);
+    await tester.pumpAndSettle();
+    expect(find.textContaining('(next day)'), findsOneWidget);
+    expect(find.textContaining('Day 2'), findsWidgets);
+    expect(find.textContaining('Day 3'), findsNothing);
+    await tester.tap(find.textContaining('(next day)').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Done'));
+    await tester.pumpAndSettle(const Duration(seconds: 2));
+    final prefs = await SharedPreferences.getInstance();
+    final saved = jsonDecode(prefs.getString('custom_booking_plan_v1_ux-test')!);
+    expect((saved['stops'] as List).map((e) => e['day']).toList(), [1, 2]);
+    await tester.pumpWidget(const SizedBox());
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets('moving the only stop off a day closes the gap it leaves', (tester) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString('custom_booking_plan_v1_ux-test', jsonEncode({
+      'saved_at': DateTime.now().toIso8601String(),
+      'start_date': DateTime.now().add(const Duration(days: 10)).toIso8601String(),
+      'planning_mode': 'self',
+      'stops': [
+        {'kind': 'site', 'entity': 'site-1', 'day': 1, 'days': 1, 'activities': []},
+        {'kind': 'site', 'entity': 'site-2', 'day': 2, 'days': 1, 'activities': []},
+        {'kind': 'hotel', 'entity': 'hotel-1', 'day': 3, 'days': 1, 'activities': []},
+      ],
+    }));
+    await tester.pumpWidget(const MaterialApp(home: CustomBookingScreen()));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Resume plan'));
+    await tester.pumpAndSettle();
+    final museum = find.text('Karen Museum').first;
+    await tester.ensureVisible(museum);
+    await tester.tap(museum);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byType(DropdownButtonFormField<int>));
+    await tester.pumpAndSettle();
+    await tester.tap(find.textContaining('Day 1 ·').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Done'));
+    await tester.pumpAndSettle(const Duration(seconds: 2));
+    final saved = jsonDecode(prefs.getString('custom_booking_plan_v1_ux-test')!);
+    expect((saved['stops'] as List).map((e) => e['day']).toList(), [1, 1, 2]);
+    await tester.pumpWidget(const SizedBox());
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets('removing a stop moves the later stops with a fixed time up by what it took', (tester) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString('custom_booking_plan_v1_ux-test', jsonEncode({
+      'saved_at': DateTime.now().toIso8601String(),
+      'start_date': DateTime.now().add(const Duration(days: 10)).toIso8601String(),
+      'planning_mode': 'self',
+      'stops': [
+        {'kind': 'site', 'entity': 'site-1', 'day': 1, 'days': 1, 'activities': []},
+        {'kind': 'site', 'entity': 'site-2', 'day': 1, 'days': 1, 'activities': [], 'time': '15:00'},
+      ],
+    }));
+    await tester.pumpWidget(const MaterialApp(home: CustomBookingScreen()));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Resume plan'));
+    await tester.pumpAndSettle();
+    final remove = find.byIcon(Icons.delete_outline).first;
+    await tester.ensureVisible(remove);
+    await tester.tap(remove);
+    await tester.pumpAndSettle(const Duration(seconds: 2));
+    final saved = jsonDecode(prefs.getString('custom_booking_plan_v1_ux-test')!);
+    final left = saved['stops'] as List;
+    expect(left, hasLength(1));
+    expect(left.single['entity'], 'site-2');
+    // Amboseli took 8:00-13:00 and the half hour after it: 5h30 given back.
+    expect(left.single['time'], '09:30');
+    await tester.pumpWidget(const SizedBox());
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets('adjusting how long a stop takes moves the later fixed times with it', (tester) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString('custom_booking_plan_v1_ux-test', jsonEncode({
+      'saved_at': DateTime.now().toIso8601String(),
+      'start_date': DateTime.now().add(const Duration(days: 10)).toIso8601String(),
+      'planning_mode': 'self',
+      'stops': [
+        {'kind': 'site', 'entity': 'site-1', 'day': 1, 'days': 1, 'activities': [], 'minutes': 120, 'edited': true},
+        {'kind': 'site', 'entity': 'site-2', 'day': 1, 'days': 1, 'activities': [], 'time': '11:00'},
+      ],
+    }));
+    await tester.pumpWidget(const MaterialApp(home: CustomBookingScreen()));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Resume plan'));
+    await tester.pumpAndSettle();
+    final change = find.text('change').first;
+    await tester.ensureVisible(change);
+    await tester.tap(change);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Use suggested'));
+    await tester.pumpAndSettle(const Duration(seconds: 2));
+    final saved = jsonDecode(prefs.getString('custom_booking_plan_v1_ux-test')!);
+    // Amboseli went from 2 hours (ends 10:00) to 5 hours (ends 13:00).
+    expect((saved['stops'] as List).last['time'], '14:00');
+    await tester.pumpWidget(const SizedBox());
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets('the plus on a day opens the editor with that day chosen', (tester) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString('custom_booking_plan_v1_ux-test', jsonEncode({
+      'saved_at': DateTime.now().toIso8601String(),
+      'start_date': DateTime.now().add(const Duration(days: 10)).toIso8601String(),
+      'planning_mode': 'self',
+      'stops': [
+        {'kind': 'site', 'entity': 'site-1', 'day': 1, 'days': 1, 'activities': []},
+        {'kind': 'site', 'entity': 'site-2', 'day': 2, 'days': 1, 'activities': []},
+      ],
+    }));
+    await tester.pumpWidget(const MaterialApp(home: CustomBookingScreen()));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Resume plan'));
+    await tester.pumpAndSettle();
+    final plusOne = find.byKey(const ValueKey('add-to-day-1'));
+    await tester.ensureVisible(plusOne);
+    await tester.tap(plusOne);
+    await tester.pumpAndSettle();
+    expect(tester.widget<DropdownButtonFormField<int>>(find.byType(DropdownButtonFormField<int>)).initialValue, 1);
+    await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
+    // The empty day at the end is the extra one, and its plus picks it.
+    final plusNew = find.byKey(const ValueKey('add-to-day-3'));
+    await tester.ensureVisible(plusNew);
+    await tester.tap(plusNew);
+    await tester.pumpAndSettle();
+    expect(tester.widget<DropdownButtonFormField<int>>(find.byType(DropdownButtonFormField<int>)).initialValue, 3);
+    await tester.pumpWidget(const SizedBox());
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets('a new stop joins the day the trip has reached instead of counting up', (tester) async {
+    await _resumeTwoSitesOnDayOne(tester);
+    final add = find.text('Add destination').first;
+    await tester.ensureVisible(add);
+    await tester.tap(add);
+    await tester.pumpAndSettle();
+    final dayField = find.byType(DropdownButtonFormField<int>);
+    expect(tester.widget<DropdownButtonFormField<int>>(dayField).initialValue, 1);
+    await tester.tap(dayField);
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Day 3'), findsNothing);
+    expect(find.textContaining('(next day)'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets('a stop is placed after the one it follows, and that order is kept', (tester) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString('custom_booking_plan_v1_ux-test', jsonEncode({
+      'saved_at': DateTime.now().toIso8601String(),
+      'start_date': DateTime.now().add(const Duration(days: 10)).toIso8601String(),
+      'planning_mode': 'self',
+      'stops': [
+        {'kind': 'site', 'entity': 'site-1', 'day': 1, 'days': 1, 'activities': []},
+        {'kind': 'site', 'entity': 'site-2', 'day': 1, 'days': 1, 'activities': []},
+      ],
+    }));
+    await tester.pumpWidget(const MaterialApp(home: CustomBookingScreen()));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Resume plan'));
+    await tester.pumpAndSettle();
+    final museum = find.text('Karen Museum').first;
+    await tester.ensureVisible(museum);
+    await tester.tap(museum);
+    await tester.pumpAndSettle();
+    expect(find.text('After Amboseli'), findsOneWidget);
+    await tester.tap(find.text('After Amboseli'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('First stop of the day').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Done'));
+    await tester.pumpAndSettle(const Duration(seconds: 2));
+    final saved = jsonDecode(prefs.getString('custom_booking_plan_v1_ux-test')!);
+    expect((saved['stops'] as List).map((e) => e['entity']).toList(), ['site-2', 'site-1']);
     await tester.pumpWidget(const SizedBox());
     await tester.pumpAndSettle();
   });

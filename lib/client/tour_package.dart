@@ -2050,6 +2050,14 @@ class MyApp extends State<TourPackage>
                     .translateDerivedText("Error")),
                 content: Text("${http_response["statusMessage"]}"),
                 actions: <Widget>[
+                  TextButton(
+                    child: Text(AppLanguageController.instance
+                        .translateDerivedText('Retry')),
+                    onPressed: () {
+                      Navigator.of(context).pop();
+                      fetchPackage();
+                    },
+                  ),
                   ElevatedButton(
                     child: Text(AppLanguageController.instance
                         .translateDerivedText('ok')),
@@ -2357,6 +2365,14 @@ class MyApp extends State<TourPackage>
                     .translateDerivedText("Error")),
                 content: Text("${http_response["statusMessage"]}"),
                 actions: <Widget>[
+                  TextButton(
+                    child: Text(AppLanguageController.instance
+                        .translateDerivedText('Retry')),
+                    onPressed: () {
+                      Navigator.of(context).pop();
+                      fetchPackageDetails();
+                    },
+                  ),
                   ElevatedButton(
                     child: Text(AppLanguageController.instance
                         .translateDerivedText('ok')),

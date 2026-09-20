@@ -9,6 +9,7 @@ import '../age_groups.dart';
 import '../config.dart';
 import '../httpclient.dart';
 import 'amenity_list_screen.dart';
+import 'booking_detail_screen.dart';
 import 'client_nav.dart';
 import 'custom_booking_screen.dart';
 import '../localization/app_language_controller.dart';
@@ -853,7 +854,10 @@ class _AmenityBookingScreenState extends State<AmenityBookingScreen> {
         return;
       }
       if (mounted) {
-        _showDone();
+        final data = decoded["data"];
+        final newReservationId =
+            data is List && data.isNotEmpty ? data[0].toString() : "";
+        _showDone(newReservationId);
       }
     } catch (e) {
       setState(() => isSaving = false);
@@ -898,8 +902,9 @@ class _AmenityBookingScreenState extends State<AmenityBookingScreen> {
     }
   }
 
-  void _showDone() {
+  void _showDone(String reservationId) {
     final appLanguage = AppLanguageController.instance;
+    final outerContext = context;
     showDialog(
       context: context,
       barrierDismissible: false,
@@ -909,6 +914,19 @@ class _AmenityBookingScreenState extends State<AmenityBookingScreen> {
           appLanguage.translateDerivedText("Your request for ${widget.entityName} has been received. Our team will confirm availability and the final amount, then send you an invoice."),
         ),
         actions: [
+          if (reservationId.isNotEmpty)
+            TextButton(
+              onPressed: () {
+                Navigator.of(context).pop();
+                Navigator.of(outerContext).pushAndRemoveUntil(
+                  MaterialPageRoute(
+                    builder: (_) => BookingDetailScreen(bookingId: reservationId),
+                  ),
+                  (route) => route.isFirst,
+                );
+              },
+              child: Text(appLanguage.translateDerivedText("View booking")),
+            ),
           TextButton(
             onPressed: () => goHomePage(context, tabIndex: 1),
             child: Text(appLanguage.tr('my bookings')),
@@ -1806,10 +1824,58 @@ class _AmenityBookingScreenState extends State<AmenityBookingScreen> {
     );
   }
 
+  /// True once the traveller has typed anything worth losing, so the back
+  /// gesture/button can warn before it silently drops a filled-out manifest.
+  bool _hasUnsavedInput() {
+    for (final person in _manifest) {
+      if (person.names.text.trim().isNotEmpty ||
+          person.nationality.text.trim().isNotEmpty ||
+          person.passport.text.trim().isNotEmpty ||
+          person.age.text.trim().isNotEmpty) {
+        return true;
+      }
+    }
+    return _rooms.isNotEmpty;
+  }
+
+  Future<bool> _confirmDiscard(BuildContext context) async {
+    if (!_hasUnsavedInput()) return true;
+    final appLanguage = AppLanguageController.instance;
+    final discard = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(appLanguage.translateDerivedText("Discard this booking?")),
+        content: Text(appLanguage.translateDerivedText(
+            "The traveller details you entered will be lost.")),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: Text(appLanguage.translateDerivedText("Keep editing")),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: Text(appLanguage.translateDerivedText("Discard")),
+          ),
+        ],
+      ),
+    );
+    return discard ?? false;
+  }
+
   @override
   Widget build(BuildContext context) {
     final appLanguage = AppLanguageController.instance;
-    return Scaffold(
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, result) async {
+        if (didPop) return;
+        final navigator = Navigator.of(context);
+        if (!await _confirmDiscard(context)) return;
+        if (navigator.canPop()) {
+          navigator.pop();
+        }
+      },
+      child: Scaffold(
       extendBodyBehindAppBar: true,
       appBar: AppBar(
         elevation: 0,
@@ -2116,6 +2182,7 @@ class _AmenityBookingScreenState extends State<AmenityBookingScreen> {
       ),
       bottomNavigationBar:
           buildClientBottomNavigationBar(context: context, activeIndex: 0),
+      ),
     );
   }
 }

@@ -29,6 +29,7 @@ import '../config.dart';
 import '../httpclient.dart';
 import '../localization/app_language_controller.dart';
 import 'client_nav.dart';
+import 'booking_detail_screen.dart';
 import 'dart:math' as math;
 
 class Tourist{
@@ -121,11 +122,38 @@ class MyApp extends State<TourPackageReservation> with TickerProviderStateMixin,
   }
 
 
+  /// True once the traveller has added anyone to the manifest/rooming plan,
+  /// so leaving the screen can warn before it silently drops that work.
+  bool _hasUnsavedBookingDraft() => nopeople > 0 || roompersons.isNotEmpty;
+
+  Future<bool> _confirmDiscardBooking(BuildContext context) async {
+    if (!_hasUnsavedBookingDraft()) return true;
+    final discard = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text("Discard this reservation?"),
+        content: const Text(
+            "The traveller and room details you entered will be lost."),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: const Text("Keep editing"),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: const Text("Discard"),
+          ),
+        ],
+      ),
+    );
+    return discard ?? false;
+  }
+
   @override
   Widget build(BuildContext context) {
     return PopScope(
       canPop: false,
-      onPopInvokedWithResult: (didPop, result) {
+      onPopInvokedWithResult: (didPop, result) async {
         if (didPop || _leavingScreen) {
           return;
         }
@@ -137,6 +165,8 @@ class MyApp extends State<TourPackageReservation> with TickerProviderStateMixin,
           navigator.pop();
           return;
         }
+        if (!await _confirmDiscardBooking(context)) return;
+        if (!mounted) return;
         // Once, and once only: goHomePage removes every route, so a second
         // press would run it again against a context that no longer has one.
         _leavingScreen = true;
@@ -182,8 +212,12 @@ class MyApp extends State<TourPackageReservation> with TickerProviderStateMixin,
         ),
         child: RefreshIndicator(
           onRefresh: ()async{
-            fetchPackageDetails();
-            fetchPackage();
+            // Sequential, not concurrent: both set the shared Globals.busy
+            // flag on entry/exit, so running them at once let whichever
+            // finished first clear busy - and re-enable "make reservation" -
+            // while the other fetch, and packageDetails, were still stale.
+            await fetchPackageDetails();
+            await fetchPackage();
           },
           child: SingleChildScrollView(
             physics: const AlwaysScrollableScrollPhysics(),
@@ -2213,6 +2247,18 @@ class MyApp extends State<TourPackageReservation> with TickerProviderStateMixin,
         return {"complete": false, "step": 2, "message": "Fill in the pickup point."};
       }
     }
+    if (departure_mode == null || departure_mode!.trim().isEmpty) {
+      return {"complete": false, "step": 2, "message": "Select a departure mode."};
+    }
+    if (departure_mode == "Flight") {
+      if (txtDepartureCountry.text.trim().isEmpty || txtDeparturePoint.text.trim().isEmpty) {
+        return {"complete": false, "step": 2, "message": "Fill in country and airport for flight departure."};
+      }
+    } else if (departure_mode == "Tour vehicle" || departure_mode == "Personal means") {
+      if (txtDeparturePoint.text.trim().isEmpty) {
+        return {"complete": false, "step": 2, "message": "Fill in the departure pickup point."};
+      }
+    }
     return {"complete": true, "step": 2, "message": ""};
   }
 
@@ -3819,6 +3865,12 @@ class MyApp extends State<TourPackageReservation> with TickerProviderStateMixin,
                 title: Text(AppLanguageController.instance.translateDerivedText('error')),
                 content: Text("${http_response["statusMessage"]}"),
                 actions: <Widget>[
+                  TextButton(child: Text(AppLanguageController.instance.translateDerivedText('Retry')),
+                    onPressed: () {
+                      Navigator.of(context).pop();
+                      fetchPackage();
+                    },
+                  ),
                   ElevatedButton(child: Text(AppLanguageController.instance.translateDerivedText('ok')),
                     onPressed: () {
                       Navigator.of(context).pop();
@@ -4079,6 +4131,12 @@ class MyApp extends State<TourPackageReservation> with TickerProviderStateMixin,
                 title: Text(AppLanguageController.instance.translateDerivedText('error')),
                 content: Text("${http_response["statusMessage"]}"),
                 actions: <Widget>[
+                  TextButton(child: Text(AppLanguageController.instance.translateDerivedText('Retry')),
+                    onPressed: () {
+                      Navigator.of(context).pop();
+                      fetchPackageDetails();
+                    },
+                  ),
                   ElevatedButton(child: Text(AppLanguageController.instance.translateDerivedText('ok')),
                     onPressed: () {
                       Navigator.of(context).pop();
@@ -4199,6 +4257,13 @@ class MyApp extends State<TourPackageReservation> with TickerProviderStateMixin,
 
     if (http_response["status"] == "Ok") {
       if (mounted) {
+        // The new reservation's id, so a successful submit can open straight
+        // into it instead of leaving the traveller to go find it themselves.
+        final responseData = http_response["data"];
+        final newReservationId = responseData is List && responseData.isNotEmpty
+            ? responseData[0].toString()
+            : "";
+        final outerContext = context;
         await showDialog(
           context: context,
           builder: (BuildContext context) {
@@ -4206,6 +4271,22 @@ class MyApp extends State<TourPackageReservation> with TickerProviderStateMixin,
               title: Text(AppLanguageController.instance.translateDerivedText("successful reservation")),
               content: Text(AppLanguageController.instance.translateDerivedText("reservation was completed successfuly")),
               actions: <Widget>[
+                if (newReservationId.isNotEmpty)
+                  TextButton(
+                    child: Text(AppLanguageController.instance.translateDerivedText('view booking')),
+                    onPressed: () {
+                      Navigator.of(context).pop();
+                      // Clears the reservation form and package screens off
+                      // the stack; any of their own pending pop(true) calls
+                      // complete harmlessly with null once removed this way.
+                      Navigator.of(outerContext).pushAndRemoveUntil(
+                        MaterialPageRoute(
+                          builder: (_) => BookingDetailScreen(bookingId: newReservationId),
+                        ),
+                        (route) => route.isFirst,
+                      );
+                    },
+                  ),
                 ElevatedButton(child: Text(AppLanguageController.instance.translateDerivedText('ok')),
                   onPressed: () {
                     Navigator.of(context).pop();

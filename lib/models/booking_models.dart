@@ -299,6 +299,7 @@ class BookingDetails {
   final String vehicleName;
   final String vehicleRegno;
   final List<String> vehiclePhotos;
+  final int? vehicleCapacity;
 
   BookingDetails({
     required this.bookingId,
@@ -329,6 +330,7 @@ class BookingDetails {
     required this.vehicleName,
     required this.vehicleRegno,
     required this.vehiclePhotos,
+    this.vehicleCapacity,
   });
 
   factory BookingDetails.fromArray(List data) {
@@ -384,6 +386,9 @@ class BookingDetails {
       vehiclePhotos: vehicleData.length > 3 && vehicleData[3] is List
           ? List<String>.from(vehicleData[3].map((item) => item.toString()))
           : const [],
+      vehicleCapacity: vehicleData.length > 4
+          ? int.tryParse(vehicleData[4].toString())
+          : null,
     );
   }
 }

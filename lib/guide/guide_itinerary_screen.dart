@@ -14,6 +14,7 @@ import '../features/sightings/sightings_screen.dart';
 import '../features/trip_talk/trip_talk_screen.dart';
 import '../localization/app_language_controller.dart';
 import '../client/faq_screen.dart';
+import 'guide_trip_state.dart';
 
 HttpClient httpClient = HttpClient();
 
@@ -32,6 +33,16 @@ class _GuideItineraryScreenState extends State<GuideItineraryScreen> {
   bool isUpdating = false;
   Map<int, bool> expandedItems = {};
   Timer? _refreshTimer;
+  // When the screen last had a good answer from the server (or from the phone's
+  // saved copy, in which case that copy's own time), and whether the most recent
+  // attempt failed. Without these a dead connection looked exactly like a quiet
+  // one: the poll swallowed its errors and the data just went quietly old.
+  DateTime? _lastSynced;
+  bool _syncFailing = false;
+  bool _fromSavedCopy = false;
+  bool _didFocusCurrentLeg = false;
+  final ScrollController _scroll = ScrollController();
+  final GlobalKey _currentLegKey = GlobalKey();
 
   @override
   void initState() {
@@ -43,12 +54,15 @@ class _GuideItineraryScreenState extends State<GuideItineraryScreen> {
       if (mounted && !isUpdating) {
         _loadBookingDetails(background: true);
       }
+      // The "updated ... ago" wording moves on even when nothing changed.
+      if (mounted) setState(() {});
     });
   }
 
   @override
   void dispose() {
     _refreshTimer?.cancel();
+    _scroll.dispose();
     super.dispose();
   }
 
@@ -63,6 +77,7 @@ class _GuideItineraryScreenState extends State<GuideItineraryScreen> {
   Future<void> _loadBookingDetails({bool background = false}) async {
     if (!background) setState(() => isLoading = true);
 
+    String? failure;
     try {
       String param = "rid=" + jsonEncode({
         "HTTP_USER_AGENT": "ANDROID",
@@ -78,22 +93,151 @@ class _GuideItineraryScreenState extends State<GuideItineraryScreen> {
       if (response != "") {
         Map<String, dynamic> httpResponse = jsonDecode(response);
         if (httpResponse["status"] == "Ok") {
+          final data = httpResponse["data"];
+          final details = BookingDetails.fromArray(data);
           if (mounted) {
             setState(() {
-              bookingDetails = BookingDetails.fromArray(httpResponse["data"]);
+              bookingDetails = details;
+              _lastSynced = DateTime.now();
+              _syncFailing = false;
+              _fromSavedCopy = false;
             });
+            _focusCurrentLegOnce();
           }
-        } else if (!background) {
-          _showError(httpResponse["statusMessage"] ?? "Failed to load booking");
+          GuideTripCache.save(widget.bookingId, List<dynamic>.from(data as List));
+        } else {
+          failure = httpResponse["statusMessage"] ?? "Failed to load booking";
         }
+      } else {
+        failure = "No response from the server";
       }
     } catch (e) {
-      if (!background) {
-        _showError("Error: $e");
+      failure = "Error: $e";
+    }
+
+    if (failure != null && mounted) {
+      // Nothing on screen yet: the phone's last good copy is far better than
+      // an empty page - a guide out of signal still needs their itinerary.
+      CachedTrip? saved;
+      if (bookingDetails == null) saved = await GuideTripCache.load(widget.bookingId);
+      if (!mounted) return;
+      if (saved != null) {
+        final copy = saved;
+        setState(() {
+          bookingDetails = BookingDetails.fromArray(copy.data);
+          _lastSynced = copy.savedAt;
+          _fromSavedCopy = true;
+          _syncFailing = true;
+        });
+        _focusCurrentLegOnce();
+      } else {
+        setState(() => _syncFailing = true);
+        // The banner already says so for a background poll; a guide who asked
+        // for the screen and got nothing needs to be told why.
+        if (!background) _showError(failure);
       }
     }
 
     if (!background && mounted) setState(() => isLoading = false);
+  }
+
+  /// Opens the leg the guide is on and brings it into view, once, the first time
+  /// there is an itinerary to show. Doing it on every refresh would fight the
+  /// guide's own scrolling and collapse what they had opened.
+  void _focusCurrentLegOnce() {
+    if (_didFocusCurrentLeg || bookingDetails == null) return;
+    final leg = currentLeg(bookingDetails!.itinerary);
+    if (leg == null) return;
+    _didFocusCurrentLeg = true;
+    setState(() => expandedItems[leg.index] = true);
+    WidgetsBinding.instance.addPostFrameCallback((_) => _scrollToCurrentLeg());
+  }
+
+  void _scrollToCurrentLeg() {
+    final target = _currentLegKey.currentContext;
+    if (target == null) return;
+    Scrollable.ensureVisible(
+      target,
+      duration: const Duration(milliseconds: 350),
+      curve: Curves.easeOut,
+      alignment: 0.1,
+    );
+  }
+
+  Widget _buildSyncBanner() {
+    final freshness = syncFreshness(_lastSynced, failing: _syncFailing);
+    if (freshness == SyncFreshness.live) return const SizedBox.shrink();
+    final t = AppLanguageController.instance.translateDerivedText;
+    final offline = freshness == SyncFreshness.offline;
+    final ageText = t(syncAgeText(_lastSynced));
+    final color = offline ? const Color(0xFFB45309) : const Color(0xFF8A6D00);
+    return Container(
+      width: double.infinity,
+      color: offline ? const Color(0xFFFFF1E0) : const Color(0xFFFFF8DC),
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+      child: Row(children: [
+        Icon(offline ? Icons.cloud_off_rounded : Icons.schedule_rounded, color: color, size: 18),
+        const SizedBox(width: 8),
+        Expanded(
+          child: Text(
+            offline
+                ? '${_fromSavedCopy ? t('Offline - showing your saved copy') : t('No connection')} · ${t('last updated')} $ageText'
+                : '${t('Not updated for a while')} · ${t('last updated')} $ageText',
+            style: TextStyle(color: color, fontSize: 12, fontWeight: FontWeight.w600),
+          ),
+        ),
+        TextButton(
+          onPressed: () => _loadBookingDetails(background: true),
+          child: Text(t('Retry'), style: TextStyle(color: color, fontWeight: FontWeight.bold)),
+        ),
+      ]),
+    );
+  }
+
+  /// Where the guide is in the day, at the top of the page: the leg in
+  /// progress (NOW), or the first one not yet done (NEXT).
+  Widget _buildCurrentLegBanner() {
+    final leg = currentLeg(bookingDetails!.itinerary);
+    if (leg == null) return const SizedBox.shrink();
+    final item = bookingDetails!.itinerary[leg.index];
+    final t = AppLanguageController.instance.translateDerivedText;
+    final color = leg.isNow ? Colors.blue : Colors.amber.shade800;
+    final time = item.travelStartTime.trim().isNotEmpty
+        ? item.travelStartTime.trim()
+        : item.destinationStartTime.trim();
+    return InkWell(
+      onTap: () {
+        setState(() => expandedItems[leg.index] = true);
+        WidgetsBinding.instance.addPostFrameCallback((_) => _scrollToCurrentLeg());
+      },
+      child: Container(
+        width: double.infinity,
+        margin: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+        decoration: BoxDecoration(
+          color: color.withOpacity(0.08),
+          borderRadius: BorderRadius.circular(10),
+          border: Border.all(color: color.withOpacity(0.5)),
+        ),
+        child: Row(children: [
+          Icon(leg.isNow ? Icons.directions_car_filled_rounded : Icons.flag_rounded, color: color),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(
+                leg.isNow ? t('NOW') : t('NEXT'),
+                style: TextStyle(color: color, fontSize: 11, fontWeight: FontWeight.bold, letterSpacing: 0.6),
+              ),
+              Text(
+                'Day ${item.day}: ${item.destination}${time.isEmpty ? '' : '  ·  $time'}',
+                style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
+              ),
+            ]),
+          ),
+          Icon(Icons.keyboard_arrow_down_rounded, color: color),
+        ]),
+      ),
+    );
   }
 
   Future<void> _updateProgress(String destinationId, int destinationIndex, String status, String notes) async {
@@ -132,7 +276,8 @@ class _GuideItineraryScreenState extends State<GuideItineraryScreen> {
       }
     } catch (e) {
       appLog("Error updating progress: $e");
-      _showError("Error: $e");
+      _showError(AppLanguageController.instance.translateDerivedText(
+          'No connection - this update was not saved. Try again when you have signal.'));
     }
 
     setState(() => isUpdating = false);
@@ -336,6 +481,23 @@ class _GuideItineraryScreenState extends State<GuideItineraryScreen> {
   bool _isDepartureHandover(BookingItineraryItem item) =>
       item.destinationType.trim().toLowerCase() == 'departure';
 
+  // The backend already resolves the vehicle/driver assigned to this leg
+  // (BookingItineraryItem.vehicleName/driverName) - without this, a guide
+  // sees a bare "Arrival"/"Departure" label with no way to tell which
+  // vehicle or driver is actually on the handover.
+  String _handoverMessage(BookingItineraryItem item) {
+    final time = item.travelStartTime.trim().isNotEmpty
+        ? item.travelStartTime.trim()
+        : item.destinationStartTime.trim();
+    final parts = <String>[
+      if (time.isNotEmpty) time,
+      if (item.destination.trim().isNotEmpty) item.destination.trim(),
+      if ((item.vehicleName ?? '').trim().isNotEmpty) item.vehicleName!.trim(),
+      if ((item.driverName ?? '').trim().isNotEmpty) item.driverName!.trim(),
+    ];
+    return parts.isEmpty ? '' : '  ·  ${parts.join('  ·  ')}';
+  }
+
   Widget _buildVirtualItineraryMarker({
     required String title,
     required String message,
@@ -384,6 +546,7 @@ class _GuideItineraryScreenState extends State<GuideItineraryScreen> {
                       child: Text(AppLanguageController.instance
                           .translateDerivedText('Could not load the booking.')))
               : SingleChildScrollView(
+                  controller: _scroll,
                   // The refresh button floats over the bottom of this page,
                   // so without clearance the last leg sits underneath it and
                   // reads as cut off. 56 is the button, 16 its margin, and the
@@ -402,6 +565,7 @@ class _GuideItineraryScreenState extends State<GuideItineraryScreen> {
                         subtitle: bookingDetails?.packageName ?? '',
                         height: 165,
                       ),
+                      _buildSyncBanner(),
                       _fieldTools(),
                       // Booking Header
                       Container(
@@ -430,6 +594,26 @@ class _GuideItineraryScreenState extends State<GuideItineraryScreen> {
                           ],
                         ),
                       ),
+
+                      // The assigned vehicle's own capacity, computed
+                      // server-side, but nothing previously compared it to
+                      // the party size - an overbooked vehicle went
+                      // unflagged until someone counted heads at the gate.
+                      if (bookingDetails!.vehicleCapacity != null &&
+                          bookingDetails!.touristManifest.length >
+                              bookingDetails!.vehicleCapacity!)
+                        _buildVirtualItineraryMarker(
+                          title: 'Vehicle capacity exceeded',
+                          message:
+                              '  ·  ${bookingDetails!.touristManifest.length} '
+                              '${AppLanguageController.instance.translateDerivedText('travellers vs a')} '
+                              '${bookingDetails!.vehicleCapacity} '
+                              '${AppLanguageController.instance.translateDerivedText('seat vehicle')}'
+                              '${bookingDetails!.vehicleName.trim().isEmpty ? '' : ' (${bookingDetails!.vehicleName})'}',
+                          icon: Icons.warning_amber_rounded,
+                          color: const Color(0xFFC0392B),
+                          background: const Color(0xFFFDECEA),
+                        ),
 
                       // Tourist List
                       if (bookingDetails!.touristManifest.isNotEmpty)
@@ -546,6 +730,7 @@ class _GuideItineraryScreenState extends State<GuideItineraryScreen> {
                           ),
                         ),
 
+                      _buildCurrentLegBanner(),
                       // Itinerary Section
                       Padding(
                         padding: EdgeInsets.all(16),
@@ -563,13 +748,16 @@ class _GuideItineraryScreenState extends State<GuideItineraryScreen> {
                             ...bookingDetails!.itinerary.asMap().entries.map((entry) {
                               BookingItineraryItem item = entry.value;
                               bool isExpanded = expandedItems[entry.key] ?? false;
+                              final current = currentLeg(bookingDetails!.itinerary);
+                              final isCurrentLeg = current != null && current.index == entry.key;
 
                               return Column(
+                                key: isCurrentLeg ? _currentLegKey : null,
                                 children: [
                                   if (_isArrivalHandover(item))
                                     _buildVirtualItineraryMarker(
                                       title: 'Arrival',
-                                      message: '',
+                                      message: _handoverMessage(item),
                                       icon: Icons.flight_land_rounded,
                                       color: const Color(0xff155b82),
                                       background: const Color(0xffeaf5fb),
@@ -582,6 +770,15 @@ class _GuideItineraryScreenState extends State<GuideItineraryScreen> {
                                 },
                                 child: Card(
                                   margin: EdgeInsets.only(bottom: 12),
+                                  shape: isCurrentLeg
+                                      ? RoundedRectangleBorder(
+                                          borderRadius: BorderRadius.circular(4),
+                                          side: BorderSide(
+                                            color: current.isNow ? Colors.blue : Colors.amber.shade800,
+                                            width: 2,
+                                          ),
+                                        )
+                                      : null,
                                   child: Column(
                                     children: [
                                       // Summary Row
@@ -617,6 +814,21 @@ class _GuideItineraryScreenState extends State<GuideItineraryScreen> {
                                                 ],
                                               ),
                                             ),
+                                            if (isCurrentLeg)
+                                              Padding(
+                                                padding: const EdgeInsets.only(right: 6),
+                                                child: Text(
+                                                  current.isNow
+                                                      ? AppLanguageController.instance.translateDerivedText('NOW')
+                                                      : AppLanguageController.instance.translateDerivedText('NEXT'),
+                                                  style: TextStyle(
+                                                    color: current.isNow ? Colors.blue : Colors.amber.shade800,
+                                                    fontSize: 10,
+                                                    fontWeight: FontWeight.w800,
+                                                    letterSpacing: 0.6,
+                                                  ),
+                                                ),
+                                              ),
                                             Container(
                                               padding: EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                                               decoration: BoxDecoration(
@@ -704,7 +916,7 @@ class _GuideItineraryScreenState extends State<GuideItineraryScreen> {
                                   if (_isDepartureHandover(item))
                                     _buildVirtualItineraryMarker(
                                       title: 'Departure',
-                                      message: '',
+                                      message: _handoverMessage(item),
                                       icon: Icons.flight_takeoff_rounded,
                                       color: const Color(0xff8b4a19),
                                       background: const Color(0xfffff3e7),
