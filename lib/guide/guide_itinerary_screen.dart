@@ -41,13 +41,17 @@ class _GuideItineraryScreenState extends State<GuideItineraryScreen> {
   bool _syncFailing = false;
   bool _fromSavedCopy = false;
   bool _didFocusCurrentLeg = false;
+  // The guide's updates that have not reached the server yet, kept on the phone
+  // so they survive the app being closed, and sent when there is signal again.
+  List<PendingProgress> _pending = [];
+  bool _flushing = false;
   final ScrollController _scroll = ScrollController();
   final GlobalKey _currentLegKey = GlobalKey();
 
   @override
   void initState() {
     super.initState();
-    _loadBookingDetails();
+    _startUp();
     _refreshTimer = Timer.periodic(const Duration(seconds: 20), (_) {
       // Skipped while the guide's own update is in flight - refreshing
       // mid-write shows them the state from before their change.
@@ -58,6 +62,18 @@ class _GuideItineraryScreenState extends State<GuideItineraryScreen> {
       if (mounted) setState(() {});
     });
   }
+
+  Future<void> _startUp() async {
+    final waiting = await GuideProgressQueue.load(widget.bookingId);
+    if (mounted) setState(() => _pending = waiting);
+    await _loadBookingDetails();
+  }
+
+  /// The booking with the guide's own waiting updates applied, so a leg they
+  /// marked with no signal shows as marked rather than snapping back.
+  BookingDetails _withWaiting(BookingDetails details) => _pending.isEmpty
+      ? details
+      : details.withItinerary(withPendingProgress(details.itinerary, _pending));
 
   @override
   void dispose() {
@@ -97,12 +113,14 @@ class _GuideItineraryScreenState extends State<GuideItineraryScreen> {
           final details = BookingDetails.fromArray(data);
           if (mounted) {
             setState(() {
-              bookingDetails = details;
+              bookingDetails = _withWaiting(details);
               _lastSynced = DateTime.now();
               _syncFailing = false;
               _fromSavedCopy = false;
             });
             _focusCurrentLegOnce();
+            // Signal is back: send what was made while it was gone.
+            if (_pending.isNotEmpty) _flushPending();
           }
           GuideTripCache.save(widget.bookingId, List<dynamic>.from(data as List));
         } else {
@@ -124,7 +142,7 @@ class _GuideItineraryScreenState extends State<GuideItineraryScreen> {
       if (saved != null) {
         final copy = saved;
         setState(() {
-          bookingDetails = BookingDetails.fromArray(copy.data);
+          bookingDetails = _withWaiting(BookingDetails.fromArray(copy.data));
           _lastSynced = copy.savedAt;
           _fromSavedCopy = true;
           _syncFailing = true;
@@ -166,12 +184,18 @@ class _GuideItineraryScreenState extends State<GuideItineraryScreen> {
 
   Widget _buildSyncBanner() {
     final freshness = syncFreshness(_lastSynced, failing: _syncFailing);
-    if (freshness == SyncFreshness.live) return const SizedBox.shrink();
+    if (freshness == SyncFreshness.live && _pending.isEmpty) return const SizedBox.shrink();
     final t = AppLanguageController.instance.translateDerivedText;
-    final offline = freshness == SyncFreshness.offline;
+    final offline = freshness == SyncFreshness.offline || freshness == SyncFreshness.live;
     final ageText = t(syncAgeText(_lastSynced));
+    final waitingText = _pending.isEmpty
+        ? ''
+        : '${_pending.length} ${t(_pending.length == 1 ? 'update waiting to send' : 'updates waiting to send')} · ';
     final color = offline ? const Color(0xFFB45309) : const Color(0xFF8A6D00);
-    return Container(
+    // Below the transparent app bar this page extends under, so it is not hidden.
+    return Padding(
+      padding: EdgeInsets.only(top: MediaQuery.of(context).padding.top + kToolbarHeight),
+      child: Container(
       width: double.infinity,
       color: offline ? const Color(0xFFFFF1E0) : const Color(0xFFFFF8DC),
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
@@ -180,17 +204,23 @@ class _GuideItineraryScreenState extends State<GuideItineraryScreen> {
         const SizedBox(width: 8),
         Expanded(
           child: Text(
-            offline
-                ? '${_fromSavedCopy ? t('Offline - showing your saved copy') : t('No connection')} · ${t('last updated')} $ageText'
-                : '${t('Not updated for a while')} · ${t('last updated')} $ageText',
+            freshness == SyncFreshness.live
+                ? '$waitingText${t('Will be sent as soon as there is signal')}'
+                : offline
+                    ? '$waitingText${_fromSavedCopy ? t('Offline - showing your saved copy') : t('No connection')} · ${t('last updated')} $ageText'
+                    : '$waitingText${t('Not updated for a while')} · ${t('last updated')} $ageText',
             style: TextStyle(color: color, fontSize: 12, fontWeight: FontWeight.w600),
           ),
         ),
         TextButton(
-          onPressed: () => _loadBookingDetails(background: true),
+          onPressed: () {
+            _loadBookingDetails(background: true);
+            _flushPending();
+          },
           child: Text(t('Retry'), style: TextStyle(color: color, fontWeight: FontWeight.bold)),
         ),
       ]),
+      ),
     );
   }
 
@@ -240,9 +270,10 @@ class _GuideItineraryScreenState extends State<GuideItineraryScreen> {
     );
   }
 
-  Future<void> _updateProgress(String destinationId, int destinationIndex, String status, String notes) async {
-    setState(() => isUpdating = true);
-
+  /// One update to the server. "sent" when it was recorded (or already had been),
+  /// "refused" when the server understood and said no (it will never work, so it
+  /// is not worth keeping), "unreachable" when it could not be delivered at all.
+  Future<({String result, String message})> _sendProgress(PendingProgress e) async {
     try {
       String param = "rid=" + jsonEncode({
         "HTTP_USER_AGENT": "ANDROID",
@@ -252,35 +283,108 @@ class _GuideItineraryScreenState extends State<GuideItineraryScreen> {
         "reservationid": widget.bookingId,
         // destination_id identifies the stop uniquely; destination_index
         // restarts each day and cannot address a stop on its own.
-        "destination_id": destinationId,
-        "destination_index": destinationIndex,
-        "status": status,
-        "notes": notes,
+        "destination_id": e.destinationId,
+        "destination_index": e.destinationIndex,
+        "status": e.status,
+        "notes": e.notes,
+        // When the guide actually did it, in seconds since 1970 - an update sent
+        // an hour later must not read as done an hour later, and a number cannot
+        // be read in the wrong time zone.
+        "occurred_at": progressEpoch(e.occurredAt),
       });
 
       Map<String, String> headers = {"Content-Type": "application/x-www-form-urlencoded"};
       String response = await httpClient.postPage(Globals.server + "get_tourism.php", param, headers);
+      if (response == "") return (result: 'unreachable', message: '');
 
-      if (response != "") {
-        Map<String, dynamic> httpResponse = jsonDecode(response);
-        if (httpResponse["status"] == "Ok") {
-          _showSuccess("Itinerary updated: $status");
-          await Future.delayed(Duration(seconds: 1));
-          // Background: the guide has just marked a stop and is still
-              // looking at it. A foreground reload swapped that for a
-              // spinner and collapsed every leg they had open.
-              _loadBookingDetails(background: true);
-        } else {
-          _showError(httpResponse["statusMessage"] ?? "Failed to update");
-        }
+      Map<String, dynamic> httpResponse = jsonDecode(response);
+      if (httpResponse["status"] == "Ok") return (result: 'sent', message: '');
+      // The http client answers a dead connection with an envelope of its own
+      // rather than an error: that is "could not be delivered", not a refusal.
+      if (httpResponse["res"] == "network" ||
+          httpResponse["status"] == "Network Error" ||
+          httpResponse["status"] == "System Error") {
+        return (result: 'unreachable', message: '');
       }
-    } catch (e) {
-      appLog("Error updating progress: $e");
-      _showError(AppLanguageController.instance.translateDerivedText(
-          'No connection - this update was not saved. Try again when you have signal.'));
+      return (result: 'refused', message: (httpResponse["statusMessage"] ?? "Failed to update").toString());
+    } catch (err) {
+      appLog("Error updating progress: $err");
+      return (result: 'unreachable', message: '');
+    }
+  }
+
+  Future<void> _updateProgress(String destinationId, int destinationIndex, String status, String notes) async {
+    setState(() => isUpdating = true);
+    final t = AppLanguageController.instance.translateDerivedText;
+    final entry = PendingProgress.now(
+      destinationId: destinationId,
+      destinationIndex: destinationIndex,
+      status: status,
+      notes: notes,
+    );
+
+    final sent = await _sendProgress(entry);
+    if (!mounted) return;
+
+    if (sent.result == 'sent') {
+      _showSuccess("Itinerary updated: $status");
+      await Future.delayed(Duration(seconds: 1));
+      // Background: the guide has just marked a stop and is still
+      // looking at it. A foreground reload swapped that for a
+      // spinner and collapsed every leg they had open.
+      if (mounted) _loadBookingDetails(background: true);
+    } else if (sent.result == 'refused') {
+      _showError(sent.message);
+    } else {
+      // No signal: keep it, show it as done, and send it when there is.
+      final waiting = await GuideProgressQueue.add(widget.bookingId, entry);
+      if (!mounted) return;
+      setState(() {
+        _pending = waiting;
+        if (bookingDetails != null) {
+          bookingDetails = bookingDetails!.withItinerary(
+              withPendingProgress(bookingDetails!.itinerary, [entry]));
+        }
+      });
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text(t('Saved on this phone - it will be sent when you have signal.')),
+        backgroundColor: const Color(0xFFB45309),
+      ));
     }
 
-    setState(() => isUpdating = false);
+    if (mounted) setState(() => isUpdating = false);
+  }
+
+  /// Sends what is waiting, oldest first, and stops at the first one that cannot
+  /// be delivered so the order the guide worked in is the order the server hears.
+  Future<void> _flushPending() async {
+    if (_flushing || _pending.isEmpty) return;
+    _flushing = true;
+    var sentAny = false;
+    try {
+      for (final entry in List<PendingProgress>.from(_pending)) {
+        final sent = await _sendProgress(entry);
+        if (sent.result == 'unreachable') break;
+        // Sent, or refused for good (the booking is no longer under way, the stop
+        // is gone): either way it is finished with.
+        if (sent.result == 'refused') appLog('Dropped a queued update: ${sent.message}');
+        final waiting = await GuideProgressQueue.remove(widget.bookingId, entry.id);
+        sentAny = true;
+        if (mounted) setState(() => _pending = waiting);
+      }
+    } finally {
+      _flushing = false;
+    }
+    if (sentAny && mounted) {
+      final t = AppLanguageController.instance.translateDerivedText;
+      if (_pending.isEmpty) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          content: Text(t('Your saved updates have been sent.')),
+          backgroundColor: Colors.green,
+        ));
+      }
+      _loadBookingDetails(background: true);
+    }
   }
 
   void _showError(String message) {
@@ -481,6 +585,27 @@ class _GuideItineraryScreenState extends State<GuideItineraryScreen> {
   bool _isDepartureHandover(BookingItineraryItem item) =>
       item.destinationType.trim().toLowerCase() == 'departure';
 
+  // A "Travel to X" leg's own card would read as a near-duplicate of the
+  // stop it leads to (same day, same name) - shown folded into that stop's
+  // card instead (see _travelLegFor) whenever that stop is actually in this
+  // itinerary. One still missing its stop (a broken link) keeps its own
+  // card rather than silently disappearing.
+  bool _isMergedTravelLeg(BookingItineraryItem item) {
+    if (item.autoKind != 'travel' || item.travelForId.trim().isEmpty) {
+      return false;
+    }
+    return bookingDetails!.itinerary.any((i) => i.id == item.travelForId);
+  }
+
+  // The travel leg folded into this stop's card, if it has one - its own
+  // progress (started/completed) is tracked separately from the stop's.
+  BookingItineraryItem? _travelLegFor(BookingItineraryItem stop) {
+    for (final i in bookingDetails!.itinerary) {
+      if (i.autoKind == 'travel' && i.travelForId == stop.id) return i;
+    }
+    return null;
+  }
+
   // The backend already resolves the vehicle/driver assigned to this leg
   // (BookingItineraryItem.vehicleName/driverName) - without this, a guide
   // sees a bare "Arrival"/"Departure" label with no way to tell which
@@ -545,7 +670,12 @@ class _GuideItineraryScreenState extends State<GuideItineraryScreen> {
               ? Center(
                       child: Text(AppLanguageController.instance
                           .translateDerivedText('Could not load the booking.')))
-              : SingleChildScrollView(
+              // The banner is held above the scrolling page: scrolled away with the
+              // rest it hid the very thing a guide with no signal needs to see -
+              // that their update is waiting, and the Retry beside it.
+              : Column(children: [
+                  _buildSyncBanner(),
+                  Expanded(child: SingleChildScrollView(
                   controller: _scroll,
                   // The refresh button floats over the bottom of this page,
                   // so without clearance the last leg sits underneath it and
@@ -565,7 +695,6 @@ class _GuideItineraryScreenState extends State<GuideItineraryScreen> {
                         subtitle: bookingDetails?.packageName ?? '',
                         height: 165,
                       ),
-                      _buildSyncBanner(),
                       _fieldTools(),
                       // Booking Header
                       Container(
@@ -747,9 +876,13 @@ class _GuideItineraryScreenState extends State<GuideItineraryScreen> {
                             SizedBox(height: 12),
                             ...bookingDetails!.itinerary.asMap().entries.map((entry) {
                               BookingItineraryItem item = entry.value;
+                              if (_isMergedTravelLeg(item)) {
+                                return const SizedBox.shrink();
+                              }
                               bool isExpanded = expandedItems[entry.key] ?? false;
                               final current = currentLeg(bookingDetails!.itinerary);
                               final isCurrentLeg = current != null && current.index == entry.key;
+                              final travelLeg = _travelLegFor(item);
 
                               return Column(
                                 key: isCurrentLeg ? _currentLegKey : null,
@@ -876,6 +1009,51 @@ class _GuideItineraryScreenState extends State<GuideItineraryScreen> {
                                                 "Activity: ${item.destinationStartTime} - ${item.destinationEndTime}",
                                                 style: TextStyle(fontSize: 11, color: Colors.grey),
                                               ),
+                                              if (travelLeg != null) ...[
+                                                const SizedBox(height: 10),
+                                                const Divider(height: 1),
+                                                const SizedBox(height: 10),
+                                                Row(
+                                                  children: [
+                                                    Text(
+                                                      AppLanguageController.instance.translateDerivedText('Depart'),
+                                                      style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
+                                                    ),
+                                                    const SizedBox(width: 8),
+                                                    Container(
+                                                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                                                      decoration: BoxDecoration(
+                                                        color: itineraryProgressColor(travelLeg.progressStatus),
+                                                        borderRadius: BorderRadius.circular(10),
+                                                      ),
+                                                      child: Text(
+                                                        itineraryProgressLabel(travelLeg.progressStatus),
+                                                        style: const TextStyle(
+                                                          color: Colors.white,
+                                                          fontSize: 10,
+                                                          fontWeight: FontWeight.bold,
+                                                        ),
+                                                      ),
+                                                    ),
+                                                  ],
+                                                ),
+                                                if (travelLeg.completedAt != null)
+                                                  Padding(
+                                                    padding: const EdgeInsets.only(top: 4),
+                                                    child: Text(
+                                                      "Completed: ${travelLeg.completedAt}",
+                                                      style: const TextStyle(
+                                                        fontSize: 11,
+                                                        color: Colors.green,
+                                                        fontWeight: FontWeight.bold,
+                                                      ),
+                                                    ),
+                                                  ),
+                                                const SizedBox(height: 8),
+                                                _buildStatusButton(travelLeg.id, travelLeg.destinationIndex, travelLeg.progressStatus),
+                                                const SizedBox(height: 10),
+                                                const Divider(height: 1),
+                                              ],
                                               if (item.completedAt != null)
                                                 Padding(
                                                   padding: EdgeInsets.only(top: 8),
@@ -930,6 +1108,7 @@ class _GuideItineraryScreenState extends State<GuideItineraryScreen> {
                     ],
                   ),
                 )),
+                ])),
       floatingActionButton: FloatingActionButton(
         heroTag: "guide_itinerary_screen_1",
         onPressed: _loadBookingDetails,

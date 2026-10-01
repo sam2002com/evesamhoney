@@ -53,19 +53,15 @@ class Tourist {
   static Charges? charges;
 }
 
-HttpClient httpClient = new HttpClient();
 Globals globals = Globals();
 String currentyearmonth = "";
 String support_mobile = "";
 bool displayAnalysis = false;
-List<Package>? package;
-PackageDetails? packageDetails;
 
 String year = "";
 String month = "";
 List<double> value = [];
 bool busy = false;
-bool loaded = false;
 
 class TourPackage extends StatefulWidget {
   String packageid;
@@ -83,6 +79,10 @@ class TourPackage extends StatefulWidget {
 
 class MyApp extends State<TourPackage>
     with TickerProviderStateMixin, SafeStateMixin {
+  late final HttpClient httpClient = Globals.httpClientOverride ?? HttpClient();
+  List<Package>? package;
+  PackageDetails? packageDetails;
+  bool loaded = false;
   String? _translatedDescription;
   List<PackageReview> _reviews = [];
   String _reviewAverage = "";
@@ -124,7 +124,6 @@ class MyApp extends State<TourPackage>
             Brightness.light, // or Brightness.dark
       ),
     );
-    cost = "0";
     FAB_visibility = true;
     AppLanguageController.instance.addListener(_onLanguageChanged);
     () async {
@@ -396,6 +395,16 @@ class MyApp extends State<TourPackage>
   }
 
   Widget _itineraryStopTile(Destination stop) {
+    final bool isArrival = stop.destination_type == "Arrival";
+    final bool isDeparture = stop.destination_type == "Departure";
+    final String stopTitle = isArrival
+        ? "Arrival"
+        : (isDeparture
+            ? "Departure"
+            : (stop.destination.isNotEmpty ? stop.destination : stop.itinerary));
+    final String stopSubtitle = (isArrival || isDeparture)
+        ? (stop.destination.isNotEmpty ? stop.destination : stop.itinerary)
+        : stop.itinerary;
     return Container(
       margin: const EdgeInsets.only(bottom: 10),
       padding: const EdgeInsets.all(12),
@@ -432,11 +441,7 @@ class MyApp extends State<TourPackage>
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  _translatedOrOriginal(
-                    stop.destination.isNotEmpty
-                        ? stop.destination
-                        : stop.itinerary,
-                  ),
+                  _translatedOrOriginal(stopTitle),
                   style: const TextStyle(
                     fontSize: 14,
                     fontWeight: FontWeight.w800,
@@ -444,7 +449,7 @@ class MyApp extends State<TourPackage>
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  _translatedOrOriginal(stop.itinerary),
+                  _translatedOrOriginal(stopSubtitle),
                   style: TextStyle(
                     fontSize: 13,
                     color: Colors.grey.shade700,
@@ -653,18 +658,6 @@ class MyApp extends State<TourPackage>
     }
   }
 
-  String cost = "0";
-
-  String _priceSummary() {
-    if (packageDetails!.charges == null) {
-      return AppLanguageController.instance
-          .translateDerivedText('view details');
-    }
-    final amount = double.tryParse(cost) ?? 0;
-    if (amount <= 0) return 'Price on request';
-    return '${Globals.currency}$cost / Adult';
-  }
-
   Widget PackagePanel() {
     return _sectionCard(
       child: Padding(
@@ -759,10 +752,6 @@ class MyApp extends State<TourPackage>
                       _pill(
                           "${packageDetails!.days} ${AppLanguageController.instance.translateDerivedText('days')}",
                           Colors.teal),
-                      _pill(
-                        _priceSummary(),
-                        Colors.orange,
-                      ),
                     ],
                   ),
                   const SizedBox(height: 14),
@@ -2004,72 +1993,79 @@ class MyApp extends State<TourPackage>
 
     appLog("Response --> $response");
     if (response != "") {
-      Map<String, dynamic> http_response = json.decode(response);
-      if (http_response["status"] == "Ok") {
-        applyState(() {
-          package = List.from(http_response["data"])
-              .map((e) => Package(
-                    id: e[0],
-                    package: e[1],
-                    description: e[2],
-                    days: e[3],
-                    rating: e[4],
-                    images: List.from(e[5]),
-                    sites: e[6],
-                    charges: e[7].length > 0
-                        ? Charges(
-                            resident: List.from(e[7]["resident"])
-                                .map((j) => AgeGroup(
-                                    agegroup: j["age_group"],
-                                    costs: List.from(j["charges"])
-                                        .map((k) => Cost(
-                                            currency: k["currency"],
-                                            amount: k["amount"]))
-                                        .toList()))
-                                .toList(),
-                            nonresident: List.from(e[7]["nonresident"])
-                                .map((j) => AgeGroup(
-                                    agegroup: j["age_group"],
-                                    costs: List.from(j["charges"])
-                                        .map((k) => Cost(
-                                            currency: k["currency"],
-                                            amount: k["amount"]))
-                                        .toList()))
-                                .toList())
-                        : null,
-                  ))
-              .toList();
-        });
-      } else {
-        if (mounted) {
-          showDialog(
-            context: context,
-            builder: (BuildContext context) {
-              return AlertDialog(
-                title: Text(AppLanguageController.instance
-                    .translateDerivedText("Error")),
-                content: Text("${http_response["statusMessage"]}"),
-                actions: <Widget>[
-                  TextButton(
-                    child: Text(AppLanguageController.instance
-                        .translateDerivedText('Retry')),
-                    onPressed: () {
-                      Navigator.of(context).pop();
-                      fetchPackage();
-                    },
-                  ),
-                  ElevatedButton(
-                    child: Text(AppLanguageController.instance
-                        .translateDerivedText('ok')),
-                    onPressed: () {
-                      Navigator.of(context).pop();
-                    },
-                  ),
-                ],
-              );
-            },
-          );
+      try {
+        Map<String, dynamic> http_response = json.decode(response);
+        if (http_response["status"] == "Ok") {
+          applyState(() {
+            package = List.from(http_response["data"])
+                .map((e) => Package(
+                      id: e[0],
+                      package: e[1],
+                      description: e[2],
+                      days: e[3],
+                      rating: e[4],
+                      images: List.from(e[5]),
+                      sites: e[6],
+                      charges: e[7].length > 0
+                          ? Charges(
+                              resident: List.from(e[7]["resident"])
+                                  .map((j) => AgeGroup(
+                                      agegroup: j["age_group"],
+                                      costs: List.from(j["charges"])
+                                          .map((k) => Cost(
+                                              currency: k["currency"],
+                                              amount: k["amount"]))
+                                          .toList()))
+                                  .toList(),
+                              nonresident: List.from(e[7]["nonresident"])
+                                  .map((j) => AgeGroup(
+                                      agegroup: j["age_group"],
+                                      costs: List.from(j["charges"])
+                                          .map((k) => Cost(
+                                              currency: k["currency"],
+                                              amount: k["amount"]))
+                                          .toList()))
+                                  .toList())
+                          : null,
+                    ))
+                .toList();
+          });
+        } else {
+          if (mounted) {
+            showDialog(
+              context: context,
+              builder: (BuildContext context) {
+                return AlertDialog(
+                  title: Text(AppLanguageController.instance
+                      .translateDerivedText("Error")),
+                  content: Text("${http_response["statusMessage"]}"),
+                  actions: <Widget>[
+                    TextButton(
+                      child: Text(AppLanguageController.instance
+                          .translateDerivedText('Retry')),
+                      onPressed: () {
+                        Navigator.of(context).pop();
+                        fetchPackage();
+                      },
+                    ),
+                    ElevatedButton(
+                      child: Text(AppLanguageController.instance
+                          .translateDerivedText('ok')),
+                      onPressed: () {
+                        Navigator.of(context).pop();
+                      },
+                    ),
+                  ],
+                );
+              },
+            );
+          }
         }
+      } catch (e, st) {
+        // A malformed row anywhere in the full package list must not leave
+        // this screen loading forever with nothing on it - it only feeds the
+        // "other packages" strip, so the details above can still show.
+        appLog("fetchPackage: could not read the response - $e\n$st");
       }
     }
     applyState(() {
@@ -2231,8 +2227,9 @@ class MyApp extends State<TourPackage>
 
     appLog("Response --> $response");
     if (response != "") {
-      Map<String, dynamic> http_response = json.decode(response);
-      if (http_response["status"] == "Ok") {
+      try {
+        Map<String, dynamic> http_response = json.decode(response);
+        if (http_response["status"] == "Ok") {
         List<dynamic> e = List.from(http_response["data"]);
         applyState(() {
           packageDetails = PackageDetails(
@@ -2267,6 +2264,8 @@ class MyApp extends State<TourPackage>
                       destination_starttime: e[19],
                       destination_endtime: e[20],
                       destination_activities: List.from(e[21])
+                          .where((activity) =>
+                              activity is List && activity.length >= 5)
                           .map((e) => DestinationActivities(
                               id: e[0],
                               name: e[1],
@@ -2326,29 +2325,7 @@ class MyApp extends State<TourPackage>
                         .toList())
                 : null,
           );
-          if (Tourist.charges == null) {
-            if (packageDetails != null) {
-              if (packageDetails!.charges != null) {
-                if (Globals.residence == "resident") {
-                  packageDetails!.charges!.resident
-                      .where((i) => i.count != "0")
-                      .toList()
-                      .forEach((e) {
-                    cost =
-                        "${double.parse(e.costs.toList().firstWhere((k) => k.currency == Globals.currency).amount) * double.parse(e.count)}";
-                  });
-                } else {
-                  packageDetails!.charges!.nonresident
-                      .where((i) => i.count != "0")
-                      .toList()
-                      .forEach((e) {
-                    cost =
-                        "${double.parse(e.costs.toList().firstWhere((k) => k.currency == Globals.currency).amount) * double.parse(e.count)}";
-                  });
-                }
-              }
-            }
-          } else {
+          if (Tourist.charges != null) {
             packageDetails!.charges = Tourist.charges;
             //Tourist.charges=null;
           }
@@ -2364,6 +2341,42 @@ class MyApp extends State<TourPackage>
                 title: Text(AppLanguageController.instance
                     .translateDerivedText("Error")),
                 content: Text("${http_response["statusMessage"]}"),
+                actions: <Widget>[
+                  TextButton(
+                    child: Text(AppLanguageController.instance
+                        .translateDerivedText('Retry')),
+                    onPressed: () {
+                      Navigator.of(context).pop();
+                      fetchPackageDetails();
+                    },
+                  ),
+                  ElevatedButton(
+                    child: Text(AppLanguageController.instance
+                        .translateDerivedText('ok')),
+                    onPressed: () {
+                      Navigator.of(context).pop();
+                    },
+                  ),
+                ],
+              );
+            },
+          );
+        }
+        }
+      } catch (e, st) {
+        // A row this screen did not expect must not leave it loading
+        // forever with nothing on it - it shows the retry dialog instead.
+        appLog("fetchPackageDetails: could not read the response - $e\n$st");
+        if (mounted) {
+          showDialog(
+            context: context,
+            builder: (BuildContext context) {
+              return AlertDialog(
+                title: Text(AppLanguageController.instance
+                    .translateDerivedText("Error")),
+                content: Text(AppLanguageController.instance
+                    .translateDerivedText(
+                        "Could not load this package. Please try again.")),
                 actions: <Widget>[
                   TextButton(
                     child: Text(AppLanguageController.instance

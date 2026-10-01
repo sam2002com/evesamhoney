@@ -1,6 +1,7 @@
-
 import 'dart:convert';
+import '../age_groups.dart';
 import '../log.dart';
+import 'traveller_manifest.dart';
 
 import 'package:geolocator/geolocator.dart';
 import 'dart:developer';
@@ -32,38 +33,44 @@ import 'client_nav.dart';
 import 'booking_detail_screen.dart';
 import 'dart:math' as math;
 
-class Tourist{
-  static Charges ?charges;
+class Tourist {
+  static Charges? charges;
 }
 
-HttpClient httpClient=new HttpClient();
-Globals globals=Globals();
-String currentyearmonth="";
-String support_mobile="";
-bool displayAnalysis=false;
-List <Package> ?package;
-PackageDetails ?packageDetails;
+Globals globals = Globals();
+String currentyearmonth = "";
+String support_mobile = "";
+bool displayAnalysis = false;
+List<GlobalKey<ExpansionTileCardState>> analysisCardKey = [];
+String year = "";
+String month = "";
+List<double> value = [];
+bool busy = false;
 
-List<GlobalKey<ExpansionTileCardState>> analysisCardKey=[];
-String year="";
-String month="";
-List <double> value=[];
-bool busy=false;
-bool loaded=false;
-
-PackageReservation ?packageReservation;
-
-class TourPackageReservation extends StatefulWidget  {
+class TourPackageReservation extends StatefulWidget {
   String packageid;
   String package_name;
   String rating;
   List<String> profile_image;
-  TourPackageReservation({required this.packageid,required this.package_name,required this.profile_image,required this.rating  });
+  TourPackageReservation(
+      {required this.packageid,
+      required this.package_name,
+      required this.profile_image,
+      required this.rating});
   @override
-  MyApp createState() =>  MyApp() ;
+  MyApp createState() => MyApp();
 }
 
-class MyApp extends State<TourPackageReservation> with TickerProviderStateMixin, SafeStateMixin {
+class MyApp extends State<TourPackageReservation>
+    with TickerProviderStateMixin, SafeStateMixin {
+  late final HttpClient httpClient = Globals.httpClientOverride ?? HttpClient();
+
+  // This data belongs to one reservation screen. Keeping it on the State
+  // instance prevents a later package from inheriting a previous package's
+  // details, loading state, or submitted reservation.
+  PackageDetails? packageDetails;
+  PackageReservation? packageReservation;
+  bool loaded = false;
 
   @override
   void dispose() {
@@ -76,30 +83,27 @@ class MyApp extends State<TourPackageReservation> with TickerProviderStateMixin,
     SystemChrome.setSystemUIOverlayStyle(
       SystemUiOverlayStyle(
         systemNavigationBarColor: Globals.swatchColor,
-        systemNavigationBarIconBrightness: Brightness.light, // or Brightness.dark
+        systemNavigationBarIconBrightness:
+            Brightness.light, // or Brightness.dark
       ),
     );
     _resolveInsideKenya();
     _loadPrevTravellers();
-    cost="0";
     _resetBookingDraft();
-    txtAdditionRequest.text="";
-    txtAirport.text="";
-    txtCountry.text=Globals.country_of_residence.trim();
-    FAB_visibility=true;
-    () async { support_mobile=await fetchSettings ("contact_us");}();
-    () async {
-      fetchPackage();
-      fetchPackageDetails();
-    }();
-
+    txtAdditionRequest.text = "";
+    txtAirport.text = "";
+    txtKenyanArrivalAirport.text = "";
+    txtCountry.text = Globals.country_of_residence.trim();
+    FAB_visibility = true;
+    txtContactPhone.text = Globals.mobile;
+    txtContactEmail.text = Globals.email;
+    fetchPackageDetails();
   }
 
-  bool FAB_visibility=true;
+  bool FAB_visibility = true;
 
-  /// Package details are held in legacy module globals. A second reservation
-  /// must start with an empty party and room plan, otherwise room assignments
-  /// from the first booking can disable the Rooming next button.
+  /// Start every reservation with an empty party and room plan, so room
+  /// assignments from an earlier draft cannot disable the Rooming next button.
   void _resetBookingDraft() {
     final charges = packageDetails?.charges;
     if (charges != null) {
@@ -120,7 +124,6 @@ class MyApp extends State<TourPackageReservation> with TickerProviderStateMixin,
     arrival_mode = null;
     departure_mode = null;
   }
-
 
   /// True once the traveller has added anyone to the manifest/rooming plan,
   /// so leaving the screen can warn before it silently drops that work.
@@ -173,70 +176,69 @@ class MyApp extends State<TourPackageReservation> with TickerProviderStateMixin,
         goHomePage(context, tabIndex: 0);
       },
       child: Scaffold(
-      resizeToAvoidBottomInset: true,
-      extendBodyBehindAppBar: true,
-      backgroundColor: Colors.white,
-      appBar: AppBar(
-        systemOverlayStyle: SystemUiOverlayStyle(
-          // Status bar color
-          statusBarColor: Colors.transparent,
-          // Status bar brightness (optional)
-          statusBarIconBrightness: Brightness.light, // For Android (dark icons)
-          statusBarBrightness: Brightness.light, // For iOS (dark icons)
-        ),
+        resizeToAvoidBottomInset: true,
+        extendBodyBehindAppBar: true,
+        backgroundColor: Colors.white,
+        appBar: AppBar(
+          systemOverlayStyle: SystemUiOverlayStyle(
+            // Status bar color
+            statusBarColor: Colors.transparent,
+            // Status bar brightness (optional)
+            statusBarIconBrightness:
+                Brightness.light, // For Android (dark icons)
+            statusBarBrightness: Brightness.light, // For iOS (dark icons)
+          ),
 
-        elevation: 0,
-        foregroundColor: Colors.white,
-        backgroundColor: Colors.transparent,
-        //leading:  Image.asset("assets/images/white_kebs_logo.png", height: 20,  ) ,
-        title:Row(
-          children: [
-            Text( "" ),
-          ],
+          elevation: 0,
+          foregroundColor: Colors.white,
+          backgroundColor: Colors.transparent,
+          //leading:  Image.asset("assets/images/white_kebs_logo.png", height: 20,  ) ,
+          title: Row(
+            children: [
+              Text(""),
+            ],
+          ),
         ),
-      ),
-      bottomNavigationBar: buildClientBottomNavigationBar(
-        context: context,
-        activeIndex: 0,
-      ),
-      body: Container(
-        height: double.infinity,
-        decoration: BoxDecoration(
-            color: Colors.grey.shade300,
-            image: DecorationImage(
-                image: Image.asset("assets/images/bg.png").image,
-                repeat: ImageRepeat.repeat,
-                fit: BoxFit.none
-
-            )
+        bottomNavigationBar: buildClientBottomNavigationBar(
+          context: context,
+          activeIndex: 0,
         ),
-        child: RefreshIndicator(
-          onRefresh: ()async{
-            // Sequential, not concurrent: both set the shared Globals.busy
-            // flag on entry/exit, so running them at once let whichever
-            // finished first clear busy - and re-enable "make reservation" -
-            // while the other fetch, and packageDetails, were still stale.
-            await fetchPackageDetails();
-            await fetchPackage();
-          },
-          child: SingleChildScrollView(
-            physics: const AlwaysScrollableScrollPhysics(),
-            child: Column(
-              children: [
-                DashboardHeader(),
-               // ElevatedButton(onPressed: () => _onActionSheetPress(context), child: Text("text")),
-                SizedBox(height: 10,),
-                packageDetails!=null? ReservationPanel() :Container(),
-              ],
+        body: Container(
+          height: double.infinity,
+          decoration: BoxDecoration(
+              color: Colors.grey.shade300,
+              image: DecorationImage(
+                  image: Image.asset("assets/images/bg.png").image,
+                  repeat: ImageRepeat.repeat,
+                  fit: BoxFit.none)),
+          child: RefreshIndicator(
+            onRefresh: () async {
+              // Sequential, not concurrent: both set the shared Globals.busy
+              // flag on entry/exit, so running them at once let whichever
+              // finished first clear busy - and re-enable "make reservation" -
+              // while the other fetch, and packageDetails, were still stale.
+              await fetchPackageDetails();
+            },
+            child: SingleChildScrollView(
+              physics: const AlwaysScrollableScrollPhysics(),
+              child: Column(
+                children: [
+                  DashboardHeader(),
+                  // ElevatedButton(onPressed: () => _onActionSheetPress(context), child: Text("text")),
+                  SizedBox(
+                    height: 10,
+                  ),
+                  packageDetails != null ? ReservationPanel() : Container(),
+                ],
+              ),
             ),
           ),
         ),
       ),
-
-      ),
     );
   }
-  Widget DashboardHeader(){
+
+  Widget DashboardHeader() {
     return Container(
       height: 200,
       margin: const EdgeInsets.only(bottom: 4),
@@ -296,11 +298,13 @@ class MyApp extends State<TourPackageReservation> with TickerProviderStateMixin,
             child: Row(
               children: [
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                   decoration: BoxDecoration(
                     color: Colors.white.withValues(alpha: 0.12),
                     borderRadius: BorderRadius.circular(999),
-                    border: Border.all(color: Colors.white.withValues(alpha: 0.18)),
+                    border:
+                        Border.all(color: Colors.white.withValues(alpha: 0.18)),
                   ),
                   child: const Text(
                     "Package booking",
@@ -319,7 +323,8 @@ class MyApp extends State<TourPackageReservation> with TickerProviderStateMixin,
             left: 20,
             right: 20,
             child: Text(
-              AppLanguageController.instance.translateDerivedText(widget.package_name),
+              AppLanguageController.instance
+                  .translateDerivedText(widget.package_name),
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
               style: const TextStyle(
@@ -350,12 +355,13 @@ class MyApp extends State<TourPackageReservation> with TickerProviderStateMixin,
   /// booking must never be blocked because a convenience could not be fetched.
   Future<void> _loadPrevTravellers() async {
     try {
-      String param = "rid=" + json.encode({
-        "HTTP_USER_AGENT": "ANDROID",
-        "act": "get_tourism",
-        "do": "load_previous_travellers",
-        "imei": Globals.deviceid,
-      });
+      String param = "rid=" +
+          json.encode({
+            "HTTP_USER_AGENT": "ANDROID",
+            "act": "get_tourism",
+            "do": "load_previous_travellers",
+            "imei": Globals.deviceid,
+          });
       Map<String, String> headers = {
         "Content-Type": "application/x-www-form-urlencoded"
       };
@@ -392,8 +398,8 @@ class MyApp extends State<TourPackageReservation> with TickerProviderStateMixin,
   /// nothing is NOT placed in the nearest group: the group sets the price, and
   /// guessing it would quietly charge the wrong fare. They are reported as
   /// skipped instead, to be added by hand.
-  String? _bucketFor(String travellerGroup) {
-    final groups = residence;
+  String? _bucketFor(String travellerGroup, [List<AgeGroup>? from]) {
+    final groups = from ?? residence;
     if (groups == null) return null;
     final t = travellerGroup.trim().toLowerCase();
     if (t.isEmpty) return null;
@@ -402,6 +408,193 @@ class MyApp extends State<TourPackageReservation> with TickerProviderStateMixin,
       if (g == t || g.contains(t) || t.contains(g)) return group.agegroup;
     }
     return null;
+  }
+
+  /// Puts everyone not yet in a room into one, so a party is not ticked into
+  /// rooms a person at a time. Each adult goes with a child while there are
+  /// any, the rest of the adults in pairs, and whoever is left has a single
+  /// room. Every room it makes can still be edited or deleted.
+  void _arrangeRoomsForMe() {
+    final charges = packageDetails?.charges;
+    if (charges == null) return;
+    charges.room_boarding_type ??= [
+      "Full board",
+      "Half board",
+      "Bed and breakfast",
+      "Bed only"
+    ];
+    final placed = <String>{
+      for (final room in charges.room_order)
+        for (final p in room.persons) p.passport,
+    };
+    final adults = <Person>[];
+    final children = <Person>[];
+    for (final group in residence ?? const <AgeGroup>[]) {
+      for (final person in group.persons) {
+        if (placed.contains(person.passport)) continue;
+        (group.agegroup.toLowerCase().contains('adult') ? adults : children)
+            .add(person);
+      }
+    }
+    if (adults.isEmpty && children.isEmpty) return;
+
+    final types =
+        (charges.room_types ?? <Room>[]).map((r) => r.room_type).toList();
+    String roomType(List<String> wanted) {
+      for (final w in wanted) {
+        for (final t in types) {
+          if (t.toLowerCase().contains(w)) return t;
+        }
+      }
+      return types.isNotEmpty ? types.first : wanted.first;
+    }
+
+    final boarding = charges.room_order.isNotEmpty
+        ? charges.room_order.last.room_boarding_type
+        : charges.room_boarding_type!.first;
+    final rooms = pairUpForRooms(adults, children);
+
+    setState(() {
+      for (final party in rooms) {
+        charges.room_order.add(Room(
+          room_type: party.length == 1
+              ? roomType(['single'])
+              : roomType(['double', 'twin']),
+          persons: party,
+          room_boarding_type: boarding,
+        ));
+      }
+      nopeople_withroom = charges.room_order
+          .fold<int>(0, (sum, room) => sum + room.persons.length);
+      Tourist.charges = charges;
+    });
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+      content: Text(AppLanguageController.instance
+          .translateDerivedText('Rooms arranged. Change any of them below.')),
+    ));
+  }
+
+  /// The package price tier a chosen band is booked under. The traveller
+  /// picks from the operator's bands, which a package does not have to
+  /// price under the same names - "child" against infant/below 5 Yrs/adult,
+  /// say - so this matches loosely first (_bucketFor) and, failing that,
+  /// falls back to whichever tier sits at roughly the same place in the age
+  /// order: the band's position among all the operator's bands (youngest to
+  /// oldest), carried over to the same relative position among this
+  /// package's tiers. It is the closest tier the package actually charges
+  /// for, not a promise it is the right one.
+  AgeGroup? _residenceGroupFor(String? selected, List<AgeGroup> groups) {
+    if (selected == null || groups.isEmpty) return null;
+    final byName = _bucketFor(selected, groups);
+    final allBands =
+        AgeGroups.names.map((n) => n.trim().toLowerCase()).toList();
+    final idx = allBands.indexOf(selected.trim().toLowerCase());
+    String resolved;
+    if (byName != null) {
+      resolved = byName;
+    } else if (idx < 0) {
+      resolved = groups.first.agegroup;
+    } else {
+      final ratio = allBands.length > 1 ? idx / (allBands.length - 1) : 0.0;
+      final pos =
+          (ratio * (groups.length - 1)).round().clamp(0, groups.length - 1);
+      resolved = groups[pos].agegroup;
+    }
+    for (final g in groups) {
+      if (g.agegroup == resolved) return g;
+    }
+    return groups.first;
+  }
+
+  /// Adds a traveller through the same dialog custom and amenity bookings
+  /// use (traveller_manifest.dart) - age first, group worked out from the
+  /// operator's settings bands, everything else after. The result is then
+  /// filed into the package's own price tier closest to that band; see
+  /// _residenceGroupFor.
+  Future<void> _addPerson() async {
+    final groups = residence;
+    if (groups == null || groups.isEmpty) return;
+    final draft = ManifestPersonDraft()
+      ..documentType = Globals.residence == "resident" ? "ID" : "Passport";
+    // The first traveller is the account holder. The age group is still
+    // theirs to pick - it sets the fare, and the profile does not say which
+    // band they are in.
+    if (_manifestCount == 0) {
+      draft.names.text = Globals.names;
+      draft.nationality.text = Globals.country_of_residence.trim();
+    }
+    final saved = await showTravellerDialog(
+      context: context,
+      person: draft,
+      index: _manifestCount,
+      defaultDocumentType: draft.documentType,
+      t: AppLanguageController.instance.translateDerivedText,
+    );
+    if (saved == true && manifestPersonComplete(draft)) {
+      final bucket = _residenceGroupFor(draft.ageGroup, groups) ?? groups.first;
+      setState(() {
+        bucket.persons.add(Person(
+          names: draft.names.text,
+          nationality: draft.nationality.text,
+          passport: draft.passport.text,
+          age: draft.age.text,
+          agegroup: bucket.agegroup,
+          documentType: draft.documentType,
+        ));
+        Tourist.charges = packageDetails!.charges;
+      });
+    }
+    _disposeTravellerDraftAfterDialog(draft);
+  }
+
+  /// Edits a traveller already on the manifest, through the same dialog. A
+  /// changed age can move them to a different price tier - the bucket they
+  /// are stored under moves with them.
+  Future<void> _editPerson(AgeGroup bucket, Person person) async {
+    final groups = residence;
+    if (groups == null) return;
+    final startingBand = AgeGroups.isLoaded && AgeGroups.forAge(person.age).isNotEmpty
+        ? AgeGroups.forAge(person.age)
+        : person.agegroup;
+    final draft = ManifestPersonDraft()
+      ..names.text = person.names
+      ..nationality.text = person.nationality
+      ..passport.text = person.passport
+      ..age.text = person.age
+      ..documentType = person.documentType
+      ..ageGroup = startingBand;
+    final saved = await showTravellerDialog(
+      context: context,
+      person: draft,
+      index: groups.expand((g) => g.persons).toList().indexOf(person),
+      defaultDocumentType: person.documentType,
+      t: AppLanguageController.instance.translateDerivedText,
+    );
+    if (saved == true) {
+      final newBucket = _residenceGroupFor(draft.ageGroup, groups) ?? bucket;
+      setState(() {
+        person.names = draft.names.text;
+        person.nationality = draft.nationality.text;
+        person.passport = draft.passport.text;
+        person.age = draft.age.text;
+        person.documentType = draft.documentType;
+        person.agegroup = newBucket.agegroup;
+        if (!identical(newBucket, bucket)) {
+          bucket.persons.remove(person);
+          newBucket.persons.add(person);
+        }
+        Tourist.charges = packageDetails!.charges;
+      });
+    }
+    _disposeTravellerDraftAfterDialog(draft);
+  }
+
+  /// A dialog's result is delivered before its exit animation has unmounted
+  /// its text fields. Disposing their controllers immediately makes Flutter
+  /// rebuild the fading dialog with disposed controllers, which freezes this
+  /// screen after tapping Done.
+  void _disposeTravellerDraftAfterDialog(ManifestPersonDraft draft) {
+    Future<void>.delayed(const Duration(milliseconds: 300), draft.dispose);
   }
 
   /// Adds people from earlier bookings into their matching age groups.
@@ -414,10 +607,12 @@ class MyApp extends State<TourPackageReservation> with TickerProviderStateMixin,
     }
 
     final available = _prevTravellers
-        .where((p) => !already.contains((p["names"] ?? "").trim().toLowerCase()))
+        .where(
+            (p) => !already.contains((p["names"] ?? "").trim().toLowerCase()))
         .toList();
-    final matchable =
-        available.where((p) => _bucketFor(p["agegroup"] ?? "") != null).toList();
+    final matchable = available
+        .where((p) => _bucketFor(p["agegroup"] ?? "") != null)
+        .toList();
     final skipped = available.length - matchable.length;
 
     if (matchable.isEmpty) {
@@ -435,7 +630,8 @@ class MyApp extends State<TourPackageReservation> with TickerProviderStateMixin,
       context: context,
       builder: (BuildContext diagContext) => StatefulBuilder(
         builder: (context, setInner) => AlertDialog(
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+          shape:
+              RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
           title: const Text("Travelled with you before",
               style: TextStyle(fontSize: 17, fontWeight: FontWeight.w600)),
           content: SizedBox(
@@ -453,10 +649,9 @@ class MyApp extends State<TourPackageReservation> with TickerProviderStateMixin,
                       return CheckboxListTile(
                         dense: true,
                         value: chosen.contains(name),
-                        title:
-                            Text(name, style: const TextStyle(fontSize: 14)),
+                        title: Text(name, style: const TextStyle(fontSize: 14)),
                         subtitle: Text(
-                          "$bucket${(person["passport"] ?? "").isEmpty ? "" : " - ••••${(person["passport"] ?? "").toString().length > 4 ? (person["passport"] ?? "").toString().substring((person["passport"] ?? "").toString().length - 4) : ''}"}",
+                          "$bucket${(person["passport"] ?? "").isEmpty ? "" : " - â€¢â€¢â€¢â€¢${(person["passport"] ?? "").toString().length > 4 ? (person["passport"] ?? "").toString().substring((person["passport"] ?? "").toString().length - 4) : ''}"}",
                           style: TextStyle(
                               fontSize: 11.5, color: Colors.grey.shade600),
                         ),
@@ -489,8 +684,8 @@ class MyApp extends State<TourPackageReservation> with TickerProviderStateMixin,
               child: const Text("Cancel"),
             ),
             ElevatedButton(
-              style:
-                  ElevatedButton.styleFrom(backgroundColor: Globals.swatchColor),
+              style: ElevatedButton.styleFrom(
+                  backgroundColor: Globals.swatchColor),
               onPressed: chosen.isEmpty
                   ? null
                   : () => Navigator.pop(diagContext, true),
@@ -516,7 +711,8 @@ class MyApp extends State<TourPackageReservation> with TickerProviderStateMixin,
                 names: name,
                 nationality: person["nationality"] ?? "",
                 passport: person["passport"] ?? "",
-                documentType: person["document_type"] == "ID" ? "ID" : "Passport",
+                documentType:
+                    person["document_type"] == "ID" ? "ID" : "Passport",
                 age: person["age"] ?? "",
                 agegroup: bucket,
               ),
@@ -536,7 +732,8 @@ class MyApp extends State<TourPackageReservation> with TickerProviderStateMixin,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
         title: Text(title,
             style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600)),
-        content: Text(message, style: const TextStyle(fontSize: 14, height: 1.35)),
+        content:
+            Text(message, style: const TextStyle(fontSize: 14, height: 1.35)),
         actions: <Widget>[
           TextButton(
             onPressed: () => Navigator.pop(diagContext),
@@ -572,7 +769,8 @@ class MyApp extends State<TourPackageReservation> with TickerProviderStateMixin,
       // A choice already sitting on it has to give way: somebody abroad cannot
       // be met at the roadside.
       if (!inside && arrival_mode == "Tour vehicle") arrival_mode = "Flight";
-      if (!inside && departure_mode == "Tour vehicle") departure_mode = "Flight";
+      if (!inside && departure_mode == "Tour vehicle")
+        departure_mode = "Flight";
     });
   }
 
@@ -582,6 +780,170 @@ class MyApp extends State<TourPackageReservation> with TickerProviderStateMixin,
         if (_insideKenya) "Tour vehicle",
         "Personal means",
       ];
+
+  bool _transportArranged(String? mode) => mode != "Personal means";
+
+  Widget _arrivalDepartureModeChoice({
+    required String? mode,
+    required ValueChanged<String> onChanged,
+  }) {
+    final translate = AppLanguageController.instance.translateDerivedText;
+    return Column(
+      children: _arrivalModes
+          .map((option) => RadioListTile<String>(
+                contentPadding: EdgeInsets.zero,
+                dense: true,
+                value: option,
+                groupValue: mode,
+                activeColor: Globals.swatchColor,
+                title: Text(translate(option)),
+                onChanged: (value) => onChanged(value ?? "Flight"),
+              ))
+          .toList(),
+    );
+  }
+
+  String _arrivalDepartureSummary() {
+    final translate = AppLanguageController.instance.translateDerivedText;
+    final arrival = _transportArranged(arrival_mode)
+        ? translate(arrival_mode ?? "Flight")
+        : translate("Personal means");
+    final departure = _transportArranged(departure_mode)
+        ? translate(departure_mode ?? "Flight")
+        : translate("Personal means");
+    return "${translate('Arrival')}: $arrival"
+        "${txtAirport.text.trim().isEmpty ? '' : ' - ${txtAirport.text.trim()}'}\n"
+        "${arrival_mode == 'Flight' && txtKenyanArrivalAirport.text.trim().isNotEmpty ? ' → ${txtKenyanArrivalAirport.text.trim()}\n' : ''}"
+        "${translate('Departure')}: $departure"
+        "${txtDeparturePoint.text.trim().isEmpty ? '' : ' - ${txtDeparturePoint.text.trim()}'}";
+  }
+
+  Future<void> _editArrivalDeparture() async {
+    final translate = AppLanguageController.instance.translateDerivedText;
+    await showDialog<void>(
+      context: context,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (context, setInner) => AlertDialog(
+          shape:
+              RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+          title: Text(translate('Arrival and departure logistics')),
+          content: SizedBox(
+            width: double.maxFinite,
+            child: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(translate('Arrival'),
+                      style: TextStyle(
+                          fontWeight: FontWeight.w700,
+                          color: Globals.swatchColor)),
+                  SwitchListTile(
+                    contentPadding: EdgeInsets.zero,
+                    title: Text(
+                        translate('Should we arrange your arrival transport?')),
+                    value: _transportArranged(arrival_mode),
+                    activeColor: Globals.swatchColor,
+                    onChanged: (arranged) => setInner(() {
+                      arrival_mode = arranged ? "Flight" : "Personal means";
+                      if (!arranged) {
+                        txtAirport.clear();
+                        txtKenyanArrivalAirport.clear();
+                      }
+                    }),
+                  ),
+                  if (_transportArranged(arrival_mode))
+                    _arrivalDepartureModeChoice(
+                      mode: arrival_mode,
+                      onChanged: (value) =>
+                          setInner(() => arrival_mode = value),
+                    ),
+                  const SizedBox(height: 8),
+                  if (arrival_mode == "Flight") ...[
+                    TextField(
+                        controller: txtCountry,
+                        decoration: InputDecoration(
+                            labelText: translate('Home country'),
+                            border: const OutlineInputBorder())),
+                    const SizedBox(height: 12),
+                  ],
+                  TextField(
+                    controller: txtAirport,
+                    decoration: InputDecoration(
+                      labelText: arrival_mode == "Flight"
+                          ? translate('Home airport')
+                          : translate('Arrival pickup point'),
+                      border: const OutlineInputBorder(),
+                    ),
+                  ),
+                  if (arrival_mode == "Flight") ...[
+                    const SizedBox(height: 12),
+                    TextField(
+                      controller: txtKenyanArrivalAirport,
+                      decoration: InputDecoration(
+                        labelText: translate('Kenyan arrival airport'),
+                        border: const OutlineInputBorder(),
+                      ),
+                    ),
+                  ],
+                  const SizedBox(height: 18),
+                  Text(translate('Departure'),
+                      style: TextStyle(
+                          fontWeight: FontWeight.w700,
+                          color: Globals.swatchColor)),
+                  SwitchListTile(
+                    contentPadding: EdgeInsets.zero,
+                    title: Text(translate(
+                        'Should we arrange your departure transport?')),
+                    value: _transportArranged(departure_mode),
+                    activeColor: Globals.swatchColor,
+                    onChanged: (arranged) => setInner(() {
+                      departure_mode = arranged ? "Flight" : "Personal means";
+                      if (!arranged) txtDeparturePoint.clear();
+                    }),
+                  ),
+                  if (_transportArranged(departure_mode))
+                    _arrivalDepartureModeChoice(
+                      mode: departure_mode,
+                      onChanged: (value) =>
+                          setInner(() => departure_mode = value),
+                    ),
+                  if (departure_mode == "Flight") ...[
+                    const SizedBox(height: 8),
+                    TextField(
+                        controller: txtDepartureCountry,
+                        decoration: InputDecoration(
+                            labelText: translate('Departure country'),
+                            border: const OutlineInputBorder())),
+                  ],
+                  const SizedBox(height: 12),
+                  TextField(
+                    controller: txtDeparturePoint,
+                    decoration: InputDecoration(
+                      labelText: departure_mode == "Flight"
+                          ? translate('Kenyan airport')
+                          : translate('Departure pickup point'),
+                      border: const OutlineInputBorder(),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          actions: [
+            ElevatedButton(
+              style: ElevatedButton.styleFrom(
+                  backgroundColor: Globals.swatchColor),
+              onPressed: () => Navigator.pop(dialogContext),
+              child: Text(translate('Done'),
+                  style: const TextStyle(color: Colors.white)),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (mounted) setState(() {});
+  }
 
   Widget _sectionCard({required Widget child}) {
     return Card(
@@ -640,8 +1002,7 @@ class MyApp extends State<TourPackageReservation> with TickerProviderStateMixin,
     );
   }
 
-  String cost="0";
-  int activeStep=0;
+  int activeStep = 0;
 
   /// Travellers entered so far.
   ///
@@ -670,8 +1031,8 @@ class MyApp extends State<TourPackageReservation> with TickerProviderStateMixin,
   /// the booking up, grey on the steps beyond it. Read from the same check
   /// that gates the buttons, so the colour can never disagree with whether
   /// the step will actually let you through.
-  Color _stepColour(int step) {
-    final completion = _validateBookingCompletion();
+  Color _stepColour(int step, [Map<String, dynamic>? known]) {
+    final completion = known ?? _validateBookingCompletion();
     if (completion["complete"] == true) return Colors.green;
     final blockedAt = completion["step"] as int;
     if (step < blockedAt) return Colors.green;
@@ -692,7 +1053,8 @@ class MyApp extends State<TourPackageReservation> with TickerProviderStateMixin,
   void _goToStep(int step) {
     final blocked = _stepBlockedReason(step);
     if (blocked != null) {
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(blocked)));
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(blocked)));
       return;
     }
     setState(() => activeStep = step);
@@ -708,7 +1070,8 @@ class MyApp extends State<TourPackageReservation> with TickerProviderStateMixin,
       child: Row(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Icon(Icons.info_outline_rounded, size: 16, color: Colors.grey.shade600),
+          Icon(Icons.info_outline_rounded,
+              size: 16, color: Colors.grey.shade600),
           const SizedBox(width: 6),
           Flexible(
             child: Text(
@@ -721,133 +1084,143 @@ class MyApp extends State<TourPackageReservation> with TickerProviderStateMixin,
       ),
     );
   }
-  int samplestep=0;
 
-  Widget ReservationPanel(){
-   // nopeople=0;
-   // residence!.forEach((e) {nopeople+= e.persons.length;});
+  int samplestep = 0;
+
+  Widget ReservationPanel() {
+    final completion = _validateBookingCompletion();
+    // nopeople=0;
+    // residence!.forEach((e) {nopeople+= e.persons.length;});
     return Container(
-     margin: const EdgeInsets.fromLTRB(5, 0, 5, 10),
+      margin: const EdgeInsets.fromLTRB(5, 0, 5, 10),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-         _sectionCard(
-             child: Padding(
-             padding: const EdgeInsets.fromLTRB(18, 14, 18, 10),
-             child: Column(
-               crossAxisAlignment: CrossAxisAlignment.start,
-               children: [
-                 _sectionTitle(
-                   "Booking steps",
-                   subtitle: "Complete the reservation in three guided steps",
-                 ),
-                 const SizedBox(height: 6),
-                 EasyStepper(
-                   activeStep: activeStep,
-                   lineStyle: const LineStyle(
-                     lineLength: 30,
-                     lineType: LineType.normal,
-                     lineThickness: 2,
-                     lineSpace: 1,
-                     lineWidth: 10,
-                     unreachedLineType: LineType.dashed,
-                     unreachedLineColor: Color(0x55999999),
-                     finishedLineColor: Color(0x5555BA55),
-                     activeLineColor: Color(0x55999999),
-                   ),
-                   stepShape: StepShape.rRectangle,
-                   stepBorderRadius: 30,
-                   borderThickness: 2,
-                   internalPadding: 6,
-                   padding: const EdgeInsetsDirectional.symmetric(
-                     horizontal: 20,
-                     vertical: 2,
-                   ),
-                   stepRadius: 18,
-                   finishedStepBorderColor: const Color(0x22000000),
-                   finishedStepTextColor: const Color(0x22000000),
-                   finishedStepBackgroundColor: const Color(0x2255BA55),
-                   unreachedStepBackgroundColor: const Color(0x22999999),
-                   activeStepIconColor: Colors.green[100],
-                   activeStepBorderColor: Globals.swatchColor,
-                   showLoadingAnimation: false,
-                   steps: [
-                     EasyStep(
-                       customStep: ClipRRect(
-                         borderRadius: BorderRadius.circular(15),
-                         child: Opacity(
-                           opacity: activeStep == 0 ? 1 : 0.5,
-                           child: Text(
-                             "1",
-                             style: TextStyle(
-                               fontSize: 22,
-                               fontWeight: FontWeight.bold,
-                               color: _stepColour(0),
-                             ),
-                           ),
-                         ),
-                       ),
-                       customTitle: Text(AppLanguageController.instance.translateDerivedText('manifest'), textAlign: TextAlign.center),
-                     ),
-                     EasyStep(
-                       customStep: ClipRRect(
-                         borderRadius: BorderRadius.circular(15),
-                         child: Opacity(
-                           opacity: activeStep == 1 ? 1 : 0.5,
-                           child: Text(
-                             "2",
-                             style: TextStyle(
-                               fontSize: 22,
-                               fontWeight: FontWeight.bold,
-                               color: _stepColour(1),
-                             ),
-                           ),
-                         ),
-                       ),
-                       customTitle: Text(AppLanguageController.instance.translateDerivedText('rooming'), textAlign: TextAlign.center),
-                     ),
-                     EasyStep(
-                       customStep: ClipRRect(
-                         borderRadius: BorderRadius.circular(15),
-                         child: Opacity(
-                           opacity: activeStep == 2 ? 1 : 0.5,
-                           child: Text(
-                             "3",
-                             style: TextStyle(
-                               fontSize: 22,
-                               fontWeight: FontWeight.bold,
-                               color: _stepColour(2),
-                             ),
-                           ),
-                         ),
-                       ),
-                       customTitle: Text(AppLanguageController.instance.translateDerivedText('reserve'), textAlign: TextAlign.center),
-                     ),
-                   ],
-                   onStepReached: _goToStep,
-                 ),
-               ],
-             ),
-           ),
-         ),
-         const SizedBox(height: 4),
-         activeStep == 0
-             ? packageDetails!.charges != null
-                 ? Manifest()
-                 : Container()
-             : activeStep == 1
-                 ? Rooming()
-                 : Reservation(),
-       ],
-     ),
-   );
+          _sectionCard(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(18, 14, 18, 10),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  _sectionTitle(
+                    "Booking steps",
+                    subtitle: "Complete the reservation in three guided steps",
+                  ),
+                  const SizedBox(height: 6),
+                  EasyStepper(
+                    activeStep: activeStep,
+                    lineStyle: const LineStyle(
+                      lineLength: 30,
+                      lineType: LineType.normal,
+                      lineThickness: 2,
+                      lineSpace: 1,
+                      lineWidth: 10,
+                      unreachedLineType: LineType.dashed,
+                      unreachedLineColor: Color(0x55999999),
+                      finishedLineColor: Color(0x5555BA55),
+                      activeLineColor: Color(0x55999999),
+                    ),
+                    stepShape: StepShape.rRectangle,
+                    stepBorderRadius: 30,
+                    borderThickness: 2,
+                    internalPadding: 6,
+                    padding: const EdgeInsetsDirectional.symmetric(
+                      horizontal: 20,
+                      vertical: 2,
+                    ),
+                    stepRadius: 18,
+                    finishedStepBorderColor: const Color(0x22000000),
+                    finishedStepTextColor: const Color(0x22000000),
+                    finishedStepBackgroundColor: const Color(0x2255BA55),
+                    unreachedStepBackgroundColor: const Color(0x22999999),
+                    activeStepIconColor: Colors.green[100],
+                    activeStepBorderColor: Globals.swatchColor,
+                    showLoadingAnimation: false,
+                    steps: [
+                      EasyStep(
+                        customStep: ClipRRect(
+                          borderRadius: BorderRadius.circular(15),
+                          child: Opacity(
+                            opacity: activeStep == 0 ? 1 : 0.5,
+                            child: Text(
+                              "1",
+                              style: TextStyle(
+                                fontSize: 22,
+                                fontWeight: FontWeight.bold,
+                                color: _stepColour(0, completion),
+                              ),
+                            ),
+                          ),
+                        ),
+                        customTitle: Text(
+                            AppLanguageController.instance
+                                .translateDerivedText('manifest'),
+                            textAlign: TextAlign.center),
+                      ),
+                      EasyStep(
+                        customStep: ClipRRect(
+                          borderRadius: BorderRadius.circular(15),
+                          child: Opacity(
+                            opacity: activeStep == 1 ? 1 : 0.5,
+                            child: Text(
+                              "2",
+                              style: TextStyle(
+                                fontSize: 22,
+                                fontWeight: FontWeight.bold,
+                                color: _stepColour(1, completion),
+                              ),
+                            ),
+                          ),
+                        ),
+                        customTitle: Text(
+                            AppLanguageController.instance
+                                .translateDerivedText('rooming'),
+                            textAlign: TextAlign.center),
+                      ),
+                      EasyStep(
+                        customStep: ClipRRect(
+                          borderRadius: BorderRadius.circular(15),
+                          child: Opacity(
+                            opacity: activeStep == 2 ? 1 : 0.5,
+                            child: Text(
+                              "3",
+                              style: TextStyle(
+                                fontSize: 22,
+                                fontWeight: FontWeight.bold,
+                                color: _stepColour(2, completion),
+                              ),
+                            ),
+                          ),
+                        ),
+                        customTitle: Text(
+                            AppLanguageController.instance
+                                .translateDerivedText('reserve'),
+                            textAlign: TextAlign.center),
+                      ),
+                    ],
+                    onStepReached: _goToStep,
+                  ),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(height: 4),
+          activeStep == 0
+              ? packageDetails!.charges != null
+                  ? Manifest()
+                  : Container()
+              : activeStep == 1
+                  ? Rooming()
+                  : Reservation(),
+        ],
+      ),
+    );
   }
 
-  String  ?txtAgeGroup  ;
-  String  ?selected_hotel_type  ;
-  String  ?selected_vehicle_type  ;
-  String  ?arrival_mode  ;
-  String  ?departure_mode  ;
+  String? selected_hotel_type;
+  String? selected_vehicle_type;
+  String? arrival_mode;
+  String? departure_mode;
 
   /// Whether the traveller is inside Kenya.
   ///
@@ -863,26 +1236,23 @@ class MyApp extends State<TourPackageReservation> with TickerProviderStateMixin,
   /// People this client has booked for before, newest first.
   List<Map<String, String>> _prevTravellers = [];
 
-  List<String> ? hotel_type ;
-  List<VehicleType> ? vehicle_type ;
+  List<String>? hotel_type;
+  List<VehicleType>? vehicle_type;
 
+  final txtAdditionRequest = TextEditingController();
+  String? txtRoomType;
+  final txtPersons = TextEditingController();
+  final persons = TextEditingController();
+  String? room_type;
+  String? room_boarding_type;
 
-  final txtNames=TextEditingController();
-  final txtAdditionRequest=TextEditingController();
-  final txtNationality=TextEditingController();
-  final txtPassport=TextEditingController();
-  final txtAge=TextEditingController();
-  String txtDocumentType = "Passport";
-  String ?txtRoomType;
-  final txtPersons=TextEditingController();
-  final persons=TextEditingController();
-  String ?room_type;
-  String ?room_boarding_type;
-  Widget obj_addperson(BuildContext buildContext, Function setMyState, List<AgeGroup> residence) {
+  List<Person> roompersons = [];
+  Widget obj_addroom(
+      BuildContext buildContext, Function setMyState, List<Person> tempP) {
     var width = MediaQuery.of(context).size.width;
-    if(Globals.residence=="resident") {
+    if (Globals.residence == "resident") {
       residence = packageDetails!.charges!.resident;
-    }else{
+    } else {
       residence = packageDetails!.charges!.nonresident;
     }
     return Container(
@@ -905,7 +1275,8 @@ class MyApp extends State<TourPackageReservation> with TickerProviderStateMixin,
                   ),
                   Expanded(
                     child: Text(
-                      'Select age group',
+                      AppLanguageController.instance
+                          .translateDerivedText('select room type'),
                       style: TextStyle(
                         fontSize: 14,
                         fontWeight: FontWeight.bold,
@@ -916,458 +1287,24 @@ class MyApp extends State<TourPackageReservation> with TickerProviderStateMixin,
                   ),
                 ],
               ),
-              items: residence! .map((item) => DropdownMenuItem<String>(
-                value: item.agegroup.toString(),
-                child: Text(
-                  item.agegroup.toString(),
-                  style: const TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.bold,
-                    color: Colors.white,
-                  ),
-                  overflow: TextOverflow.ellipsis,
-                ),
-              )) .toList(),
-              value: txtAgeGroup,
-              onChanged: (value) {
-                setMyState(() {
-                  txtAgeGroup  = value!;
-                });
-              },
-              buttonStyleData: ButtonStyleData(
-                height: 50,
-                width: 160,
-                padding: const EdgeInsets.only(left: 14, right: 14),
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(14),
-                  border: Border.all(
-                    color: Colors.black26,
-                  ),
-                  color: Globals.swatchColor,
-                ),
-                elevation: 2,
-              ),
-              iconStyleData: const IconStyleData(
-                icon: Icon(
-                  Icons.arrow_forward_ios_outlined,
-                ),
-                iconSize: 14,
-                iconEnabledColor: Colors.white,
-                iconDisabledColor: Colors.grey,
-              ),
-              dropdownStyleData: DropdownStyleData(
-                maxHeight: 200,
-                padding: null,
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(14),
-                  color: Globals.swatchColor,
-                ),
-                elevation: 8,
-                offset: const Offset(0, 0),
-                scrollbarTheme: ScrollbarThemeData(
-                  radius: const Radius.circular(40),
-                  thickness: MaterialStateProperty.all<double>(6),
-                  thumbVisibility: MaterialStateProperty.all<bool>(true),
-                ),
-              ),
-              menuItemStyleData: const MenuItemStyleData(
-                height: 40,
-                padding: EdgeInsets.only(left: 14, right: 14),
-              ),
-            ),
-          ),
-          const SizedBox(height: 8),
-          Text(
-            'Choose an age group to apply the right package price.',
-            style: TextStyle(fontSize: 12, color: Colors.grey.shade700),
-          ),
-          txtAgeGroup!=null?Column(
-            children: [
-              SizedBox(height: 20,),
-              TextFormField(
-                validator: (value) {
-                  if (value == null || value.isEmpty) {
-                    return '';
-                  }
-                  return null;
-                },
-                controller: txtNames,
-                decoration: InputDecoration(
-                  border: OutlineInputBorder(),
-                  labelText: 'Names',
-                ),
-              ),
-              SizedBox(height: 10,),
-              DropdownButtonFormField<String>(
-                value: txtDocumentType,
-                decoration: const InputDecoration(
-                  border: OutlineInputBorder(),
-                  labelText: 'Document type',
-                ),
-                items: const [
-                  DropdownMenuItem(value: 'ID', child: Text('ID')),
-                  DropdownMenuItem(value: 'Passport', child: Text('Passport')),
-                ],
-                onChanged: (value) => setMyState(
-                    () => txtDocumentType = value ?? 'Passport'),
-              ),
-              SizedBox(height: 10,),
-              TextFormField(
-                validator: (value) {
-                  if (value == null || value.isEmpty) {
-                    return '';
-                  }
-                  return null;
-                },
-                controller: txtNationality,
-                decoration: InputDecoration(
-                  border: OutlineInputBorder(),
-                  labelText: 'Nationality',
-                ),
-              ),
-              SizedBox(height: 10,),
-              TextFormField(
-                validator: (value) {
-                  if (value == null || value.isEmpty) {
-                    return '';
-                  }
-                  return null;
-                },
-                controller: txtPassport,
-                decoration: InputDecoration(
-                  border: OutlineInputBorder(),
-                  labelText: '$txtDocumentType number',
-                ),
-              ),
-              SizedBox(height: 10,),
-              TextFormField(
-                validator: (value) {
-                  if (value == null || value.isEmpty) {
-                    return '';
-                  }
-                  return null;
-                },
-                controller: txtAge,
-                decoration: InputDecoration(
-                  border: OutlineInputBorder(),
-                  labelText: 'Age',
-                ),
-              ),
-            ],
-          ):Container(),
-          SizedBox(height: 30,),
-          Row(
-            children: [
-               Expanded(
-                child: OutlinedButton(
-                    onPressed: () {
-                      Navigator.of(buildContext).pop(false);
-                    },
-                    child: Text(AppLanguageController.instance.translateDerivedText('cancel'))),
-              ) ,
-              SizedBox(width: 20),
-              Expanded(
-                child: ElevatedButton(
-                    style: ElevatedButton.styleFrom(
-                      disabledBackgroundColor: const Color(0xFFE1E6E0),
-                      disabledForegroundColor: const Color(0xFF58665B),
-                      minimumSize: const Size.fromHeight(48),
-                    ),
-                    onPressed: txtAgeGroup==null?null:  () async {
-                      if(Globals.residence=="resident") {
-                        if(residence.where((i) => i.agegroup==txtAgeGroup).toList().where((j) => j.persons!.where((z) => z.passport==txtPassport).length>0).length>0){
-
-                        }else {
-                          residence.where((i) => i.agegroup==txtAgeGroup).toList()[0].persons!.add(
-                            Person(
-                                names: txtNames.text,
-                                nationality: txtNationality.text,
-                                passport: txtPassport.text,
-                                documentType: txtDocumentType,
-                                age: txtAge.text,
-                                agegroup: txtAgeGroup!
-                            )
-                          );
-                          packageDetails!.charges!.nonresident = residence!;
-                        }
-                      }else{
-                        residence.where((i) => i.agegroup==txtAgeGroup).toList()[0].persons!.add(
-                            Person(
-                                names: txtNames.text,
-                                nationality: txtNationality.text,
-                                passport: txtPassport.text,
-                                documentType: txtDocumentType,
-                                age: txtAge.text,
-                                agegroup: txtAgeGroup!
-                            )
-                        );
-                        packageDetails!.charges!.nonresident= residence!  ;
-                      }
-                      Tourist.charges=packageDetails!.charges;
-                      Navigator.of(buildContext).pop(true);
-                    },
-                    child: Globals.busy == false ? Text(AppLanguageController.instance.translateDerivedText('ok')) : LoadingAnimation(20)
-                ),
-              ),
-              SizedBox(width: 20),
-            ],
-          )
-        ],
-      ),
-    );
-  }
-  Widget obj_editperson(BuildContext buildContext, Function setMyState, List<AgeGroup> residence) {
-    var width = MediaQuery.of(context).size.width;
-    if(Globals.residence=="resident") {
-      residence = packageDetails!.charges!.resident;
-    }else{
-      residence = packageDetails!.charges!.nonresident;
-    }
-    return Container(
-      width: appBoundedWidth(context, 100),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          DropdownButtonHideUnderline(
-            child: DropdownButton2(
-              isExpanded: true,
-              hint: Row(
-                children: [
-                  Icon(
-                    Icons.list,
-                    size: 16,
-                    color: Colors.white,
-                  ),
-                  SizedBox(
-                    width: 4,
-                  ),
-                  Expanded(
-                    child: Text(
-                      'Select age group',
-                      style: TextStyle(
-                        fontSize: 14,
-                        fontWeight: FontWeight.bold,
-                        color: Colors.white,
-                      ),
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ),
-                ],
-              ),
-              items: residence! .map((item) => DropdownMenuItem<String>(
-                value: item.agegroup.toString(),
-                child: Text(
-                  item.agegroup.toString(),
-                  style: const TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.bold,
-                    color: Colors.white,
-                  ),
-                  overflow: TextOverflow.ellipsis,
-                ),
-              )) .toList(),
-              value: txtAgeGroup,
-              onChanged: (value) {
-                setMyState(() {
-                  txtAgeGroup  = value!;
-                });
-              },
-              buttonStyleData: ButtonStyleData(
-                height: 50,
-                width: 160,
-                padding: const EdgeInsets.only(left: 14, right: 14),
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(14),
-                  border: Border.all(
-                    color: Colors.black26,
-                  ),
-                  color: Globals.swatchColor,
-                ),
-                elevation: 2,
-              ),
-              iconStyleData: const IconStyleData(
-                icon: Icon(
-                  Icons.arrow_forward_ios_outlined,
-                ),
-                iconSize: 14,
-                iconEnabledColor: Colors.white,
-                iconDisabledColor: Colors.grey,
-              ),
-              dropdownStyleData: DropdownStyleData(
-                maxHeight: 200,
-                padding: null,
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(14),
-                  color: Globals.swatchColor,
-                ),
-                elevation: 8,
-                offset: const Offset(0, 0),
-                scrollbarTheme: ScrollbarThemeData(
-                  radius: const Radius.circular(40),
-                  thickness: MaterialStateProperty.all<double>(6),
-                  thumbVisibility: MaterialStateProperty.all<bool>(true),
-                ),
-              ),
-              menuItemStyleData: const MenuItemStyleData(
-                height: 40,
-                padding: EdgeInsets.only(left: 14, right: 14),
-              ),
-            ),
-          ),
-          SizedBox(height: 20,),
-          TextFormField(
-            validator: (value) {
-              if (value == null || value.isEmpty) {
-                return '';
-              }
-              return null;
-            },
-            controller: txtNames,
-            decoration: InputDecoration(
-              border: OutlineInputBorder(),
-              labelText: 'Names',
-            ),
-          ),
-          SizedBox(height: 10,),
-          DropdownButtonFormField<String>(
-            value: txtDocumentType,
-            decoration: const InputDecoration(
-              border: OutlineInputBorder(),
-              labelText: 'Document type',
-            ),
-            items: const [
-              DropdownMenuItem(value: 'ID', child: Text('ID')),
-              DropdownMenuItem(value: 'Passport', child: Text('Passport')),
-            ],
-            onChanged: (value) => setMyState(
-                () => txtDocumentType = value ?? 'Passport'),
-          ),
-          SizedBox(height: 10,),
-          TextFormField(
-            validator: (value) {
-              if (value == null || value.isEmpty) {
-                return '';
-              }
-              return null;
-            },
-            controller: txtNationality,
-            decoration: InputDecoration(
-              border: OutlineInputBorder(),
-              labelText: 'Nationality',
-            ),
-          ),
-          SizedBox(height: 10,),
-          TextFormField(
-            validator: (value) {
-              if (value == null || value.isEmpty) {
-                return '';
-              }
-              return null;
-            },
-            controller: txtPassport,
-            decoration: InputDecoration(
-              border: OutlineInputBorder(),
-              labelText: '$txtDocumentType number',
-            ),
-          ),
-          SizedBox(height: 10,),
-          TextFormField(
-            validator: (value) {
-              if (value == null || value.isEmpty) {
-                return '';
-              }
-              return null;
-            },
-            controller: txtAge,
-            decoration: InputDecoration(
-              border: OutlineInputBorder(),
-              labelText: 'Age',
-            ),
-          ),
-          SizedBox(height: 10,),
-          SizedBox(height: 30,),
-          Row(
-            children: [
-              Expanded(
-                child: OutlinedButton(
-                    onPressed: () {
-                      Navigator.of(buildContext).pop(false);
-                    },
-                    child: Text(AppLanguageController.instance.translateDerivedText('cancel'))),
-              ) ,
-              SizedBox(width: 20),
-              Expanded(
-                child: ElevatedButton(
-                    onPressed: txtAgeGroup==null?null:  () async {
-
-                      Navigator.of(buildContext).pop(true);
-                    },
-                    child: Globals.busy == false ? Text(AppLanguageController.instance.translateDerivedText('ok')) : LoadingAnimation(20)
-                ),
-              ),
-              SizedBox(width: 20),
-            ],
-          )
-        ],
-      ),
-    );
-  }
-
-  List<Person> roompersons=[];
-  Widget obj_addroom(BuildContext buildContext, Function setMyState, List<Person> tempP ) {
-    var width = MediaQuery.of(context).size.width;
-    if(Globals.residence=="resident") {
-      residence = packageDetails!.charges!.resident;
-    }else{
-      residence = packageDetails!.charges!.nonresident;
-    }
-    return Container(
-      width: appBoundedWidth(context, 100),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          DropdownButtonHideUnderline(
-            child: DropdownButton2(
-              isExpanded: true,
-              hint: Row(
-                children: [
-                  Icon(
-                    Icons.list,
-                    size: 16,
-                    color: Colors.white,
-                  ),
-                  SizedBox(
-                    width: 4,
-                  ),
-                  Expanded(
-                    child: Text(
-                      AppLanguageController.instance.translateDerivedText('select room type'),
-                      style: TextStyle(
-                        fontSize: 14,
-                        fontWeight: FontWeight.bold,
-                        color: Colors.white,
-                      ),
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ),
-                ],
-              ),
-              items: packageDetails!.charges!.room_types! .map((item) => DropdownMenuItem<String>(
-                value: item.room_type. toString(),
-                child: Text(
-                  item.room_type. toString(),
-                  style: const TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.bold,
-                    color: Colors.white,
-                  ),
-                  overflow: TextOverflow.ellipsis,
-                ),
-              )) .toList(),
+              items: packageDetails!.charges!.room_types!
+                  .map((item) => DropdownMenuItem<String>(
+                        value: item.room_type.toString(),
+                        child: Text(
+                          item.room_type.toString(),
+                          style: const TextStyle(
+                            fontSize: 14,
+                            fontWeight: FontWeight.bold,
+                            color: Colors.white,
+                          ),
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ))
+                  .toList(),
               value: room_type,
               onChanged: (value) {
                 setMyState(() {
-                  room_type  = value!;
+                  room_type = value!;
                 });
               },
               buttonStyleData: ButtonStyleData(
@@ -1412,7 +1349,9 @@ class MyApp extends State<TourPackageReservation> with TickerProviderStateMixin,
               ),
             ),
           ),
-          SizedBox(height: 10,),
+          SizedBox(
+            height: 10,
+          ),
           DropdownButtonHideUnderline(
             child: DropdownButton2(
               isExpanded: true,
@@ -1428,7 +1367,8 @@ class MyApp extends State<TourPackageReservation> with TickerProviderStateMixin,
                   ),
                   Expanded(
                     child: Text(
-                      AppLanguageController.instance.translateDerivedText('select boarding type'),
+                      AppLanguageController.instance
+                          .translateDerivedText('select boarding type'),
                       style: TextStyle(
                         fontSize: 14,
                         fontWeight: FontWeight.bold,
@@ -1439,22 +1379,24 @@ class MyApp extends State<TourPackageReservation> with TickerProviderStateMixin,
                   ),
                 ],
               ),
-              items: packageDetails!.charges!.room_boarding_type! .map((item) => DropdownMenuItem<String>(
-                value: item. toString(),
-                child: Text(
-                  item. toString(),
-                  style: const TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.bold,
-                    color: Colors.white,
-                  ),
-                  overflow: TextOverflow.ellipsis,
-                ),
-              )) .toList(),
+              items: packageDetails!.charges!.room_boarding_type!
+                  .map((item) => DropdownMenuItem<String>(
+                        value: item.toString(),
+                        child: Text(
+                          item.toString(),
+                          style: const TextStyle(
+                            fontSize: 14,
+                            fontWeight: FontWeight.bold,
+                            color: Colors.white,
+                          ),
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ))
+                  .toList(),
               value: room_boarding_type,
               onChanged: (value) {
                 setMyState(() {
-                  room_boarding_type  = value!;
+                  room_boarding_type = value!;
                 });
               },
               buttonStyleData: ButtonStyleData(
@@ -1499,94 +1441,122 @@ class MyApp extends State<TourPackageReservation> with TickerProviderStateMixin,
               ),
             ),
           ),
-
-          room_type!=null?Column(
-            crossAxisAlignment: CrossAxisAlignment.center,
-            children: [
-              SizedBox(height: 20,),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Text("${AppLanguageController.instance.translateDerivedText('persons sharing')}: ${roompersons!.length}"),
-                ],
-              ),
-              Divider(height: 2, thickness: 0.5,),
-              Column(
-                children: [
-                  Container(
-                    margin: EdgeInsets.only( bottom: 10, top: 20),
-                    child: Row(
+          room_type != null
+              ? Column(
+                  crossAxisAlignment: CrossAxisAlignment.center,
+                  children: [
+                    SizedBox(
+                      height: 20,
+                    ),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        Expanded(
-                          child: Text(AppLanguageController.instance.translateDerivedText('names'), style: TextStyle(
-                              color: Color(0xFF62839B) ,
-                              fontSize: 12,
-                              fontWeight: FontWeight.bold),),
-                        ),
-                        SizedBox(
-                          width: 100,
-                          child: Text(AppLanguageController.instance.translateDerivedText('age group'), style: TextStyle(
-                              color: Color(0xFF62839B) ,
-                              fontSize: 12,
-                              fontWeight: FontWeight.bold),),
-                        ),
-                        SizedBox(
-                          width: 50,
-                          child: Text(AppLanguageController.instance.translateDerivedText('select'), style: TextStyle(
-                              color: Color(0xFF62839B) ,
-                              fontSize: 12,
-                              fontWeight: FontWeight.bold),),
-                        ),
+                        Text(
+                            "${AppLanguageController.instance.translateDerivedText('persons sharing')}: ${roompersons!.length}"),
                       ],
                     ),
-                  )]..addAll(
-                    tempP!=null?
-
-
-                    tempP!.map ((i){
-                      int index=tempP!.indexOf(i);
-                      return Column(
-                        children: [
-                          Container(
-                            child: Row(
-                              children: [
-                                Expanded(
-                                  child: Text('${i.names.toUpperCase()}', style: TextStyle(
-                                      color: Colors.black ,
-                                      fontWeight: FontWeight.bold),),
+                    Divider(
+                      height: 2,
+                      thickness: 0.5,
+                    ),
+                    Column(
+                      children: [
+                        Container(
+                          margin: EdgeInsets.only(bottom: 10, top: 20),
+                          child: Row(
+                            children: [
+                              Expanded(
+                                child: Text(
+                                  AppLanguageController.instance
+                                      .translateDerivedText('names'),
+                                  style: TextStyle(
+                                      color: Color(0xFF62839B),
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.bold),
                                 ),
-                                SizedBox(
-                                  width: 100,
-                                  child: Text("${i.agegroup}", style: TextStyle(
-                                      color: Colors.black ,
-                                      fontWeight: FontWeight.bold)),
-                                ) ,
-                                SizedBox(
-                                  width: 50,
-                                  child: Checkbox(value: roompersons.indexOf(i)>=0, onChanged: (value){
-                                    if(value==true){
-                                      setMyState((){
-                                        roompersons.add(i);
-                                      });
-                                    }else{
-                                      setMyState((){ 
-                                        roompersons.remove(i);
-                                      });
-                                    }
-                                  })
+                              ),
+                              SizedBox(
+                                width: 100,
+                                child: Text(
+                                  AppLanguageController.instance
+                                      .translateDerivedText('age group'),
+                                  style: TextStyle(
+                                      color: Color(0xFF62839B),
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.bold),
                                 ),
-                              ],
-                            ),
+                              ),
+                              SizedBox(
+                                width: 50,
+                                child: Text(
+                                  AppLanguageController.instance
+                                      .translateDerivedText('select'),
+                                  style: TextStyle(
+                                      color: Color(0xFF62839B),
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.bold),
+                                ),
+                              ),
+                            ],
                           ),
-                          Divider(height: 0, thickness: 0.2,)
-                        ],
-                      );
-                    }
-                    ).toList():[]),
-              ),
-            ],
-          ):Container(),
-          SizedBox(height: 30,),
+                        )
+                      ]..addAll(tempP != null
+                          ? tempP!.map((i) {
+                              int index = tempP!.indexOf(i);
+                              return Column(
+                                children: [
+                                  Container(
+                                    child: Row(
+                                      children: [
+                                        Expanded(
+                                          child: Text(
+                                            '${i.names.toUpperCase()}',
+                                            style: TextStyle(
+                                                color: Colors.black,
+                                                fontWeight: FontWeight.bold),
+                                          ),
+                                        ),
+                                        SizedBox(
+                                          width: 100,
+                                          child: Text("${i.agegroup}",
+                                              style: TextStyle(
+                                                  color: Colors.black,
+                                                  fontWeight: FontWeight.bold)),
+                                        ),
+                                        SizedBox(
+                                            width: 50,
+                                            child: Checkbox(
+                                                value:
+                                                    roompersons.indexOf(i) >= 0,
+                                                onChanged: (value) {
+                                                  if (value == true) {
+                                                    setMyState(() {
+                                                      roompersons.add(i);
+                                                    });
+                                                  } else {
+                                                    setMyState(() {
+                                                      roompersons.remove(i);
+                                                    });
+                                                  }
+                                                })),
+                                      ],
+                                    ),
+                                  ),
+                                  Divider(
+                                    height: 0,
+                                    thickness: 0.2,
+                                  )
+                                ],
+                              );
+                            }).toList()
+                          : []),
+                    ),
+                  ],
+                )
+              : Container(),
+          SizedBox(
+            height: 30,
+          ),
           Row(
             children: [
               Expanded(
@@ -1594,24 +1564,34 @@ class MyApp extends State<TourPackageReservation> with TickerProviderStateMixin,
                     onPressed: () {
                       Navigator.of(buildContext).pop(false);
                     },
-                    child: Text(AppLanguageController.instance.translateDerivedText('cancel'))),
-              ) ,
+                    child: Text(AppLanguageController.instance
+                        .translateDerivedText('cancel'))),
+              ),
               SizedBox(width: 20),
               Expanded(
                 child: ElevatedButton(
-                    onPressed: roompersons.length==0   || room_type==null  || room_boarding_type==null?null:  () async {
-                      packageDetails!.charges!.room_order.add(Room(room_type: room_type!,persons: roompersons, room_boarding_type: room_boarding_type!));
-                      nopeople_withroom=0;
-                      packageDetails!.charges!.room_order.forEach((e) {
-                        if(e.persons.length>0  ){
-                          nopeople_withroom+=e.persons.length;
-                        }
-                      });
-                      Tourist.charges=packageDetails!.charges;
-                      Navigator.of(buildContext).pop(true);
-                    },
-                    child: Globals.busy == false ? Text(AppLanguageController.instance.translateDerivedText('ok')) : LoadingAnimation(20)
-                ),
+                    onPressed: roompersons.length == 0 ||
+                            room_type == null ||
+                            room_boarding_type == null
+                        ? null
+                        : () async {
+                            packageDetails!.charges!.room_order.add(Room(
+                                room_type: room_type!,
+                                persons: roompersons,
+                                room_boarding_type: room_boarding_type!));
+                            nopeople_withroom = 0;
+                            packageDetails!.charges!.room_order.forEach((e) {
+                              if (e.persons.length > 0) {
+                                nopeople_withroom += e.persons.length;
+                              }
+                            });
+                            Tourist.charges = packageDetails!.charges;
+                            Navigator.of(buildContext).pop(true);
+                          },
+                    child: Globals.busy == false
+                        ? Text(AppLanguageController.instance
+                            .translateDerivedText('ok'))
+                        : LoadingAnimation(20)),
               ),
               SizedBox(width: 20),
             ],
@@ -1620,11 +1600,13 @@ class MyApp extends State<TourPackageReservation> with TickerProviderStateMixin,
       ),
     );
   }
-  Widget obj_editroom(BuildContext buildContext, Function setMyState, List<Person> tempP  ) {
+
+  Widget obj_editroom(
+      BuildContext buildContext, Function setMyState, List<Person> tempP) {
     var width = MediaQuery.of(context).size.width;
-    if(Globals.residence=="resident") {
+    if (Globals.residence == "resident") {
       residence = packageDetails!.charges!.resident;
-    }else{
+    } else {
       residence = packageDetails!.charges!.nonresident;
     }
     return Container(
@@ -1647,7 +1629,8 @@ class MyApp extends State<TourPackageReservation> with TickerProviderStateMixin,
                   ),
                   Expanded(
                     child: Text(
-                      AppLanguageController.instance.translateDerivedText('select room type'),
+                      AppLanguageController.instance
+                          .translateDerivedText('select room type'),
                       style: TextStyle(
                         fontSize: 14,
                         fontWeight: FontWeight.bold,
@@ -1658,22 +1641,24 @@ class MyApp extends State<TourPackageReservation> with TickerProviderStateMixin,
                   ),
                 ],
               ),
-              items: packageDetails!.charges!.room_types! .map((item) => DropdownMenuItem<String>(
-                value: item.room_type. toString(),
-                child: Text(
-                  item.room_type. toString(),
-                  style: const TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.bold,
-                    color: Colors.white,
-                  ),
-                  overflow: TextOverflow.ellipsis,
-                ),
-              )) .toList(),
+              items: packageDetails!.charges!.room_types!
+                  .map((item) => DropdownMenuItem<String>(
+                        value: item.room_type.toString(),
+                        child: Text(
+                          item.room_type.toString(),
+                          style: const TextStyle(
+                            fontSize: 14,
+                            fontWeight: FontWeight.bold,
+                            color: Colors.white,
+                          ),
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ))
+                  .toList(),
               value: room_type,
               onChanged: (value) {
                 setMyState(() {
-                  room_type  = value!;
+                  room_type = value!;
                 });
               },
               buttonStyleData: ButtonStyleData(
@@ -1718,7 +1703,9 @@ class MyApp extends State<TourPackageReservation> with TickerProviderStateMixin,
               ),
             ),
           ),
-          SizedBox(height: 10,),
+          SizedBox(
+            height: 10,
+          ),
           DropdownButtonHideUnderline(
             child: DropdownButton2(
               isExpanded: true,
@@ -1734,7 +1721,8 @@ class MyApp extends State<TourPackageReservation> with TickerProviderStateMixin,
                   ),
                   Expanded(
                     child: Text(
-                      AppLanguageController.instance.translateDerivedText('select boarding type'),
+                      AppLanguageController.instance
+                          .translateDerivedText('select boarding type'),
                       style: TextStyle(
                         fontSize: 14,
                         fontWeight: FontWeight.bold,
@@ -1745,22 +1733,24 @@ class MyApp extends State<TourPackageReservation> with TickerProviderStateMixin,
                   ),
                 ],
               ),
-              items: packageDetails!.charges!.room_boarding_type! .map((item) => DropdownMenuItem<String>(
-                value: item. toString(),
-                child: Text(
-                  item. toString(),
-                  style: const TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.bold,
-                    color: Colors.white,
-                  ),
-                  overflow: TextOverflow.ellipsis,
-                ),
-              )) .toList(),
+              items: packageDetails!.charges!.room_boarding_type!
+                  .map((item) => DropdownMenuItem<String>(
+                        value: item.toString(),
+                        child: Text(
+                          item.toString(),
+                          style: const TextStyle(
+                            fontSize: 14,
+                            fontWeight: FontWeight.bold,
+                            color: Colors.white,
+                          ),
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ))
+                  .toList(),
               value: room_boarding_type,
               onChanged: (value) {
                 setMyState(() {
-                  room_boarding_type  = value!;
+                  room_boarding_type = value!;
                 });
               },
               buttonStyleData: ButtonStyleData(
@@ -1805,93 +1795,122 @@ class MyApp extends State<TourPackageReservation> with TickerProviderStateMixin,
               ),
             ),
           ),
-          room_type!=null?Column(
-            crossAxisAlignment: CrossAxisAlignment.center,
-            children: [
-              SizedBox(height: 20,),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Text("${AppLanguageController.instance.translateDerivedText('persons sharing')}: ${roompersons!.length}"),
-                ],
-              ),
-              Divider(height: 2, thickness: 0.5,),
-              Column(
-                children: [
-                  Container(
-                    margin: EdgeInsets.only( bottom: 10, top: 20),
-                    child: Row(
+          room_type != null
+              ? Column(
+                  crossAxisAlignment: CrossAxisAlignment.center,
+                  children: [
+                    SizedBox(
+                      height: 20,
+                    ),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        Expanded(
-                          child: Text(AppLanguageController.instance.translateDerivedText('names'), style: TextStyle(
-                              color: Color(0xFF62839B) ,
-                              fontSize: 12,
-                              fontWeight: FontWeight.bold),),
-                        ),
-                        SizedBox(
-                          width: 100,
-                          child: Text(AppLanguageController.instance.translateDerivedText('age group'), style: TextStyle(
-                              color: Color(0xFF62839B) ,
-                              fontSize: 12,
-                              fontWeight: FontWeight.bold),),
-                        ),
-                        SizedBox(
-                          width: 50,
-                          child: Text(AppLanguageController.instance.translateDerivedText('select'), style: TextStyle(
-                              color: Color(0xFF62839B) ,
-                              fontSize: 12,
-                              fontWeight: FontWeight.bold),),
-                        ),
+                        Text(
+                            "${AppLanguageController.instance.translateDerivedText('persons sharing')}: ${roompersons!.length}"),
                       ],
                     ),
-                  )]..addAll(
-                    tempP!=null?
-
-
-                    tempP!.map ((i){
-                      int index=tempP!.indexOf(i);
-                      return Column(
-                        children: [
-                          Container(
-                            child: Row(
-                              children: [
-                                Expanded(
-                                  child: Text('${i.names.toUpperCase()}', style: TextStyle(
-                                      color: Colors.black ,
-                                      fontWeight: FontWeight.bold),),
+                    Divider(
+                      height: 2,
+                      thickness: 0.5,
+                    ),
+                    Column(
+                      children: [
+                        Container(
+                          margin: EdgeInsets.only(bottom: 10, top: 20),
+                          child: Row(
+                            children: [
+                              Expanded(
+                                child: Text(
+                                  AppLanguageController.instance
+                                      .translateDerivedText('names'),
+                                  style: TextStyle(
+                                      color: Color(0xFF62839B),
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.bold),
                                 ),
-                                SizedBox(
-                                  width: 100,
-                                  child: Text("${i.agegroup}", style: TextStyle(
-                                      color: Colors.black ,
-                                      fontWeight: FontWeight.bold)),
-                                ) ,
-                                SizedBox(
-                                    width: 50,
-                                    child: Checkbox(value: roompersons.indexOf(i)>=0, onChanged: (value){
-                                      if(value==true){
-                                        setMyState((){
-                                          roompersons.add(i);
-                                        });
-                                      }else{
-                                        setMyState((){
-                                          roompersons.remove(i);
-                                        });
-                                      }
-                                    })
+                              ),
+                              SizedBox(
+                                width: 100,
+                                child: Text(
+                                  AppLanguageController.instance
+                                      .translateDerivedText('age group'),
+                                  style: TextStyle(
+                                      color: Color(0xFF62839B),
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.bold),
                                 ),
-                              ],
-                            ),
+                              ),
+                              SizedBox(
+                                width: 50,
+                                child: Text(
+                                  AppLanguageController.instance
+                                      .translateDerivedText('select'),
+                                  style: TextStyle(
+                                      color: Color(0xFF62839B),
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.bold),
+                                ),
+                              ),
+                            ],
                           ),
-                          Divider(height: 0, thickness: 0.2,)
-                        ],
-                      );
-                    }
-                    ).toList():[]),
-              ),
-            ],
-          ):Container(),
-          SizedBox(height: 30,),
+                        )
+                      ]..addAll(tempP != null
+                          ? tempP!.map((i) {
+                              int index = tempP!.indexOf(i);
+                              return Column(
+                                children: [
+                                  Container(
+                                    child: Row(
+                                      children: [
+                                        Expanded(
+                                          child: Text(
+                                            '${i.names.toUpperCase()}',
+                                            style: TextStyle(
+                                                color: Colors.black,
+                                                fontWeight: FontWeight.bold),
+                                          ),
+                                        ),
+                                        SizedBox(
+                                          width: 100,
+                                          child: Text("${i.agegroup}",
+                                              style: TextStyle(
+                                                  color: Colors.black,
+                                                  fontWeight: FontWeight.bold)),
+                                        ),
+                                        SizedBox(
+                                            width: 50,
+                                            child: Checkbox(
+                                                value:
+                                                    roompersons.indexOf(i) >= 0,
+                                                onChanged: (value) {
+                                                  if (value == true) {
+                                                    setMyState(() {
+                                                      roompersons.add(i);
+                                                    });
+                                                  } else {
+                                                    setMyState(() {
+                                                      roompersons.remove(i);
+                                                    });
+                                                  }
+                                                })),
+                                      ],
+                                    ),
+                                  ),
+                                  Divider(
+                                    height: 0,
+                                    thickness: 0.2,
+                                  )
+                                ],
+                              );
+                            }).toList()
+                          : []),
+                    ),
+                  ],
+                )
+              : Container(),
+          SizedBox(
+            height: 30,
+          ),
           Row(
             children: [
               Expanded(
@@ -1899,17 +1918,23 @@ class MyApp extends State<TourPackageReservation> with TickerProviderStateMixin,
                     onPressed: () {
                       Navigator.of(buildContext).pop(false);
                     },
-                    child: Text(AppLanguageController.instance.translateDerivedText('cancel'))),
-              ) ,
+                    child: Text(AppLanguageController.instance
+                        .translateDerivedText('cancel'))),
+              ),
               SizedBox(width: 20),
               Expanded(
                 child: ElevatedButton(
-                    onPressed: roompersons.length==0 || room_boarding_type==null  || room_type==null?null:  () async {
-
-                      Navigator.of(buildContext).pop(true);
-                    },
-                    child: Globals.busy == false ? Text(AppLanguageController.instance.translateDerivedText('ok')) : LoadingAnimation(20)
-                ),
+                    onPressed: roompersons.length == 0 ||
+                            room_boarding_type == null ||
+                            room_type == null
+                        ? null
+                        : () async {
+                            Navigator.of(buildContext).pop(true);
+                          },
+                    child: Globals.busy == false
+                        ? Text(AppLanguageController.instance
+                            .translateDerivedText('ok'))
+                        : LoadingAnimation(20)),
               ),
               SizedBox(width: 20),
             ],
@@ -1922,7 +1947,7 @@ class MyApp extends State<TourPackageReservation> with TickerProviderStateMixin,
   var key = GlobalKey();
   Size? redboxSize;
 
-  Widget Itinerary(){
+  Widget Itinerary() {
     return Card(
       color: Colors.white,
       elevation: 1,
@@ -1937,263 +1962,372 @@ class MyApp extends State<TourPackageReservation> with TickerProviderStateMixin,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Container(
-              margin: EdgeInsets.fromLTRB(20, 20, 20, 0),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      AppLanguageController.instance.translateDerivedText('travel itinerary'),
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(fontSize: 25),
-                    ),
+            margin: EdgeInsets.fromLTRB(20, 20, 20, 0),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    AppLanguageController.instance
+                        .translateDerivedText('travel itinerary'),
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(fontSize: 25),
                   ),
-                  const SizedBox(width: 12),
-                  SizedBox(
-                    width: 120,
-                    height: 72,
-                    child: Stack(
-                      children: [
-                        Positioned(
-                          right: 16,
-                          top: 0,
-                          child: Transform.rotate(
-                            angle: 0.5 / math.pi,
-                            child: Card(
-                              elevation: 5,
-                              child: Container(
-                                padding: const EdgeInsets.fromLTRB(2, 2, 2, 12),
-                                decoration: BoxDecoration(
-                                  color: const Color(0xFFF2F1EC),
-                                  borderRadius: const BorderRadius.all(Radius.circular(2)),
-                                ),
-                                child: ClipRRect(
-                                  borderRadius: const BorderRadius.all(Radius.circular(2)),
-                                  child: packageDetails!.images.isNotEmpty
-                                      ? FadeInImage.assetNetwork(
-                                          image: Globals.server + packageDetails!.images[0],
-                                          fit: BoxFit.cover,
-                                          placeholder: "assets/images/acc_avator.png",
-                                          imageErrorBuilder:
-                                              (BuildContext, Object, StackTrace) {
-                                            return Image.asset("assets/images/acc_avator.png");
-                                          },
-                                          height: 44,
-                                          width: 52,
-                                        )
-                                      : Image.asset(
-                                          "assets/images/acc_avator.png",
-                                          height: 44,
-                                          width: 52,
-                                        ),
-                                ),
+                ),
+                const SizedBox(width: 12),
+                SizedBox(
+                  width: 120,
+                  height: 72,
+                  child: Stack(
+                    children: [
+                      Positioned(
+                        right: 16,
+                        top: 0,
+                        child: Transform.rotate(
+                          angle: 0.5 / math.pi,
+                          child: Card(
+                            elevation: 5,
+                            child: Container(
+                              padding: const EdgeInsets.fromLTRB(2, 2, 2, 12),
+                              decoration: BoxDecoration(
+                                color: const Color(0xFFF2F1EC),
+                                borderRadius:
+                                    const BorderRadius.all(Radius.circular(2)),
+                              ),
+                              child: ClipRRect(
+                                borderRadius:
+                                    const BorderRadius.all(Radius.circular(2)),
+                                child: packageDetails!.images.isNotEmpty
+                                    ? FadeInImage.assetNetwork(
+                                        image: Globals.server +
+                                            packageDetails!.images[0],
+                                        fit: BoxFit.cover,
+                                        placeholder:
+                                            "assets/images/acc_avator.png",
+                                        imageErrorBuilder:
+                                            (BuildContext, Object, StackTrace) {
+                                          return Image.asset(
+                                              "assets/images/acc_avator.png");
+                                        },
+                                        height: 44,
+                                        width: 52,
+                                      )
+                                    : Image.asset(
+                                        "assets/images/acc_avator.png",
+                                        height: 44,
+                                        width: 52,
+                                      ),
                               ),
                             ),
                           ),
                         ),
-                        Positioned(
-                          left: 0,
-                          top: 10,
-                          child: Transform.rotate(
-                            angle: -0.5 / math.pi,
-                            child: Card(
-                              shape: const RoundedRectangleBorder(
-                                borderRadius: BorderRadius.all(Radius.circular(2)),
+                      ),
+                      Positioned(
+                        left: 0,
+                        top: 10,
+                        child: Transform.rotate(
+                          angle: -0.5 / math.pi,
+                          child: Card(
+                            shape: const RoundedRectangleBorder(
+                              borderRadius:
+                                  BorderRadius.all(Radius.circular(2)),
+                            ),
+                            elevation: 5,
+                            child: Container(
+                              padding: const EdgeInsets.fromLTRB(2, 2, 2, 12),
+                              decoration: BoxDecoration(
+                                color: const Color(0xFFF2F1EC),
+                                borderRadius:
+                                    const BorderRadius.all(Radius.circular(2)),
                               ),
-                              elevation: 5,
-                              child: Container(
-                                padding: const EdgeInsets.fromLTRB(2, 2, 2, 12),
-                                decoration: BoxDecoration(
-                                  color: const Color(0xFFF2F1EC),
-                                  borderRadius: const BorderRadius.all(Radius.circular(2)),
-                                ),
-                                child: ClipRRect(
-                                  borderRadius: const BorderRadius.all(Radius.circular(2)),
-                                  child: packageDetails!.images.isNotEmpty
-                                      ? FadeInImage.assetNetwork(
-                                          image: Globals.server + packageDetails!.images[0],
-                                          fit: BoxFit.cover,
-                                          placeholder: "assets/images/acc_avator.png",
-                                          imageErrorBuilder:
-                                              (BuildContext, Object, StackTrace) {
-                                            return Image.asset("assets/images/acc_avator.png");
-                                          },
-                                          height: 36,
-                                          width: 52,
-                                        )
-                                      : Image.asset(
-                                          "assets/images/acc_avator.png",
-                                          height: 36,
-                                          width: 52,
-                                        ),
-                                ),
+                              child: ClipRRect(
+                                borderRadius:
+                                    const BorderRadius.all(Radius.circular(2)),
+                                child: packageDetails!.images.isNotEmpty
+                                    ? FadeInImage.assetNetwork(
+                                        image: Globals.server +
+                                            packageDetails!.images[0],
+                                        fit: BoxFit.cover,
+                                        placeholder:
+                                            "assets/images/acc_avator.png",
+                                        imageErrorBuilder:
+                                            (BuildContext, Object, StackTrace) {
+                                          return Image.asset(
+                                              "assets/images/acc_avator.png");
+                                        },
+                                        height: 36,
+                                        width: 52,
+                                      )
+                                    : Image.asset(
+                                        "assets/images/acc_avator.png",
+                                        height: 36,
+                                        width: 52,
+                                      ),
                               ),
                             ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+          Divider(
+            height: 10,
+            color: Colors.black,
+          ),
+          Wrap(
+            children: [
+              Stack(
+                key: key,
+                children: [
+                  IntrinsicHeight(
+                    child: Row(
+                      children: [
+                        SizedBox(
+                          width: 50,
+                          height: double.infinity,
+                        ),
+                        Expanded(
+                          child: Column(
+                            mainAxisAlignment: MainAxisAlignment.start,
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: List.generate(
+                                    int.parse(packageDetails!.days),
+                                    (i) => i + 1)
+                                .map((e) => Column(
+                                      children: [
+                                        Row(
+                                          mainAxisAlignment:
+                                              MainAxisAlignment.start,
+                                          crossAxisAlignment:
+                                              CrossAxisAlignment.center,
+                                          children: [
+                                            Container(
+                                                alignment: Alignment.center,
+                                                width: 20,
+                                                child: Icon(
+                                                  Icons.circle,
+                                                  color: Colors
+                                                      .greenAccent.shade200,
+                                                  size: 20,
+                                                )),
+                                            SizedBox(
+                                              width: 20,
+                                            ),
+                                            SizedBox(
+                                                width: 50,
+                                                child: Text(
+                                                  "${AppLanguageController.instance.translateDerivedText('day')} ${e}",
+                                                  style: TextStyle(
+                                                      fontWeight:
+                                                          FontWeight.bold),
+                                                )),
+                                            SizedBox(
+                                              width: 20,
+                                            ),
+                                            Expanded(
+                                                child: Text(
+                                              packageDetails!.destinations
+                                                          .where((i) =>
+                                                              i.day == "${e}")
+                                                          .toList()
+                                                          .length >
+                                                      0
+                                                  ? "${packageDetails!.destinations.where((i) => i.day == "${e}").toList()[0].day_description}"
+                                                  : "",
+                                              style: TextStyle(
+                                                  fontWeight: FontWeight.bold),
+                                            ))
+                                          ],
+                                        ),
+                                        Row(
+                                          children: [
+                                            SizedBox(
+                                              height: 5,
+                                            )
+                                          ],
+                                        )
+                                      ]
+                                        ..addAll(packageDetails!.destinations
+                                            .where((i) => i.day == "${e}")
+                                            .toList()
+                                            .map((e) => IntrinsicHeight(
+                                                  child: Row(
+                                                    mainAxisAlignment:
+                                                        MainAxisAlignment.start,
+                                                    crossAxisAlignment:
+                                                        CrossAxisAlignment
+                                                            .center,
+                                                    children: [
+                                                      Container(
+                                                          width: 20,
+                                                          alignment:
+                                                              Alignment.center,
+                                                          child:
+                                                              VerticalDivider(
+                                                            width: 3,
+                                                            color: Globals
+                                                                .swatchColor,
+                                                            thickness: 2,
+                                                          )),
+                                                      SizedBox(
+                                                        width: 20,
+                                                      ),
+                                                      SizedBox(
+                                                          width: 50,
+                                                          child: Text(
+                                                            "${e.travel_endtime}",
+                                                            style: TextStyle(),
+                                                          )),
+                                                      SizedBox(
+                                                        width: 20,
+                                                      ),
+                                                      Expanded(
+                                                          child: Text(
+                                                        e.destination_type ==
+                                                                "Arrival"
+                                                            ? "Arrival"
+                                                            : (e.destination_type ==
+                                                                    "Departure"
+                                                                ? "Departure"
+                                                                : e.itinerary),
+                                                        overflow: TextOverflow
+                                                            .ellipsis,
+                                                        style: TextStyle(),
+                                                      )),
+                                                      SizedBox(
+                                                        width: 10,
+                                                      )
+                                                    ],
+                                                  ),
+                                                )))
+                                        ..add(Row(
+                                          children: [
+                                            SizedBox(
+                                              height: 5,
+                                            )
+                                          ],
+                                        )),
+                                    ))
+                                .toList(),
                           ),
                         ),
                       ],
                     ),
                   ),
-                ],
-              ),
-            ),
-          Divider(height: 10, color: Colors.black,),
-          Wrap(
-            children: [ Stack(
-              key: key,
-            children: [
-              IntrinsicHeight(
-                child: Row(
-                  children: [
-                    SizedBox(
-                      width: 50,
-                      height: double.infinity,
-                    ),
-                    Expanded(
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.start,
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: List.generate(
-                            int.parse(packageDetails!.days), (i) => i + 1).map((
-                            e) =>
-                            Column(
-                              children: [
-                                Row(
-                                  mainAxisAlignment: MainAxisAlignment.start,
-                                  crossAxisAlignment: CrossAxisAlignment.center,
-                                  children: [
-                                    Container(
-                                        alignment: Alignment.center,
-                                        width: 20,
-                                        child: Icon(Icons.circle,
-                                          color: Colors.greenAccent.shade200,
-                                          size: 20,)),
-                                    SizedBox(width: 20,),
-                                    SizedBox(width: 50,
-                                        child: Text("${AppLanguageController.instance.translateDerivedText('day')} ${e}",
-                                          style: TextStyle(
-                                              fontWeight: FontWeight.bold),)),
-                                    SizedBox(width: 20,),
-                                    Expanded(child: Text( packageDetails!.destinations.where((
-    i) => i.day == "${e}").toList().length>0?
-                                      "${packageDetails!.destinations.where((
-                                          i) => i.day == "${e}").toList()[0]
-                                          .day_description}":"", style: TextStyle(
-                                        fontWeight: FontWeight.bold),))
-                                  ],
+                ]..addAll(
+                    List.generate(int.parse(packageDetails!.days), (i) => i + 1)
+                        .map((e) {
+                      int index = List.generate(
+                              int.parse(packageDetails!.days), (i) => i + 1)
+                          .indexOf(e);
+                      int counter = int.parse(packageDetails!.days);
+                      double boxHeight = 200;
+                      return packageDetails!.destinations
+                                  .where((d) => d.day == "${e}")
+                                  .toList()
+                                  .length >
+                              0
+                          ? Positioned(
+                              left: 0,
+                              top: index * (boxHeight / counter),
+                              child: Transform.rotate(
+                                angle: List.from([
+                                      0.5,
+                                      0.7,
+                                      -0.3,
+                                      -0.5,
+                                    ]).toList()[
+                                        math.Random().nextInt(List.from([
+                                      0.5,
+                                      0.7,
+                                      -0.3,
+                                      -0.5,
+                                    ]).toList().length)] /
+                                    math.pi,
+                                child: Card(
+                                  elevation: 1,
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius:
+                                        BorderRadius.all(Radius.circular(2)),
+                                  ),
+                                  child: Container(
+                                    height: 40,
+                                    width: 40,
+                                    padding: EdgeInsets.fromLTRB(2, 2, 2, 5),
+                                    decoration: BoxDecoration(
+                                      color: Color(0xFFF2F1EC),
+                                      borderRadius:
+                                          BorderRadius.all(Radius.circular(2)),
+                                    ),
+                                    child: ClipRRect(
+                                        borderRadius: BorderRadius.all(
+                                            Radius.circular(2)),
+                                        child: packageDetails!.destinations
+                                                    .where(
+                                                        (d) => d.day == "${e}")
+                                                    .toList()[0]
+                                                    .images
+                                                    .length >
+                                                0
+                                            ? FadeInImage.assetNetwork(
+                                                image: Globals.server +
+                                                    "" +
+                                                    packageDetails!.destinations
+                                                        .where((d) =>
+                                                            d.day == "${e}")
+                                                        .toList()[0]
+                                                        .images[0],
+                                                fit: BoxFit.cover,
+                                                placeholder:
+                                                    "assets/images/acc_avator.png",
+                                                imageErrorBuilder:
+                                                    (BuildContext, Object,
+                                                        StackTrace) {
+                                                  return Image.asset(
+                                                      "assets/images/acc_avator.png");
+                                                },
+                                                height: 50,
+                                                width: 60,
+                                              )
+                                            : Image.network(
+                                                "${Globals.server + "" + widget.profile_image[0]}",
+                                                height: 40,
+                                                width: 60,
+                                              )),
+                                  ),
                                 ),
-                                Row(
-                                  children: [SizedBox(height: 5,)],
-                                )
-                              ]
-                                ..addAll(
-                                    packageDetails!.destinations.where((i) => i
-                                        .day == "${e}").toList().map((e) =>
-                                        IntrinsicHeight(
-                                          child: Row(
-                                            mainAxisAlignment: MainAxisAlignment
-                                                .start,
-                                            crossAxisAlignment: CrossAxisAlignment
-                                                .center,
-                                            children: [
-                                              Container(
-                                                  width: 20,
-                                                  alignment: Alignment.center,
-                                                  child: VerticalDivider(
-                                                    width: 3,
-                                                    color: Globals.swatchColor,
-                                                    thickness: 2,
-                                                  )),
-                                              SizedBox(width: 20,),
-                                              SizedBox(width: 50,
-                                                  child: Text(
-                                                    "${e.travel_endtime}",
-                                                    style: TextStyle(),)),
-                                              SizedBox(width: 20,),
-                                              Expanded(child: Text(
-                                                "${e.itinerary}",
-                                                overflow: TextOverflow.ellipsis,
-                                                style: TextStyle(),)),
-                                              SizedBox(width: 10,)
-                                            ],
-                                          ),
-                                        )))
-                                ..add(Row(
-                                  children: [SizedBox(height: 5,)],
-                                )),
-                            )).toList(),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ]
-              ..addAll(
-              List.generate(int.parse(packageDetails!.days), (i) => i + 1) .map((e) {
-                int index=List.generate(int.parse(packageDetails!.days), (i) => i + 1).indexOf(e);
-                int counter = int.parse(packageDetails!.days);
-                double boxHeight= 200;
-                return packageDetails!.destinations.where((d) =>
-                d.day == "${e}").toList().length>0?  Positioned(
-                  left: 0,
-                  top:  index*(boxHeight/counter),
-                  child: Transform.rotate(
-                    angle: List.from([0.5,0.7,-0.3,-0.5,]).toList()[math.Random().nextInt(List.from([0.5,0.7,-0.3,-0.5,]).toList().length)] / math.pi,
-                    child: Card(
-                      elevation: 1,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.all(Radius.circular(2)),),
-                      child: Container(
-                        height: 40,
-                        width: 40,
-                        padding: EdgeInsets.fromLTRB(2, 2, 2, 5),
-                        decoration: BoxDecoration(
-                          color: Color(0xFFF2F1EC),
-                          borderRadius: BorderRadius.all(Radius.circular(2)),
-                        ),
-                        child: ClipRRect(
-                            borderRadius: BorderRadius.all(
-                                Radius.circular(2)),
-                            child: packageDetails!.destinations.where((d) =>
-                            d.day == "${e}").toList()[0].images.length > 0
-                                ? FadeInImage.assetNetwork(
-                              image: Globals.server + "" +
-                                  packageDetails!.destinations.where((d) => d
-                                      .day == "${e}").toList()[0].images[0],
-                              fit: BoxFit.cover,
-                              placeholder: "assets/images/acc_avator.png",
-                              imageErrorBuilder: (BuildContext, Object,
-                                  StackTrace) {
-                                return Image.asset(
-                                    "assets/images/acc_avator.png");
-                              },
-                              height: 50,
-                              width: 60,)
-                                : Image.network("${Globals.server + "" +
-                                widget.profile_image[0]}", height: 40,
-                              width: 60,)
-                        ),
-                      ),
-                    ),
+                              ),
+                            )
+                          : Container();
+                    }).toList(),
                   ),
-                ):Container();
-              }).toList(),),
-          )],),
-          SizedBox(height: 20,)
+              )
+            ],
+          ),
+          SizedBox(
+            height: 20,
+          )
         ],
       ),
     );
   }
 
-  List<AgeGroup> ?residence;
-  Season ?season;
+  List<AgeGroup>? residence;
+  Season? season;
 
-  double grandtotal=0;
-  int nopeople=0;
-  int nopeople_withroom=0;
+  int nopeople = 0;
+  int nopeople_withroom = 0;
   Map<String, dynamic> _validateBookingCompletion() {
     if (packageDetails == null || packageDetails!.charges == null) {
-      return {"complete": false, "step": 0, "message": "Package details are not ready yet."};
+      return {
+        "complete": false,
+        "step": 0,
+        "message": "Package details are not ready yet."
+      };
     }
 
     final selectedResidence = Globals.residence == "resident"
@@ -2217,46 +2351,93 @@ class MyApp extends State<TourPackageReservation> with TickerProviderStateMixin,
           return {
             "complete": false,
             "step": 0,
-            "message": "Complete every traveller's name, nationality, document number and age."
+            "message":
+                "Complete every traveller's name, nationality, document number and age."
           };
         }
       }
     }
 
     if (manifestCount == 0) {
-      return {"complete": false, "step": 0, "message": "Add at least one person to the manifest."};
+      return {
+        "complete": false,
+        "step": 0,
+        "message": "Add at least one person to the manifest."
+      };
     }
     if (roomedCount != manifestCount) {
-      return {"complete": false, "step": 1, "message": "Assign all manifest persons to rooms before continuing."};
+      return {
+        "complete": false,
+        "step": 1,
+        "message": "Assign all manifest persons to rooms before continuing."
+      };
     }
     if (season == null) {
-      return {"complete": false, "step": 2, "message": "Select the reservation season/date."};
+      return {
+        "complete": false,
+        "step": 2,
+        "message": "Select the reservation season/date."
+      };
+    }
+    if (txtContactPhone.text.trim().isEmpty) {
+      return {
+        "complete": false,
+        "step": 2,
+        "message": "Add a contact phone number."
+      };
     }
     if (arrival_mode == null || arrival_mode!.trim().isEmpty) {
-      return {"complete": false, "step": 2, "message": "Select an arrival mode."};
+      return {
+        "complete": false,
+        "step": 2,
+        "message": "Select an arrival mode."
+      };
     }
-    if (selected_vehicle_type == null || selected_vehicle_type!.trim().isEmpty) {
-      return {"complete": false, "step": 2, "message": "Select a preferred tour vehicle type."};
+    if (selected_vehicle_type == null ||
+        selected_vehicle_type!.trim().isEmpty) {
+      return {
+        "complete": false,
+        "step": 2,
+        "message": "Select a preferred tour vehicle type."
+      };
     }
     if (arrival_mode == "Flight") {
-      if (txtCountry.text.trim().isEmpty || txtAirport.text.trim().isEmpty) {
-        return {"complete": false, "step": 2, "message": "Fill in country and airport for flight arrival."};
+      if (txtCountry.text.trim().isEmpty ||
+          txtAirport.text.trim().isEmpty ||
+          txtKenyanArrivalAirport.text.trim().isEmpty) {
+        return {
+          "complete": false,
+          "step": 2,
+          "message": "Fill in country and airport for flight arrival."
+        };
       }
-    } else if (arrival_mode == "Tour vehicle" || arrival_mode == "Personal means") {
+    } else if (arrival_mode == "Tour vehicle" ||
+        arrival_mode == "Personal means") {
       if (txtAirport.text.trim().isEmpty) {
-        return {"complete": false, "step": 2, "message": "Fill in the pickup point."};
+        return {
+          "complete": false,
+          "step": 2,
+          "message": "Fill in the pickup point."
+        };
       }
-    }
-    if (departure_mode == null || departure_mode!.trim().isEmpty) {
-      return {"complete": false, "step": 2, "message": "Select a departure mode."};
     }
     if (departure_mode == "Flight") {
-      if (txtDepartureCountry.text.trim().isEmpty || txtDeparturePoint.text.trim().isEmpty) {
-        return {"complete": false, "step": 2, "message": "Fill in country and airport for flight departure."};
+      if (txtDepartureCountry.text.trim().isEmpty ||
+          txtDeparturePoint.text.trim().isEmpty) {
+        return {
+          "complete": false,
+          "step": 2,
+          "message": "Fill in country and airport for flight departure."
+        };
       }
-    } else if (departure_mode == "Tour vehicle" || departure_mode == "Personal means") {
+    } else if (departure_mode == "Tour vehicle" ||
+        departure_mode == "Personal means") {
       if (txtDeparturePoint.text.trim().isEmpty) {
-        return {"complete": false, "step": 2, "message": "Fill in the departure pickup point."};
+        return {
+          "complete": false,
+          "step": 2,
+          "message": "Fill in the departure pickup point."
+        };
       }
     }
     return {"complete": true, "step": 2, "message": ""};
@@ -2279,7 +2460,8 @@ class MyApp extends State<TourPackageReservation> with TickerProviderStateMixin,
           ListTile(
             title: const Text('Review package request',
                 style: TextStyle(fontSize: 21, fontWeight: FontWeight.w700)),
-            subtitle: const Text('Our team will confirm availability and prepare your quotation.'),
+            subtitle: const Text(
+                'Our team will confirm availability and prepare your quotation.'),
             trailing: IconButton(
               icon: const Icon(Icons.close),
               onPressed: () => Navigator.pop(context, false),
@@ -2290,27 +2472,34 @@ class MyApp extends State<TourPackageReservation> with TickerProviderStateMixin,
               padding: const EdgeInsets.all(20),
               children: [
                 Text(widget.package_name,
-                    style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
+                    style: const TextStyle(
+                        fontSize: 18, fontWeight: FontWeight.w700)),
                 const SizedBox(height: 8),
-                Text('Dates: ${season?.date ?? ''} to ${season == null ? '' : DateFormat('yyyy-MM-dd').format(_packageEndDate(season!))}'),
-                Text('${people.length} traveller${people.length == 1 ? '' : 's'} · ${rooms.length} room${rooms.length == 1 ? '' : 's'}'),
+                Text(
+                    'Dates: ${season?.date ?? ''} to ${season == null ? '' : DateFormat('yyyy-MM-dd').format(_packageEndDate(season!))}'),
+                Text(
+                    '${people.length} traveller${people.length == 1 ? '' : 's'} Â· ${rooms.length} room${rooms.length == 1 ? '' : 's'}'),
                 const Divider(height: 32),
-                const Text('Travellers', style: TextStyle(fontWeight: FontWeight.w700)),
+                const Text('Travellers',
+                    style: TextStyle(fontWeight: FontWeight.w700)),
                 for (final person in people)
                   ListTile(
                     contentPadding: EdgeInsets.zero,
                     title: Text(person.names),
-                    subtitle: Text('${person.agegroup} · ${person.documentType}: ${person.passport.length > 4 ? '••••${person.passport.substring(person.passport.length - 4)}' : '••••'}'),
+                    subtitle: Text(
+                        '${person.agegroup} Â· ${person.documentType}: ${person.passport.length > 4 ? 'â€¢â€¢â€¢â€¢${person.passport.substring(person.passport.length - 4)}' : 'â€¢â€¢â€¢â€¢'}'),
                   ),
                 const Divider(height: 32),
-                const Text('Travel logistics', style: TextStyle(fontWeight: FontWeight.w700)),
+                const Text('Travel logistics',
+                    style: TextStyle(fontWeight: FontWeight.w700)),
                 Text('Arrival: ${arrival_mode ?? 'To be confirmed'}'),
                 Text('Departure: ${departure_mode ?? 'To be confirmed'}'),
                 if ((selected_vehicle_type ?? '').isNotEmpty)
                   Text('Preferred vehicle: $selected_vehicle_type'),
                 if (txtAdditionRequest.text.trim().isNotEmpty) ...[
                   const Divider(height: 32),
-                  const Text('Additional request', style: TextStyle(fontWeight: FontWeight.w700)),
+                  const Text('Additional request',
+                      style: TextStyle(fontWeight: FontWeight.w700)),
                   Text(txtAdditionRequest.text.trim()),
                 ],
               ],
@@ -2336,10 +2525,10 @@ class MyApp extends State<TourPackageReservation> with TickerProviderStateMixin,
     return accepted == true;
   }
 
-  Widget Manifest(){
-    if(Globals.residence=="resident") {
+  Widget Manifest() {
+    if (Globals.residence == "resident") {
       residence = packageDetails!.charges!.resident;
-    }else{
+    } else {
       residence = packageDetails!.charges!.nonresident;
     }
     return SingleChildScrollView(
@@ -2358,236 +2547,279 @@ class MyApp extends State<TourPackageReservation> with TickerProviderStateMixin,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Container(
-                    margin: EdgeInsets.fromLTRB(10, 20, 5, 20) ,
-                    child: packageDetails!.charges!=null?Text(AppLanguageController.instance.translateDerivedText('tourist manifest'), style: TextStyle(fontWeight: FontWeight.bold, fontSize: 20, color: Color(0xFF62839B)),):Container()),
-                Divider(height: 2, thickness: 0.5,),
+                    margin: EdgeInsets.fromLTRB(10, 20, 5, 20),
+                    child: packageDetails!.charges != null
+                        ? Text(
+                            AppLanguageController.instance
+                                .translateDerivedText('tourist manifest'),
+                            style: TextStyle(
+                                fontWeight: FontWeight.bold,
+                                fontSize: 20,
+                                color: Color(0xFF62839B)),
+                          )
+                        : Container()),
+                Divider(
+                  height: 2,
+                  thickness: 0.5,
+                ),
                 Column(
                   children: [
                     Container(
-                    margin: EdgeInsets.only(top: 20, left: 20, right: 10,bottom: 2),
-                    child: Row(
-                      children: [
-                        Expanded(
-                          child: Text(AppLanguageController.instance.translateDerivedText('tourist names'), style: TextStyle(
-                              color: Color(0xFF62839B) ,
-                              fontSize: 12,
-                              fontWeight: FontWeight.bold),),
-                        ),
-                        SizedBox(
-                          width: 50,
-                          child: Text(AppLanguageController.instance.translateDerivedText('age'), style: TextStyle(
-                              color: Color(0xFF62839B) ,
-                              fontSize: 12,
-                              fontWeight: FontWeight.bold),),
-                        ),
-                        SizedBox(
-                          width: 50,
-                          child: Text(AppLanguageController.instance.translateDerivedText('passport'), style: TextStyle(
-                              color: Color(0xFF62839B) ,
-                              fontSize: 12,
-                              fontWeight: FontWeight.bold),),
-                        ),
-                        SizedBox(
-                          width: 40,
-                          child: Text(' ', style: TextStyle(
-                              color: Color(0xFF62839B) ,
-                              fontSize: 12,
-                              fontWeight: FontWeight.bold),),
-                        ),
-                      ],
-                    ),
-                  )]..addAll(residence!.map((e){
-                    if( e.persons.isNotEmpty) {
-                      List<Widget> persons=[];
-                      e.persons.forEach((i) {
-
-                        persons.add(
-                            Container(
-                              margin: EdgeInsets.only(top: 1, left: 10, right: 10,bottom: 1),
-                              child: Card(
-                                surfaceTintColor: Colors.white,
-                                elevation: 2,
-                                shape: RoundedRectangleBorder(
-                                  side: BorderSide( color: Color(0xFF62839B), width: 0.01),
-                                  borderRadius: BorderRadius.all(Radius.circular(10))
-                                ),
-                                child: Container(
-                                  margin: EdgeInsets.only(top: 15, left: 10, right:  0,bottom: 15),
-
-                                  child: Row(
-                                    children: [
-                                      Expanded(
-                                        child: Text('${i.names}', style: TextStyle(
-                                            color: Colors.black ,
+                      margin: EdgeInsets.only(
+                          top: 20, left: 20, right: 10, bottom: 2),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              AppLanguageController.instance
+                                  .translateDerivedText('tourist names'),
+                              style: TextStyle(
+                                  color: Color(0xFF62839B),
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.bold),
+                            ),
+                          ),
+                          SizedBox(
+                            width: 50,
+                            child: Text(
+                              AppLanguageController.instance
+                                  .translateDerivedText('age'),
+                              style: TextStyle(
+                                  color: Color(0xFF62839B),
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.bold),
+                            ),
+                          ),
+                          SizedBox(
+                            width: 50,
+                            child: Text(
+                              AppLanguageController.instance
+                                  .translateDerivedText('passport'),
+                              style: TextStyle(
+                                  color: Color(0xFF62839B),
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.bold),
+                            ),
+                          ),
+                          SizedBox(
+                            width: 40,
+                            child: Text(
+                              ' ',
+                              style: TextStyle(
+                                  color: Color(0xFF62839B),
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.bold),
+                            ),
+                          ),
+                        ],
+                      ),
+                    )
+                  ]..addAll(residence!.map((e) {
+                      if (e.persons.isNotEmpty) {
+                        List<Widget> persons = [];
+                        e.persons.forEach((i) {
+                          persons.add(Container(
+                            margin: EdgeInsets.only(
+                                top: 1, left: 10, right: 10, bottom: 1),
+                            child: Card(
+                              surfaceTintColor: Colors.white,
+                              elevation: 2,
+                              shape: RoundedRectangleBorder(
+                                  side: BorderSide(
+                                      color: Color(0xFF62839B), width: 0.01),
+                                  borderRadius:
+                                      BorderRadius.all(Radius.circular(10))),
+                              child: Container(
+                                margin: EdgeInsets.only(
+                                    top: 15, left: 10, right: 0, bottom: 15),
+                                child: Row(
+                                  children: [
+                                    Expanded(
+                                      child: Text(
+                                        '${i.names}',
+                                        style: TextStyle(
+                                            color: Colors.black,
                                             fontSize: 12,
-                                            fontWeight: FontWeight.bold),),
+                                            fontWeight: FontWeight.bold),
                                       ),
-                                      SizedBox(
-                                        width: 50,
-                                        child: Text('${i.age}', style: TextStyle(
-                                            color: Colors.black ,
+                                    ),
+                                    SizedBox(
+                                      width: 50,
+                                      child: Text(
+                                        '${i.age}',
+                                        style: TextStyle(
+                                            color: Colors.black,
                                             fontSize: 12,
-                                            fontWeight: FontWeight.bold),),
+                                            fontWeight: FontWeight.bold),
                                       ),
-                                      SizedBox(
-                                        width: 50,
-                                        child: Text('${i.passport}', style: TextStyle(
-                                            color: Colors.black ,
+                                    ),
+                                    SizedBox(
+                                      width: 50,
+                                      child: Text(
+                                        '${i.passport}',
+                                        style: TextStyle(
+                                            color: Colors.black,
                                             fontSize: 12,
-                                            fontWeight: FontWeight.bold),),
+                                            fontWeight: FontWeight.bold),
                                       ),
-                                      Container(
-                                        width: 40, 
-                                        child: PopupMenuButton<int>(
-                                          child: const SizedBox(
-                                            height: 20,
-                                            width: 40,
-                                            child: Icon(Icons.more_vert),
-                                          ),
-                                          onSelected: (value) {
-                                            // Handle the selection from the PopupMenuButton
-                                            if (value == 0) {
-                                              txtAge.text=i.age;
-                                              txtNames.text=i.names;
-                                              txtPassport.text=i.passport;
-                                              txtDocumentType=i.documentType;
-                                              txtNationality.text=i.nationality;
-                                              showDialog(
-                                                useSafeArea: true,
-                                                barrierDismissible: false ,
-                                                context: context,
-                                                builder: (context) {
-                                                  return AlertDialog(
-                                                    insetPadding: EdgeInsets.zero,
-                                                    backgroundColor: Colors.white,
-                                                    surfaceTintColor: Colors.white,
-                                                    title: Text(AppLanguageController.instance.translateDerivedText('edit person')),
-                                                    content: StatefulBuilder(
-                                                        builder: (diagContext, setState) {
-                                                          return SingleChildScrollView(
-                                                              child: obj_editperson(diagContext, setState, residence!  )
-                                                          );
-                                                        }
-                                                    ),
-                                                  );
-                                                },
-                                              ).then((value) {
-                                                setState(() {
-                                                  i.age=txtAge.text;
-                                                  i.names = txtNames.text;
-                                                  i.passport= txtPassport.text;
-                                                  i.documentType= txtDocumentType;
-                                                  i.nationality= txtNationality.text;
-                                                });
-                                              });
-                                            } else if (value == 1) {
-                                              showDialog(
-                                                context: context,
-                                                builder: (BuildContext thisContext) {
-                                                  return AlertDialog(
-                                                    title: Text(AppLanguageController.instance.translateDerivedText('confirm delete')),
-                                                    content: StatefulBuilder(builder: (context, setState) {
-                                                      return SizedBox(
-                                                        height: 100,
-                                                        child: Column(
-                                                          mainAxisSize: MainAxisSize.min,
-                                                          children: [
-                                                            Text(AppLanguageController.instance.translateDerivedText('are you sure you want to delete this manifest?')),
-                                                            SizedBox(
-                                                              height: 20,
-                                                            ),
-                                                            Row(
-                                                              mainAxisAlignment: MainAxisAlignment.center,
-                                                              children: [
-                                                                OutlinedButton(
-                                                                  child: Text(AppLanguageController.instance.translateDerivedText('no')),
-                                                                  onPressed:  () {
-                                                                    Navigator.of(thisContext).pop(false);
-                                                                  },
-                                                                ),
-                                                                SizedBox(
-                                                                  width: 20,
-                                                                ),
-                                                                ElevatedButton(
-                                                                  child:   Text(AppLanguageController.instance.translateDerivedText('yes')),
-                                                                  onPressed:  () async {
-                                                                    setState(() {
-                                                                      e.persons.remove(i);
-                                                                    });
-                                                                    Navigator.of(thisContext).pop(true);
-                                                                  },
-                                                                ),
-                                                              ],
-                                                            ),
-                                                          ],
-                                                        ),
-                                                      );
-                                                    }),
-                                                  );
-                                                },
-                                              ).then((value) {
-                                                nopeople_withroom=0;
-                                                packageDetails!.charges!.room_order.forEach((e) {
-                                                  if(e.persons!=""  ){
-                                                    nopeople_withroom+=e.persons.length;
-                                                  }
-                                                });
-                                                Tourist.charges=packageDetails!.charges;
-                                                setState(() {
-
-                                                });
-                                              });
-                                            }
-                                          },
-                                          itemBuilder: (BuildContext context) {
-                                            // Define the menu items for the PopupMenuButton
-                                            return <PopupMenuEntry<int>>[
-                                              PopupMenuItem<int>(
-                                                value: 0,
-                                                child: Row(
-                                                  children: [
-                                                    Icon(
-                                                      Icons.edit,
-                                                      color: Colors.blue,
-                                                    ),
-                                                    SizedBox(
-                                                      width: 10,
-                                                    ),
-                                                    Text(AppLanguageController.instance.translateDerivedText('edit')),
-                                                  ],
-                                                ),
-                                              ),
-                                              PopupMenuItem<int>(
-                                                value: 1,
-                                                child: Row(
-                                                  children: [
-                                                    Icon(
-                                                      Icons.delete,
-                                                      color: Colors.red,
-                                                    ),
-                                                    SizedBox(
-                                                      width: 10,
-                                                    ),
-                                                    Text(AppLanguageController.instance.translateDerivedText('delete')),
-                                                  ],
-                                                ),
-                                              ),
-                                            ];
-                                          },
+                                    ),
+                                    Container(
+                                      width: 40,
+                                      child: PopupMenuButton<int>(
+                                        child: const SizedBox(
+                                          height: 20,
+                                          width: 40,
+                                          child: Icon(Icons.more_vert),
                                         ),
+                                        onSelected: (value) {
+                                          // Handle the selection from the PopupMenuButton
+                                          if (value == 0) {
+                                            _editPerson(e, i);
+                                          } else if (value == 1) {
+                                            showDialog(
+                                              context: context,
+                                              builder:
+                                                  (BuildContext thisContext) {
+                                                return AlertDialog(
+                                                  title: Text(
+                                                      AppLanguageController
+                                                          .instance
+                                                          .translateDerivedText(
+                                                              'confirm delete')),
+                                                  content: StatefulBuilder(
+                                                      builder:
+                                                          (context, setState) {
+                                                    return SizedBox(
+                                                      height: 100,
+                                                      child: Column(
+                                                        mainAxisSize:
+                                                            MainAxisSize.min,
+                                                        children: [
+                                                          Text(AppLanguageController
+                                                              .instance
+                                                              .translateDerivedText(
+                                                                  'are you sure you want to delete this manifest?')),
+                                                          SizedBox(
+                                                            height: 20,
+                                                          ),
+                                                          Row(
+                                                            mainAxisAlignment:
+                                                                MainAxisAlignment
+                                                                    .center,
+                                                            children: [
+                                                              OutlinedButton(
+                                                                child: Text(AppLanguageController
+                                                                    .instance
+                                                                    .translateDerivedText(
+                                                                        'no')),
+                                                                onPressed: () {
+                                                                  Navigator.of(
+                                                                          thisContext)
+                                                                      .pop(
+                                                                          false);
+                                                                },
+                                                              ),
+                                                              SizedBox(
+                                                                width: 20,
+                                                              ),
+                                                              ElevatedButton(
+                                                                child: Text(AppLanguageController
+                                                                    .instance
+                                                                    .translateDerivedText(
+                                                                        'yes')),
+                                                                onPressed:
+                                                                    () async {
+                                                                  setState(() {
+                                                                    e.persons
+                                                                        .remove(
+                                                                            i);
+                                                                  });
+                                                                  Navigator.of(
+                                                                          thisContext)
+                                                                      .pop(
+                                                                          true);
+                                                                },
+                                                              ),
+                                                            ],
+                                                          ),
+                                                        ],
+                                                      ),
+                                                    );
+                                                  }),
+                                                );
+                                              },
+                                            ).then((value) {
+                                              nopeople_withroom = 0;
+                                              packageDetails!
+                                                  .charges!.room_order
+                                                  .forEach((e) {
+                                                if (e.persons != "") {
+                                                  nopeople_withroom +=
+                                                      e.persons.length;
+                                                }
+                                              });
+                                              Tourist.charges =
+                                                  packageDetails!.charges;
+                                              setState(() {});
+                                            });
+                                          }
+                                        },
+                                        itemBuilder: (BuildContext context) {
+                                          // Define the menu items for the PopupMenuButton
+                                          return <PopupMenuEntry<int>>[
+                                            PopupMenuItem<int>(
+                                              value: 0,
+                                              child: Row(
+                                                children: [
+                                                  Icon(
+                                                    Icons.edit,
+                                                    color: Colors.blue,
+                                                  ),
+                                                  SizedBox(
+                                                    width: 10,
+                                                  ),
+                                                  Text(AppLanguageController
+                                                      .instance
+                                                      .translateDerivedText(
+                                                          'edit')),
+                                                ],
+                                              ),
+                                            ),
+                                            PopupMenuItem<int>(
+                                              value: 1,
+                                              child: Row(
+                                                children: [
+                                                  Icon(
+                                                    Icons.delete,
+                                                    color: Colors.red,
+                                                  ),
+                                                  SizedBox(
+                                                    width: 10,
+                                                  ),
+                                                  Text(AppLanguageController
+                                                      .instance
+                                                      .translateDerivedText(
+                                                          'delete')),
+                                                ],
+                                              ),
+                                            ),
+                                          ];
+                                        },
                                       ),
+                                    ),
                                   ],
-                                                            ),
                                 ),
                               ),
-                          )
+                            ),
+                          ));
+                        });
+                        return Column(
+                          children: persons,
                         );
-                      });
-                      return Column(children: persons,);
-                    }else{
-                      return Column();
-                    }
-                  }).toList()),
+                      } else {
+                        return Column();
+                      }
+                    }).toList()),
                 ),
                 Row(
                   mainAxisAlignment: MainAxisAlignment.center,
@@ -2616,96 +2848,73 @@ class MyApp extends State<TourPackageReservation> with TickerProviderStateMixin,
                       ),
                     OutlinedButton(
                         style: OutlinedButton.styleFrom(
-                            side: BorderSide(width: 2, color: Globals.swatchColor),
-                            foregroundColor: Globals.swatchColor
-                        ),
-
-
-                        onPressed: residence==null?null: residence!.isEmpty?null: (){
-                          txtAgeGroup=null;
-                          txtAge.text="";
-                          txtPassport.text="";
-                          txtDocumentType = Globals.residence == "resident" ? "ID" : "Passport";
-                          // The first traveller is the account holder. The age
-                          // group is still theirs to pick - it sets the fare,
-                          // and the profile does not say which band they are in.
-                          final first = _manifestCount == 0;
-                          txtNames.text = first ? Globals.names : "";
-                          txtNationality.text =
-                              first ? Globals.country_of_residence.trim() : "";
-                          showDialog(
-                            useSafeArea: true,
-                            barrierDismissible: false ,
-                            context: context,
-                            builder: (context) {
-                              return AlertDialog(
-                                insetPadding: EdgeInsets.zero,
-                                backgroundColor: Colors.white,
-                                surfaceTintColor: Colors.white,
-                                title: Text(AppLanguageController.instance.translateDerivedText('add person')),
-                                content: StatefulBuilder(
-                                    builder: (diagContext, setState) {
-                                      return SingleChildScrollView(
-                                          child: obj_addperson(diagContext, setState, residence!  )
-                                      );
-                                    }
-                                ),
-                              );
-                            },
-                          ).then((value) {
-                            setState(() {
-
-                            });
-                          });
-                        },
+                            side: BorderSide(
+                                width: 2, color: Globals.swatchColor),
+                            foregroundColor: Globals.swatchColor),
+                        onPressed: residence == null
+                            ? null
+                            : residence!.isEmpty
+                                ? null
+                                : _addPerson,
                         child: Row(
                           children: [
                             Icon(Icons.person_add),
-                            SizedBox(width: 10,),
-                            Text(AppLanguageController.instance.translateDerivedText('add person')),
+                            SizedBox(
+                              width: 10,
+                            ),
+                            Text(AppLanguageController.instance
+                                .translateDerivedText('add person')),
                           ],
                         )),
                   ],
                 ),
-                SizedBox(height: 10,)
+                SizedBox(
+                  height: 10,
+                )
               ],
             ),
           ),
-          SizedBox(height: 30,),
+          SizedBox(
+            height: 30,
+          ),
           _stepHint(1),
           SizedBox(
             width: 150,
             child: FloatingActionButton.extended(
               heroTag: "tour_package_reservation_1",
-              backgroundColor:_travellerCount==0 ?Colors.grey: Globals.swatchColor,
+              backgroundColor:
+                  _travellerCount == 0 ? Colors.grey : Globals.swatchColor,
               foregroundColor: Colors.white,
               // Always tappable: a dead button tells the traveller nothing, so
               // this reports what is missing instead of refusing silently.
-              onPressed: () => _goToStep(1), label: Row(
-              children: [
-                Text(AppLanguageController.instance.translateDerivedText('next')),
-                SizedBox(width: 10,),
-                Icon(Icons.arrow_forward_ios),
-              ],
-            ) ,
+              onPressed: () => _goToStep(1),
+              label: Row(
+                children: [
+                  Text(AppLanguageController.instance
+                      .translateDerivedText('next')),
+                  SizedBox(
+                    width: 10,
+                  ),
+                  Icon(Icons.arrow_forward_ios),
+                ],
+              ),
             ),
           ),
         ],
       ),
     );
   }
-  Widget Rooming(){
 
-    nopeople=0;
-    if(residence!=null){
+  Widget Rooming() {
+    nopeople = 0;
+    if (residence != null) {
       residence!.forEach((e) {
-          nopeople+=e.persons.length;
+        nopeople += e.persons.length;
       });
     }
     return SingleChildScrollView(
       child: Column(
         children: [
-
           Card(
             elevation: 1,
             shadowColor: Colors.black12,
@@ -2726,7 +2935,14 @@ class MyApp extends State<TourPackageReservation> with TickerProviderStateMixin,
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text(AppLanguageController.instance.translateDerivedText('preferred hotel'), style: TextStyle(fontWeight: FontWeight.bold, fontSize: 20, color: Color(0xFF62839B)),),
+                            Text(
+                              AppLanguageController.instance
+                                  .translateDerivedText('preferred hotel'),
+                              style: TextStyle(
+                                  fontWeight: FontWeight.bold,
+                                  fontSize: 20,
+                                  color: Color(0xFF62839B)),
+                            ),
                           ],
                         ),
                       ),
@@ -2751,7 +2967,9 @@ class MyApp extends State<TourPackageReservation> with TickerProviderStateMixin,
                           ),
                           Expanded(
                             child: Text(
-                              AppLanguageController.instance.translateDerivedText('select preferred hotel category'),
+                              AppLanguageController.instance
+                                  .translateDerivedText(
+                                      'select preferred hotel category'),
                               style: TextStyle(
                                 fontSize: 14,
                                 fontWeight: FontWeight.bold,
@@ -2762,18 +2980,20 @@ class MyApp extends State<TourPackageReservation> with TickerProviderStateMixin,
                           ),
                         ],
                       ),
-                      items: (hotel_type ?? <String>[]) .map((item) => DropdownMenuItem<String>(
-                        value: item.toString(),
-                        child: Text(
-                          item.toString(),
-                          style: const TextStyle(
-                            fontSize: 14,
-                            fontWeight: FontWeight.bold,
-                            color: Colors.white,
-                          ),
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      )) .toList(),
+                      items: (hotel_type ?? <String>[])
+                          .map((item) => DropdownMenuItem<String>(
+                                value: item.toString(),
+                                child: Text(
+                                  item.toString(),
+                                  style: const TextStyle(
+                                    fontSize: 14,
+                                    fontWeight: FontWeight.bold,
+                                    color: Colors.white,
+                                  ),
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ))
+                          .toList(),
                       // A value absent from items throws on rebuild, and the
                       // list is reloaded when the package changes - so the
                       // previous choice has to be checked, not trusted.
@@ -2783,7 +3003,7 @@ class MyApp extends State<TourPackageReservation> with TickerProviderStateMixin,
                           : null,
                       onChanged: (value) {
                         setState(() {
-                          selected_hotel_type  = value!;
+                          selected_hotel_type = value!;
                         });
                       },
                       buttonStyleData: ButtonStyleData(
@@ -2819,7 +3039,8 @@ class MyApp extends State<TourPackageReservation> with TickerProviderStateMixin,
                         scrollbarTheme: ScrollbarThemeData(
                           radius: const Radius.circular(40),
                           thickness: MaterialStateProperty.all<double>(6),
-                          thumbVisibility: MaterialStateProperty.all<bool>(true),
+                          thumbVisibility:
+                              MaterialStateProperty.all<bool>(true),
                         ),
                       ),
                       menuItemStyleData: const MenuItemStyleData(
@@ -2829,7 +3050,9 @@ class MyApp extends State<TourPackageReservation> with TickerProviderStateMixin,
                     ),
                   ),
                 ),
-                SizedBox(height: 10,),
+                SizedBox(
+                  height: 10,
+                ),
                 Container(
                   margin: EdgeInsets.fromLTRB(10, 20, 5, 20),
                   child: Row(
@@ -2838,317 +3061,460 @@ class MyApp extends State<TourPackageReservation> with TickerProviderStateMixin,
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text(AppLanguageController.instance.translateDerivedText('rooms to reserve'), style: TextStyle(fontWeight: FontWeight.bold, fontSize: 20, color: Color(0xFF62839B)),),
-                            Text("${AppLanguageController.instance.translateDerivedText('number of people')}: ${nopeople}", style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12, color: Color(0xFF62839B)),),
-                            Text("${AppLanguageController.instance.translateDerivedText('people assigned room')}: ${nopeople_withroom}", style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12, color: Color(0xFF62839B)),),
+                            Text(
+                              AppLanguageController.instance
+                                  .translateDerivedText('rooms to reserve'),
+                              style: TextStyle(
+                                  fontWeight: FontWeight.bold,
+                                  fontSize: 20,
+                                  color: Color(0xFF62839B)),
+                            ),
+                            Text(
+                              "${AppLanguageController.instance.translateDerivedText('number of people')}: ${nopeople}",
+                              style: TextStyle(
+                                  fontWeight: FontWeight.bold,
+                                  fontSize: 12,
+                                  color: Color(0xFF62839B)),
+                            ),
+                            Text(
+                              "${AppLanguageController.instance.translateDerivedText('people assigned room')}: ${nopeople_withroom}",
+                              style: TextStyle(
+                                  fontWeight: FontWeight.bold,
+                                  fontSize: 12,
+                                  color: Color(0xFF62839B)),
+                            ),
                           ],
                         ),
                       ),
                     ],
                   ),
                 ),
-                Divider(height: 2, thickness: 0.5,),
+                Divider(
+                  height: 2,
+                  thickness: 0.5,
+                ),
                 Column(
                   children: [
                     Container(
-                      margin: EdgeInsets.only(top: 20, left: 20, right: 10,bottom: 2),
+                      margin: EdgeInsets.only(
+                          top: 20, left: 20, right: 10, bottom: 2),
                       child: Row(
                         children: [
                           Expanded(
-                            child: Text(AppLanguageController.instance.translateDerivedText('room type'), style: TextStyle(
-                                color: Color(0xFF62839B) ,
-                                fontSize: 12,
-                                fontWeight: FontWeight.bold),),
+                            child: Text(
+                              AppLanguageController.instance
+                                  .translateDerivedText('room type'),
+                              style: TextStyle(
+                                  color: Color(0xFF62839B),
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.bold),
+                            ),
                           ),
                           SizedBox(
                             width: 100,
-                            child: Text(AppLanguageController.instance.translateDerivedText('persons'), style: TextStyle(
-                                color: Color(0xFF62839B) ,
-                                fontSize: 12,
-                                fontWeight: FontWeight.bold),),
+                            child: Text(
+                              AppLanguageController.instance
+                                  .translateDerivedText('persons'),
+                              style: TextStyle(
+                                  color: Color(0xFF62839B),
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.bold),
+                            ),
                           ),
                         ],
                       ),
-                    )]..addAll(
-                      packageDetails!.charges!.room_order!=null?
-                      packageDetails!.charges!.room_order!.map ((i){
-                        int index=packageDetails!.charges!.room_order!.indexOf(i);
+                    )
+                  ]..addAll(packageDetails!.charges!.room_order != null
+                      ? packageDetails!.charges!.room_order!.map((i) {
+                          int index =
+                              packageDetails!.charges!.room_order!.indexOf(i);
 
-                        return Column(
-                          children: [
-                            Container(
-                              margin: EdgeInsets.only(  left: 20, right:  20 ),
-                              child: Row(
-                                children: [
-                                  Text("${index+1}."),
-                                  SizedBox(width: 10,),
-                                  Expanded(
-                                    child: Text('${i.room_type.toUpperCase()}', style: TextStyle(
-                                        color: Colors.black ,
-                                        fontWeight: FontWeight.bold),),
-                                  ),
-                                  SizedBox(
-                                    width: 50,
-                                    child: Text("${i.persons.length}", style: TextStyle(
-                                        color: Colors.black ,
-                                        fontWeight: FontWeight.bold)),
-                                  ) ,
-                                  Container(
-                                    width: 40,
-                                    child: PopupMenuButton<int>(
-                                      child: const SizedBox(
-                                        height: 20,
-                                        width: 40,
-                                        child: Icon(Icons.more_vert),
+                          return Column(
+                            children: [
+                              Container(
+                                margin: EdgeInsets.only(left: 20, right: 20),
+                                child: Row(
+                                  children: [
+                                    Text("${index + 1}."),
+                                    SizedBox(
+                                      width: 10,
+                                    ),
+                                    Expanded(
+                                      child: Text(
+                                        '${i.room_type.toUpperCase()}',
+                                        style: TextStyle(
+                                            color: Colors.black,
+                                            fontWeight: FontWeight.bold),
                                       ),
-                                      onSelected: (value) {
-                                        // Handle the selection from the PopupMenuButton
-                                        if (value == 0) {
-                                          persons.text="${i.persons.length}";
-                                          room_type=i.room_type;
-                                          nopeople_withroom=0;
-                                          packageDetails!.charges!.room_order.where((e) => e!=i).forEach((e) {
-                                            if(e.persons!=""  ){
-                                              nopeople_withroom+=e.persons!.length;
-                                            }
-                                          });
-                                          roompersons=i.persons;
-                                          List<Person> tempP=[];
-
-                                          List<Person> listP=[];
-                                          packageDetails!.charges!.room_order.forEach((k){
-                                            k.persons.forEach((l){
-                                              listP.add(l);
+                                    ),
+                                    SizedBox(
+                                      width: 50,
+                                      child: Text("${i.persons.length}",
+                                          style: TextStyle(
+                                              color: Colors.black,
+                                              fontWeight: FontWeight.bold)),
+                                    ),
+                                    Container(
+                                      width: 40,
+                                      child: PopupMenuButton<int>(
+                                        child: const SizedBox(
+                                          height: 20,
+                                          width: 40,
+                                          child: Icon(Icons.more_vert),
+                                        ),
+                                        onSelected: (value) {
+                                          // Handle the selection from the PopupMenuButton
+                                          if (value == 0) {
+                                            persons.text =
+                                                "${i.persons.length}";
+                                            room_type = i.room_type;
+                                            nopeople_withroom = 0;
+                                            packageDetails!.charges!.room_order
+                                                .where((e) => e != i)
+                                                .forEach((e) {
+                                              if (e.persons != "") {
+                                                nopeople_withroom +=
+                                                    e.persons!.length;
+                                              }
                                             });
-                                          });
-                                          residence!.forEach((e){
-                                            e.persons.forEach((j){
-                                              if(roompersons.length>0){
-                                                if(listP!.indexWhere((p)=>p.passport==j.passport )<0 || (i.persons!.indexWhere((p)=>p.passport==j.passport )>=0 )  ){
+                                            roompersons = i.persons;
+                                            List<Person> tempP = [];
+
+                                            List<Person> listP = [];
+                                            packageDetails!.charges!.room_order
+                                                .forEach((k) {
+                                              k.persons.forEach((l) {
+                                                listP.add(l);
+                                              });
+                                            });
+                                            residence!.forEach((e) {
+                                              e.persons.forEach((j) {
+                                                if (roompersons.length > 0) {
+                                                  if (listP!.indexWhere((p) =>
+                                                              p.passport ==
+                                                              j.passport) <
+                                                          0 ||
+                                                      (i.persons!.indexWhere(
+                                                              (p) =>
+                                                                  p.passport ==
+                                                                  j.passport) >=
+                                                          0)) {
+                                                    tempP.add(j);
+                                                  }
+                                                } else {
                                                   tempP.add(j);
                                                 }
-                                              }else{
-                                                tempP.add(j);
+                                              });
+                                            });
+                                            showDialog(
+                                              useSafeArea: true,
+                                              barrierDismissible: false,
+                                              context: context,
+                                              builder: (context) {
+                                                return AlertDialog(
+                                                  insetPadding: EdgeInsets.zero,
+                                                  backgroundColor: Colors.white,
+                                                  surfaceTintColor:
+                                                      Colors.white,
+                                                  title: Text(
+                                                      AppLanguageController
+                                                          .instance
+                                                          .translateDerivedText(
+                                                              'edit room')),
+                                                  content: StatefulBuilder(
+                                                      builder: (diagContext,
+                                                          setState) {
+                                                    return SingleChildScrollView(
+                                                        child: obj_editroom(
+                                                            diagContext,
+                                                            setState,
+                                                            tempP));
+                                                  }),
+                                                );
+                                              },
+                                            ).then((value) {
+                                              if (value == true) {
+                                                packageDetails!.charges!
+                                                        .room_order[index] =
+                                                    Room(
+                                                        room_type: room_type!,
+                                                        persons: roompersons!,
+                                                        room_boarding_type:
+                                                            room_boarding_type!);
                                               }
+                                              nopeople_withroom = 0;
+                                              packageDetails!
+                                                  .charges!.room_order
+                                                  .forEach((e) {
+                                                if (e.persons != "") {
+                                                  nopeople_withroom +=
+                                                      e.persons.length;
+                                                }
+                                              });
+                                              Tourist.charges =
+                                                  packageDetails!.charges;
+                                              setState(() {});
                                             });
-                                          });
-                                          showDialog(
-                                            useSafeArea: true,
-                                            barrierDismissible: false ,
-                                            context: context,
-                                            builder: (context) {
-                                              return AlertDialog(
-                                                insetPadding: EdgeInsets.zero,
-                                                backgroundColor: Colors.white,
-                                                surfaceTintColor: Colors.white,
-                                                title: Text(AppLanguageController.instance.translateDerivedText('edit room')),
-                                                content: StatefulBuilder(
-                                                    builder: (diagContext, setState) {
-                                                      return SingleChildScrollView(
-                                                          child: obj_editroom(diagContext, setState, tempP  )
-                                                      );
-                                                    }
-                                                ),
-                                              );
-                                            },
-                                          ).then((value) {
-                                            if(value==true){
-                                              packageDetails!.charges!.room_order[index]=Room(room_type: room_type!,persons: roompersons!, room_boarding_type: room_boarding_type! );
-
-                                            }
-                                            nopeople_withroom=0;
-                                            packageDetails!.charges!.room_order.forEach((e) {
-                                              if(e.persons!=""  ){
-                                                nopeople_withroom+=e.persons.length ;
-                                              }
+                                          } else if (value == 1) {
+                                            showDialog(
+                                              context: context,
+                                              builder:
+                                                  (BuildContext thisContext) {
+                                                return AlertDialog(
+                                                  title: Text(
+                                                      AppLanguageController
+                                                          .instance
+                                                          .translateDerivedText(
+                                                              'confirm delete')),
+                                                  content: StatefulBuilder(
+                                                      builder:
+                                                          (context, setState) {
+                                                    return SizedBox(
+                                                      height: 100,
+                                                      child: Column(
+                                                        mainAxisSize:
+                                                            MainAxisSize.min,
+                                                        children: [
+                                                          Text(AppLanguageController
+                                                              .instance
+                                                              .translateDerivedText(
+                                                                  'are you sure you want to delete this room?')),
+                                                          SizedBox(
+                                                            height: 20,
+                                                          ),
+                                                          Row(
+                                                            mainAxisAlignment:
+                                                                MainAxisAlignment
+                                                                    .center,
+                                                            children: [
+                                                              OutlinedButton(
+                                                                child: Text(AppLanguageController
+                                                                    .instance
+                                                                    .translateDerivedText(
+                                                                        'no')),
+                                                                onPressed: () {
+                                                                  Navigator.of(
+                                                                          thisContext)
+                                                                      .pop(
+                                                                          false);
+                                                                },
+                                                              ),
+                                                              SizedBox(
+                                                                width: 20,
+                                                              ),
+                                                              ElevatedButton(
+                                                                child: Text(AppLanguageController
+                                                                    .instance
+                                                                    .translateDerivedText(
+                                                                        'yes')),
+                                                                onPressed:
+                                                                    () async {
+                                                                  setState(() {
+                                                                    packageDetails!
+                                                                        .charges!
+                                                                        .room_order!
+                                                                        .remove(
+                                                                            i);
+                                                                  });
+                                                                  Navigator.of(
+                                                                          thisContext)
+                                                                      .pop(
+                                                                          true);
+                                                                },
+                                                              ),
+                                                            ],
+                                                          ),
+                                                        ],
+                                                      ),
+                                                    );
+                                                  }),
+                                                );
+                                              },
+                                            ).then((value) {
+                                              nopeople_withroom = 0;
+                                              packageDetails!
+                                                  .charges!.room_order
+                                                  .forEach((e) {
+                                                if (e.persons != "") {
+                                                  nopeople_withroom +=
+                                                      e.persons.length;
+                                                }
+                                              });
+                                              Tourist.charges =
+                                                  packageDetails!.charges;
+                                              setState(() {});
                                             });
-                                            Tourist.charges=packageDetails!.charges;
-                                            setState(() {
-
-                                            });
-                                          });
-                                        } else if (value == 1) {
-                                          showDialog(
-                                            context: context,
-                                            builder: (BuildContext thisContext) {
-                                              return AlertDialog(
-                                                title: Text(AppLanguageController.instance.translateDerivedText('confirm delete')),
-                                                content: StatefulBuilder(builder: (context, setState) {
-                                                  return SizedBox(
-                                                    height: 100,
-                                                    child: Column(
-                                                      mainAxisSize: MainAxisSize.min,
-                                                      children: [
-                                                        Text(AppLanguageController.instance.translateDerivedText('are you sure you want to delete this room?')),
-                                                        SizedBox(
-                                                          height: 20,
-                                                        ),
-                                                        Row(
-                                                          mainAxisAlignment: MainAxisAlignment.center,
-                                                          children: [
-                                                            OutlinedButton(
-                                                              child: Text(AppLanguageController.instance.translateDerivedText('no')),
-                                                              onPressed:  () {
-                                                                Navigator.of(thisContext).pop(false);
-                                                              },
-                                                            ),
-                                                            SizedBox(
-                                                              width: 20,
-                                                            ),
-                                                            ElevatedButton(
-                                                              child:   Text(AppLanguageController.instance.translateDerivedText('yes')),
-                                                              onPressed:  () async {
-                                                                setState(() {
-                                                                  packageDetails!.charges!.room_order!.remove(i);
-                                                                });
-                                                                Navigator.of(thisContext).pop(true);
-                                                              },
-                                                            ),
-                                                          ],
-                                                        ),
-                                                      ],
-                                                    ),
-                                                  );
-                                                }),
-                                              );
-                                            },
-                                          ).then((value) {
-                                            nopeople_withroom=0;
-                                            packageDetails!.charges!.room_order.forEach((e) {
-                                              if(e.persons!=""  ){
-                                                nopeople_withroom+=e.persons.length;
-                                              }
-                                            });
-                                            Tourist.charges=packageDetails!.charges;
-                                            setState(() {
-
-                                            });
-                                          });
-                                        }
-                                      },
-                                      itemBuilder: (BuildContext context) {
-                                        // Define the menu items for the PopupMenuButton
-                                        return <PopupMenuEntry<int>>[
-                                          PopupMenuItem<int>(
-                                            value: 0,
-                                            child: Row(
-                                              children: [
-                                                Icon(
-                                                  Icons.edit,
-                                                  color: Colors.blue,
-                                                ),
-                                                SizedBox(
-                                                  width: 10,
-                                                ),
-                                                Text(AppLanguageController.instance.translateDerivedText('edit')),
-                                              ],
+                                          }
+                                        },
+                                        itemBuilder: (BuildContext context) {
+                                          // Define the menu items for the PopupMenuButton
+                                          return <PopupMenuEntry<int>>[
+                                            PopupMenuItem<int>(
+                                              value: 0,
+                                              child: Row(
+                                                children: [
+                                                  Icon(
+                                                    Icons.edit,
+                                                    color: Colors.blue,
+                                                  ),
+                                                  SizedBox(
+                                                    width: 10,
+                                                  ),
+                                                  Text(AppLanguageController
+                                                      .instance
+                                                      .translateDerivedText(
+                                                          'edit')),
+                                                ],
+                                              ),
                                             ),
-                                          ),
-                                          PopupMenuItem<int>(
-                                            value: 1,
-                                            child: Row(
-                                              children: [
-                                                Icon(
-                                                  Icons.delete,
-                                                  color: Colors.red,
-                                                ),
-                                                SizedBox(
-                                                  width: 10,
-                                                ),
-                                                Text(AppLanguageController.instance.translateDerivedText('delete')),
-                                              ],
+                                            PopupMenuItem<int>(
+                                              value: 1,
+                                              child: Row(
+                                                children: [
+                                                  Icon(
+                                                    Icons.delete,
+                                                    color: Colors.red,
+                                                  ),
+                                                  SizedBox(
+                                                    width: 10,
+                                                  ),
+                                                  Text(AppLanguageController
+                                                      .instance
+                                                      .translateDerivedText(
+                                                          'delete')),
+                                                ],
+                                              ),
                                             ),
-                                          ),
-                                        ];
-                                      },
+                                          ];
+                                        },
+                                      ),
                                     ),
-                                  ),
-                                ],
+                                  ],
+                                ),
                               ),
-                            ),
-                            Divider(height: 20, thickness: 0.2,)
-                          ],
-                        );
-                      }
-                  ).toList():[]),
+                              Divider(
+                                height: 20,
+                                thickness: 0.2,
+                              )
+                            ],
+                          );
+                        }).toList()
+                      : []),
                 ),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
+                Wrap(
+                  alignment: WrapAlignment.center,
+                  spacing: 12,
+                  runSpacing: 8,
                   children: [
+                    OutlinedButton.icon(
+                      style: OutlinedButton.styleFrom(
+                          side:
+                              BorderSide(width: 2, color: Globals.swatchColor),
+                          foregroundColor: Globals.swatchColor),
+                      onPressed:
+                          residence == null || nopeople_withroom >= nopeople
+                              ? null
+                              : _arrangeRoomsForMe,
+                      icon: const Icon(Icons.auto_fix_high),
+                      label: Text(AppLanguageController.instance
+                          .translateDerivedText('Arrange rooms for me')),
+                    ),
                     OutlinedButton(
                         style: OutlinedButton.styleFrom(
-                            side: BorderSide(width: 2, color: Globals.swatchColor),
-                            foregroundColor: Globals.swatchColor
-                        ),
+                            side: BorderSide(
+                                width: 2, color: Globals.swatchColor),
+                            foregroundColor: Globals.swatchColor),
+                        onPressed: residence == null ||
+                                nopeople_withroom >= nopeople
+                            ? null
+                            : residence!.isEmpty
+                                ? null
+                                : () {
+                                    persons.text = "0";
 
-
-
-                        onPressed: residence==null || nopeople_withroom>=nopeople?null: residence!.isEmpty?null: (){
-                          persons.text="0";
-
-                          if(packageDetails!.charges!.room_boarding_type==null ){
-                            packageDetails!.charges!.room_boarding_type=["Full board","Half board","Bed and breakfast","Bed only"];
-                          }
-                          roompersons=[];
-                          List<Person> listP=[];
-                          packageDetails!.charges!.room_order.forEach((k){
-                             k.persons.forEach((l){
-                               listP.add(l);
-                             });
-                          });
-                          List<Person> tempP=[];
-                          residence!.forEach((e){
-                            e.persons.forEach((j){
-                              if( listP.isNotEmpty){
-                                if( listP.indexWhere((p)=>p.passport==j.passport)<0 ){
-                                  tempP.add(j);
-                                }
-                              }else{
-                                  tempP.add(j);
-                              }
-                            });
-                          });
-                          showDialog(
-                            useSafeArea: true,
-                            barrierDismissible: false ,
-                            context: context,
-                            builder: (context) {
-                              return AlertDialog(
-                                insetPadding: EdgeInsets.zero,
-                                backgroundColor: Colors.white,
-                                surfaceTintColor: Colors.white,
-                                title: Text(AppLanguageController.instance.translateDerivedText('add room')),
-                                content: StatefulBuilder(
-                                    builder: (diagContext, setState) {
-                                      return SingleChildScrollView(
-                                          child: obj_addroom(diagContext, setState, tempP  )
-                                      );
+                                    if (packageDetails!
+                                            .charges!.room_boarding_type ==
+                                        null) {
+                                      packageDetails!
+                                          .charges!.room_boarding_type = [
+                                        "Full board",
+                                        "Half board",
+                                        "Bed and breakfast",
+                                        "Bed only"
+                                      ];
                                     }
-                                ),
-                              );
-                            },
-                          ).then((value) {
-                            setState(() {
-
-                            });
-                          });
-                        },
+                                    roompersons = [];
+                                    List<Person> listP = [];
+                                    packageDetails!.charges!.room_order
+                                        .forEach((k) {
+                                      k.persons.forEach((l) {
+                                        listP.add(l);
+                                      });
+                                    });
+                                    List<Person> tempP = [];
+                                    residence!.forEach((e) {
+                                      e.persons.forEach((j) {
+                                        if (listP.isNotEmpty) {
+                                          if (listP.indexWhere((p) =>
+                                                  p.passport == j.passport) <
+                                              0) {
+                                            tempP.add(j);
+                                          }
+                                        } else {
+                                          tempP.add(j);
+                                        }
+                                      });
+                                    });
+                                    showDialog(
+                                      useSafeArea: true,
+                                      barrierDismissible: false,
+                                      context: context,
+                                      builder: (context) {
+                                        return AlertDialog(
+                                          insetPadding: EdgeInsets.zero,
+                                          backgroundColor: Colors.white,
+                                          surfaceTintColor: Colors.white,
+                                          title: Text(AppLanguageController
+                                              .instance
+                                              .translateDerivedText(
+                                                  'add room')),
+                                          content: StatefulBuilder(
+                                              builder: (diagContext, setState) {
+                                            return SingleChildScrollView(
+                                                child: obj_addroom(diagContext,
+                                                    setState, tempP));
+                                          }),
+                                        );
+                                      },
+                                    ).then((value) {
+                                      setState(() {});
+                                    });
+                                  },
                         child: Row(
                           children: [
                             Icon(Icons.bed),
-                            SizedBox(width: 10,),
-                            Text(AppLanguageController.instance.translateDerivedText('add room')),
+                            SizedBox(
+                              width: 10,
+                            ),
+                            Text(AppLanguageController.instance
+                                .translateDerivedText('add room')),
                           ],
                         )),
                   ],
                 ),
-                SizedBox(height: 10,)
+                SizedBox(
+                  height: 10,
+                )
               ],
             ),
           ),
-          SizedBox(height: 16,),
+          SizedBox(
+            height: 16,
+          ),
           _stepHint(2),
-          SizedBox(height: 10,),
+          SizedBox(
+            height: 10,
+          ),
           Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
@@ -3159,34 +3525,46 @@ class MyApp extends State<TourPackageReservation> with TickerProviderStateMixin,
                   heroTag: "tour_package_reservation_2",
                   backgroundColor: Globals.swatchColor,
                   foregroundColor: Colors.white,
-                  onPressed: (){
+                  onPressed: () {
                     setState(() {
-                      activeStep=0;
+                      activeStep = 0;
                     });
-                  }, label: Row(
-                  children: [
-                    Icon(Icons.arrow_back_ios_new),
-                    SizedBox(width: 10,),
-                    Text(AppLanguageController.instance.translateDerivedText('previous')),
-                  ],
-                ) ,
+                  },
+                  label: Row(
+                    children: [
+                      Icon(Icons.arrow_back_ios_new),
+                      SizedBox(
+                        width: 10,
+                      ),
+                      Text(AppLanguageController.instance
+                          .translateDerivedText('previous')),
+                    ],
+                  ),
                 ),
               ),
-              SizedBox(width: 20,),
+              SizedBox(
+                width: 20,
+              ),
               Container(
                 width: 150,
                 height: 50,
                 child: FloatingActionButton.extended(
                   heroTag: "tour_package_reservation_3",
-                  backgroundColor:nopeople_withroom==nopeople? Globals.swatchColor:Colors.grey,
+                  backgroundColor: nopeople_withroom == nopeople
+                      ? Globals.swatchColor
+                      : Colors.grey,
                   foregroundColor: Colors.white,
-                  onPressed: () => _goToStep(2), label: Row(
-                  children: [
-                    Text(AppLanguageController.instance.translateDerivedText('next')),
-                    SizedBox(width: 10,),
-                    Icon(Icons.arrow_forward_ios),
-                  ],
-                ) ,
+                  onPressed: () => _goToStep(2),
+                  label: Row(
+                    children: [
+                      Text(AppLanguageController.instance
+                          .translateDerivedText('next')),
+                      SizedBox(
+                        width: 10,
+                      ),
+                      Icon(Icons.arrow_forward_ios),
+                    ],
+                  ),
                 ),
               ),
             ],
@@ -3197,29 +3575,41 @@ class MyApp extends State<TourPackageReservation> with TickerProviderStateMixin,
   }
 
   final txtAirport = TextEditingController();
+  final txtKenyanArrivalAirport = TextEditingController();
   final txtCountry = TextEditingController();
-  final txtDepartureCountry = TextEditingController(text: "Kenya");
+  final txtDepartureCountry = TextEditingController();
+  final txtContactPhone = TextEditingController();
+  final txtContactEmail = TextEditingController();
+
+  /// Where the traveller comes from: what they typed, else their profile.
+  String _arrivalCountry() => txtCountry.text.trim().isEmpty
+      ? Globals.country_of_residence.trim()
+      : txtCountry.text.trim();
   final txtDeparturePoint = TextEditingController();
 
   DateTime _packageEndDate(Season selected) => DateTime.parse(selected.date)
       .add(Duration(days: int.parse(packageDetails!.days) - 1));
 
-  Widget Reservation(){
+  /// The season a date falls in: the first High, then Mid, then Low window that
+  /// holds it. A package can publish several windows under one name, so every
+  /// one is checked. A date no window covers still gets a season - an unnamed
+  /// one - because the traveller must always be able to choose a date.
+  Season _seasonOn(DateTime day) => seasonOn(packageDetails!.seasons, day);
 
-    nopeople=0;
-    if(residence!=null){
+  Widget Reservation() {
+    nopeople = 0;
+    if (residence != null) {
       residence!.forEach((e) {
-        nopeople+=e.persons.length;
+        nopeople += e.persons.length;
       });
     }
-    if(vehicle_type!=null) {
+    if (vehicle_type != null) {
       if (vehicle_type!.length == 1) {
         selected_vehicle_type = vehicle_type![0].brand;
       }
     }
     return Column(
       children: [
-
         Card(
           elevation: 1,
           shadowColor: Colors.black12,
@@ -3229,491 +3619,332 @@ class MyApp extends State<TourPackageReservation> with TickerProviderStateMixin,
             borderRadius: BorderRadius.circular(24),
             side: BorderSide(color: Colors.grey.shade200),
           ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Container(
-                margin: EdgeInsets.fromLTRB(10, 20, 5, 20),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(AppLanguageController.instance.translateDerivedText('arrival & departure modes'), style: TextStyle(fontWeight: FontWeight.bold, fontSize: 20, color: Color(0xFF62839B)),),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              Container(
-                width: double.infinity,
-                margin: EdgeInsets.only(left: 20, right: 20),
-                child: DropdownButtonHideUnderline(
-                  child: DropdownButton2(
-                    isExpanded: true,
-                    hint: Row(
+          child: InkWell(
+            onTap: _editArrivalDeparture,
+            child: Padding(
+              padding: const EdgeInsets.all(20),
+              child: Row(
+                children: [
+                  Icon(Icons.flight_takeoff_outlined,
+                      color: Globals.swatchColor),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Icon(
-                          Icons.list,
-                          size: 16,
-                          color: Colors.white,
-                        ),
-                        SizedBox(
-                          width: 4,
-                        ),
-                        Expanded(
-                          child: Text(
-                            'Select arrival mode',
-                            style: TextStyle(
-                              fontSize: 14,
+                        Text(
+                          AppLanguageController.instance.translateDerivedText(
+                              'arrival & departure modes'),
+                          style: const TextStyle(
                               fontWeight: FontWeight.bold,
-                              color: Colors.white,
-                            ),
-                            overflow: TextOverflow.ellipsis,
-                          ),
+                              fontSize: 20,
+                              color: Color(0xFF62839B)),
                         ),
+                        const SizedBox(height: 6),
+                        Text(_arrivalDepartureSummary(),
+                            style: TextStyle(
+                                fontSize: 13, color: Colors.grey.shade700)),
                       ],
                     ),
-                    items: List.from(_arrivalModes) .map((item) => DropdownMenuItem<String>(
-                      value: item ,
-                      child: Text( item,
-                        style: const TextStyle(
-                          fontSize: 14,
-                          fontWeight: FontWeight.bold,
-                          color: Colors.white,
-                        ),
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    )) .toList(),
-                    value: arrival_mode,
-                    onChanged: (value) {
-                      setState(() {
-                        arrival_mode  = value!;
-                      });
-                    },
-                    buttonStyleData: ButtonStyleData(
-                      height: 50,
-                      width: 160,
-                      padding: const EdgeInsets.only(left: 14, right: 14),
-                      decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(14),
-                        border: Border.all(
-                          color: Colors.black26,
-                        ),
-                        color: Globals.swatchColor,
-                      ),
-                      elevation: 2,
-                    ),
-                    iconStyleData: const IconStyleData(
-                      icon: Icon(
-                        Icons.arrow_forward_ios_outlined,
-                      ),
-                      iconSize: 14,
-                      iconEnabledColor: Colors.white,
-                      iconDisabledColor: Colors.grey,
-                    ),
-                    dropdownStyleData: DropdownStyleData(
-                      maxHeight: 200,
-                      padding: null,
-                      decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(14),
-                        color: Globals.swatchColor,
-                      ),
-                      elevation: 8,
-                      offset: const Offset(0, 0),
-                      scrollbarTheme: ScrollbarThemeData(
-                        radius: const Radius.circular(40),
-                        thickness: MaterialStateProperty.all<double>(6),
-                        thumbVisibility: MaterialStateProperty.all<bool>(true),
-                      ),
-                    ),
-                    menuItemStyleData: const MenuItemStyleData(
-                      height: 40,
-                      padding: EdgeInsets.only(left: 14, right: 14),
-                    ),
                   ),
-                ),
+                  const Icon(Icons.edit_outlined),
+                ],
               ),
-              arrival_mode=="Flight"?Container(
-                margin: EdgeInsets.fromLTRB(20, 20, 20, 20),
-                child: Column(
-                  children: [
-                    SizedBox(height: 10,),
-                    TextFormField(
-                      controller: txtCountry,
-                      decoration:   InputDecoration(
-                          border: OutlineInputBorder(),
-                          labelText: 'Your country',
-                      ),
-                    ),
-                    SizedBox(height: 10,),
-                    TextFormField(
-                      controller: txtAirport,
-                      decoration:   InputDecoration(
-                          border: OutlineInputBorder(),
-                          labelText: 'Your country airport',
-                      ),
-
-                    ),
-                  ],
-                ),
-              ): arrival_mode=="Tour vehicle" ||  arrival_mode=="Personal means"?Container(
-                margin: EdgeInsets.fromLTRB(20, 20, 20, 20),
-                child: Column(
-                  children: [
-                    SizedBox(height: 10,),
-                    TextFormField(
-                      controller: txtAirport,
-                      decoration:   InputDecoration(
-                        border: OutlineInputBorder(),
-                        labelText: 'Pickup point - Within kenya only',
-                      ),
-
-                    ),
-                  ],
-                ),
-              ):Container() ,
-              Container(
-                margin: const EdgeInsets.fromLTRB(20, 0, 20, 20),
+            ),
+          ),
+        ),
+        Container(
+          margin: EdgeInsets.fromLTRB(10, 20, 5, 20),
+          child: Row(
+            children: [
+              Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
                       AppLanguageController.instance
-                          .translateDerivedText('Departure'),
-                      style: const TextStyle(
+                          .translateDerivedText('prefered tour vehicle type'),
+                      style: TextStyle(
                           fontWeight: FontWeight.bold,
-                          fontSize: 16,
+                          fontSize: 20,
                           color: Color(0xFF62839B)),
                     ),
-                    const SizedBox(height: 10),
-                    Text(
-                      AppLanguageController.instance.translateDerivedText(
-                          'Optional now — our team will confirm your departure details.'),
-                      style: TextStyle(
-                          fontSize: 13, color: Colors.grey.shade700),
-                    ),
-                    const SizedBox(height: 10),
-                    DropdownButtonFormField<String>(
-                      value: departure_mode,
-                      decoration: InputDecoration(
-                        labelText: AppLanguageController.instance
-                            .translateDerivedText('Select departure mode'),
-                        border: const OutlineInputBorder(),
-                      ),
-                      items: _arrivalModes
-                          .map((mode) => DropdownMenuItem(
-                              value: mode, child: Text(mode)))
-                          .toList(),
-                      onChanged: (value) => setState(() {
-                        departure_mode = value;
-                        txtDeparturePoint.clear();
-                      }),
-                    ),
-                    if (departure_mode != null) ...[
-                      const SizedBox(height: 10),
-                      if (departure_mode == "Flight")
-                        TextFormField(
-                          controller: txtDepartureCountry,
-                          decoration: const InputDecoration(
-                            border: OutlineInputBorder(),
-                            labelText: 'Departure country',
-                          ),
-                        ),
-                      if (departure_mode == "Flight")
-                        const SizedBox(height: 10),
-                      TextFormField(
-                        controller: txtDeparturePoint,
-                        decoration: InputDecoration(
-                          border: const OutlineInputBorder(),
-                          labelText: departure_mode == "Flight"
-                              ? 'Departure airport'
-                              : 'Drop-off point - Within Kenya only',
-                        ),
-                      ),
-                    ],
                   ],
                 ),
               ),
-              Container(
-                margin: EdgeInsets.fromLTRB(10, 20, 5, 20),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(AppLanguageController.instance.translateDerivedText('prefered tour vehicle type'), style: TextStyle(fontWeight: FontWeight.bold, fontSize: 20, color: Color(0xFF62839B)),),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              Container(
-                width: double.infinity,
-                margin: EdgeInsets.only(left: 20, right: 20),
-                child: DropdownButtonHideUnderline(
-                  child: DropdownButton2(
-                    isExpanded: true,
-                    hint: Row(
-                      children: [
-                        Icon(
-                          Icons.list,
-                          size: 16,
-                          color: Colors.white,
-                        ),
-                        SizedBox(
-                          width: 4,
-                        ),
-                        Expanded(
-                          child: Text(
-                            'Select prefered vehicle',
-                            style: TextStyle(
-                              fontSize: 14,
-                              fontWeight: FontWeight.bold,
-                              color: Colors.white,
-                            ),
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        ),
-                      ],
-                    ),
-                    items: vehicle_type! .map((item) => DropdownMenuItem<String>(
-                      value: item.brand.toString(),
-                      child: Text(
-                        item.brand.toString(),
-                        style: const TextStyle(
-                          fontSize: 14,
-                          fontWeight: FontWeight.bold,
-                          color: Colors.white,
-                        ),
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    )) .toList(),
-                    value: selected_vehicle_type,
-                    onChanged: (value) {
-                      setState(() {
-                        selected_vehicle_type  = value!;
-                      });
-                    },
-                    buttonStyleData: ButtonStyleData(
-                      height: 50,
-                      width: 160,
-                      padding: const EdgeInsets.only(left: 14, right: 14),
-                      decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(14),
-                        border: Border.all(
-                          color: Colors.black26,
-                        ),
-                        color: Globals.swatchColor,
-                      ),
-                      elevation: 2,
-                    ),
-                    iconStyleData: const IconStyleData(
-                      icon: Icon(
-                        Icons.arrow_forward_ios_outlined,
-                      ),
-                      iconSize: 14,
-                      iconEnabledColor: Colors.white,
-                      iconDisabledColor: Colors.grey,
-                    ),
-                    dropdownStyleData: DropdownStyleData(
-                      maxHeight: 200,
-                      padding: null,
-                      decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(14),
-                        color: Globals.swatchColor,
-                      ),
-                      elevation: 8,
-                      offset: const Offset(0, 0),
-                      scrollbarTheme: ScrollbarThemeData(
-                        radius: const Radius.circular(40),
-                        thickness: MaterialStateProperty.all<double>(6),
-                        thumbVisibility: MaterialStateProperty.all<bool>(true),
-                      ),
-                    ),
-                    menuItemStyleData: const MenuItemStyleData(
-                      height: 40,
-                      padding: EdgeInsets.only(left: 14, right: 14),
-                    ),
-                  ),
-                ),
-              ),
-              SizedBox(height: 10,),
-              Container(
-                margin: EdgeInsets.fromLTRB(10, 20, 5, 10),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(AppLanguageController.instance.translateDerivedText('reservation'), style: TextStyle(fontWeight: FontWeight.bold, fontSize: 20, color: Color(0xFF62839B)),),
-                          season!=null? Text("${AppLanguageController.instance.translateDerivedText('season')}: ${season!.season}", style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12, color: Color(0xFF62839B)),):Container(),
-                        ],
-                      ),
-                    ),
-                    // Was a bare 40px calendar icon beside an untappable date -
-                    // the most consequential field on the screen and the least
-                    // discoverable thing on it. Now one labelled target that
-                    // shows the date and says it can be changed.
-                    OutlinedButton.icon(
-                      style: OutlinedButton.styleFrom(
-                        foregroundColor: Globals.swatchColor,
-                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 12),
-                      ),
-                      onPressed: () async {
-                      DateTime? pickedDate = await showDatePicker(
-                        context: context,
-                        initialDate:DateTime.parse(season!.date)  , //get today's date
-                        firstDate:DateTime.now(), //DateTime.now() - not to allow to choose before today.
-                        lastDate: DateTime.now().add(Duration(days: 730)),
-                      );
-                      if(pickedDate!=null){
-                        int timed=int.parse(DateFormat('yyyyMMdd').format(pickedDate!).toString());
-                        setState(() {
-                          season=null;
-                          if(packageDetails!.seasons.where((i) => i.season == "High").toList().isNotEmpty) {
-                            if (packageDetails!.seasons.where((i) => i.season == "High")
-                                .toList()[0].start <= timed &&
-                                packageDetails!.seasons.where((i) => i
-                                    .season == "High")
-                                    .toList()[0].end >= timed) {
-                              season = packageDetails!
-                                  .seasons
-                                  .where((i) => i.season == "High")
-                                  .toList()
-                                  .length > 0 ? Season(
-                                  season: packageDetails!.seasons.where((
-                                      i) => i.season == "High")
-                                      .toList()[0].season,
-                                  start: packageDetails!.seasons.where((
-                                      i) => i.season == "High")
-                                      .toList()[0].start,
-                                  end: packageDetails!.seasons.where((i) =>
-                                  i.season == "High")
-                                      .toList()[0].end,
-                                  date: DateFormat('yyyy-MM-dd').format(
-                                      pickedDate!)) : null;
-                            }
-                          }
-                          if(packageDetails!.seasons.where((i) => i.season == "Mid").toList().isNotEmpty) {
-                            if (season == null) {
-                              if (packageDetails!.seasons.where((i) => i.season == "Mid")
-                                  .toList()[0].start <= timed &&
-                                  packageDetails!.seasons.where((i) => i.season == "Mid")
-                                      .toList()[0].end >= timed) {
-                                season = packageDetails!
-                                    .seasons
-                                    .where((i) => i.season == "Mid")
-                                    .toList()
-                                    .length > 0 ? Season(
-                                    season: packageDetails!.seasons.where((i) => i.season == "Mid")
-                                        .toList()[0].season,
-                                    start: packageDetails!.seasons.where((i) => i.season == "Mid")
-                                        .toList()[0].start,
-                                    end: packageDetails!.seasons.where((i) => i.season == "Mid")
-                                        .toList()[0].end,
-                                    date: DateFormat('yyyy-MM-dd').format(pickedDate!)) : null;
-                              }
-                            }
-                          }
-                            if(packageDetails!.seasons.where((i) => i.season == "Low") .toList().isNotEmpty) {
-                              if (season == null) {
-                                if (packageDetails!.seasons.where((i) =>
-                                i.season == "Low")
-                                    .toList()[0].start <= timed &&
-                                    packageDetails!.seasons.where((i) => i
-                                        .season == "Low")
-                                        .toList()[0].end >= timed) {
-                                  season = packageDetails!
-                                      .seasons
-                                      .where((i) => i.season == "Low")
-                                      .toList()
-                                      .length > 0 ? Season(
-                                      season: packageDetails!.seasons.where((
-                                          i) => i.season == "Low").toList()[0]
-                                          .season,
-                                      start: packageDetails!.seasons.where((
-                                          i) => i.season == "Low").toList()[0]
-                                          .start,
-                                      end: packageDetails!.seasons.where((
-                                          i) => i.season == "Low").toList()[0]
-                                          .end,
-                                      date: DateFormat('yyyy-MM-dd').format(
-                                          pickedDate!)) : null;
-                                }
-                              }
-                            }
-
-                          season!.date=DateFormat('yyyy-MM-dd').format(pickedDate!);
-
-
-                        });
-                      }
-                      },
-                      icon: const Icon(Icons.calendar_month, size: 18),
-                      label: Text(
-                        "${season!.date}  ·  ${AppLanguageController.instance.translateDerivedText('change')}",
-                        style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13),
-                      ),
-                    )
-                  ],
-                ),
-              ),
-              Divider(height: 2, thickness: 0.5,),
-              SizedBox(height: 10,),
-              Container(
-                margin: EdgeInsets.only(left: 20),
-                child: Column(
-                  children: [
-                    Row(children: [
-                      SizedBox(width: 100, child: Text("${AppLanguageController.instance.translateDerivedText('start date')}:")),
-                      SizedBox(width: 10,),
-                      Text("${season!.date}"),
-                    ],),
-                    Row(children: [
-                      SizedBox(width: 100,child: Text("${AppLanguageController.instance.translateDerivedText('end date')}:")),
-                      SizedBox(width: 10,),
-                      Text("${DateFormat('yyyy-MM-dd').format(_packageEndDate(season!))}"),
-                    ],),
-                    Row(children: [
-                      SizedBox(width: 100,child: Text("${AppLanguageController.instance.translateDerivedText('duration')}:")),
-                      SizedBox(width: 10,),
-                      Text("${packageDetails!.days} ${AppLanguageController.instance.translateDerivedText('days')}"),
-                    ],),
-                  ],
-                ),
-              ),
-              SizedBox(height: 10,),
-              Container(
-                margin: EdgeInsets.all(20),
-                child: TextFormField(
-                  validator: (value) {
-                    if (value == null || value.isEmpty) {
-                      return '';
-                    }
-                    return null;
-                  },
-                  controller: txtAdditionRequest,
-                  decoration: InputDecoration(
-                    border: OutlineInputBorder(),
-                    labelText: AppLanguageController.instance.translateDerivedText('additional booking request'),
-
-                  ),
-                  keyboardType: TextInputType.multiline,
-                  minLines: 3,//Normal textInputField will be displayed
-                  maxLines: null,
-                ),
-              ),
-              SizedBox(height: 10,)
             ],
           ),
         ),
-        SizedBox(height: 30,),
+        Container(
+          width: double.infinity,
+          margin: EdgeInsets.only(left: 20, right: 20),
+          child: DropdownButtonHideUnderline(
+            child: DropdownButton2(
+              isExpanded: true,
+              hint: Row(
+                children: [
+                  Icon(
+                    Icons.list,
+                    size: 16,
+                    color: Colors.white,
+                  ),
+                  SizedBox(
+                    width: 4,
+                  ),
+                  Expanded(
+                    child: Text(
+                      'Select prefered vehicle',
+                      style: TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.bold,
+                        color: Colors.white,
+                      ),
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                ],
+              ),
+              items: vehicle_type!
+                  .map((item) => DropdownMenuItem<String>(
+                        value: item.brand.toString(),
+                        child: Text(
+                          item.brand.toString(),
+                          style: const TextStyle(
+                            fontSize: 14,
+                            fontWeight: FontWeight.bold,
+                            color: Colors.white,
+                          ),
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ))
+                  .toList(),
+              value: selected_vehicle_type,
+              onChanged: (value) {
+                setState(() {
+                  selected_vehicle_type = value!;
+                });
+              },
+              buttonStyleData: ButtonStyleData(
+                height: 50,
+                width: 160,
+                padding: const EdgeInsets.only(left: 14, right: 14),
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(
+                    color: Colors.black26,
+                  ),
+                  color: Globals.swatchColor,
+                ),
+                elevation: 2,
+              ),
+              iconStyleData: const IconStyleData(
+                icon: Icon(
+                  Icons.arrow_forward_ios_outlined,
+                ),
+                iconSize: 14,
+                iconEnabledColor: Colors.white,
+                iconDisabledColor: Colors.grey,
+              ),
+              dropdownStyleData: DropdownStyleData(
+                maxHeight: 200,
+                padding: null,
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(14),
+                  color: Globals.swatchColor,
+                ),
+                elevation: 8,
+                offset: const Offset(0, 0),
+                scrollbarTheme: ScrollbarThemeData(
+                  radius: const Radius.circular(40),
+                  thickness: MaterialStateProperty.all<double>(6),
+                  thumbVisibility: MaterialStateProperty.all<bool>(true),
+                ),
+              ),
+              menuItemStyleData: const MenuItemStyleData(
+                height: 40,
+                padding: EdgeInsets.only(left: 14, right: 14),
+              ),
+            ),
+          ),
+        ),
+        SizedBox(
+          height: 10,
+        ),
+        Container(
+          margin: EdgeInsets.fromLTRB(10, 20, 5, 10),
+          child: Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      AppLanguageController.instance
+                          .translateDerivedText('reservation'),
+                      style: TextStyle(
+                          fontWeight: FontWeight.bold,
+                          fontSize: 20,
+                          color: Color(0xFF62839B)),
+                    ),
+                    season != null && season!.season.isNotEmpty
+                        ? Text(
+                            "${AppLanguageController.instance.translateDerivedText('season')}: ${season!.season}",
+                            style: TextStyle(
+                                fontWeight: FontWeight.bold,
+                                fontSize: 12,
+                                color: Color(0xFF62839B)),
+                          )
+                        : Container(),
+                  ],
+                ),
+              ),
+              // Was a bare 40px calendar icon beside an untappable date -
+              // the most consequential field on the screen and the least
+              // discoverable thing on it. Now one labelled target that
+              // shows the date and says it can be changed.
+              OutlinedButton.icon(
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: Globals.swatchColor,
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 10, vertical: 12),
+                ),
+                onPressed: () async {
+                  DateTime? pickedDate = await showDatePicker(
+                    context: context,
+                    initialDate:
+                        DateUtils.dateOnly(DateTime.parse(season!.date))
+                                .isBefore(DateUtils.dateOnly(DateTime.now()))
+                            ? DateUtils.dateOnly(DateTime.now())
+                            : DateTime.parse(season!.date),
+                    firstDate: DateTime
+                        .now(), //DateTime.now() - not to allow to choose before today.
+                    lastDate: DateTime.now().add(Duration(days: 730)),
+                  );
+                  if (pickedDate != null) {
+                    setState(() => season = _seasonOn(pickedDate));
+                  }
+                },
+                icon: const Icon(Icons.calendar_month, size: 18),
+                label: Text(
+                  "${season!.date}  Â·  ${AppLanguageController.instance.translateDerivedText('change')}",
+                  style: const TextStyle(
+                      fontWeight: FontWeight.w600, fontSize: 13),
+                ),
+              )
+            ],
+          ),
+        ),
+        Divider(
+          height: 2,
+          thickness: 0.5,
+        ),
+        SizedBox(
+          height: 10,
+        ),
+        Container(
+          margin: EdgeInsets.only(left: 20),
+          child: Column(
+            children: [
+              Row(
+                children: [
+                  SizedBox(
+                      width: 100,
+                      child: Text(
+                          "${AppLanguageController.instance.translateDerivedText('start date')}:")),
+                  SizedBox(
+                    width: 10,
+                  ),
+                  Text("${season!.date}"),
+                ],
+              ),
+              Row(
+                children: [
+                  SizedBox(
+                      width: 100,
+                      child: Text(
+                          "${AppLanguageController.instance.translateDerivedText('end date')}:")),
+                  SizedBox(
+                    width: 10,
+                  ),
+                  Text(
+                      "${DateFormat('yyyy-MM-dd').format(_packageEndDate(season!))}"),
+                ],
+              ),
+              Row(
+                children: [
+                  SizedBox(
+                      width: 100,
+                      child: Text(
+                          "${AppLanguageController.instance.translateDerivedText('duration')}:")),
+                  SizedBox(
+                    width: 10,
+                  ),
+                  Text(
+                      "${packageDetails!.days} ${AppLanguageController.instance.translateDerivedText('days')}"),
+                ],
+              ),
+            ],
+          ),
+        ),
+        Container(
+          margin: const EdgeInsets.fromLTRB(20, 10, 20, 0),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                  AppLanguageController.instance
+                      .translateDerivedText('contact'),
+                  style: const TextStyle(
+                      fontWeight: FontWeight.bold,
+                      fontSize: 20,
+                      color: Color(0xFF62839B))),
+              const SizedBox(height: 10),
+              TextFormField(
+                controller: txtContactPhone,
+                keyboardType: TextInputType.phone,
+                onChanged: (_) => setState(() {}),
+                decoration: const InputDecoration(
+                    border: OutlineInputBorder(), labelText: 'Contact phone *'),
+              ),
+              const SizedBox(height: 10),
+              TextFormField(
+                controller: txtContactEmail,
+                keyboardType: TextInputType.emailAddress,
+                decoration: const InputDecoration(
+                    border: OutlineInputBorder(), labelText: 'Email'),
+              ),
+            ],
+          ),
+        ),
+        SizedBox(
+          height: 10,
+        ),
+        Container(
+          margin: EdgeInsets.all(20),
+          child: TextFormField(
+            validator: (value) {
+              if (value == null || value.isEmpty) {
+                return '';
+              }
+              return null;
+            },
+            controller: txtAdditionRequest,
+            decoration: InputDecoration(
+              border: OutlineInputBorder(),
+              labelText: AppLanguageController.instance
+                  .translateDerivedText('additional booking request'),
+            ),
+            keyboardType: TextInputType.multiline,
+            minLines: 3, //Normal textInputField will be displayed
+            maxLines: null,
+          ),
+        ),
+        SizedBox(
+          height: 10,
+        ),
+        SizedBox(
+          height: 30,
+        ),
         Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
@@ -3724,89 +3955,107 @@ class MyApp extends State<TourPackageReservation> with TickerProviderStateMixin,
                 heroTag: "tour_package_reservation_4",
                 backgroundColor: Globals.swatchColor,
                 foregroundColor: Colors.white,
-                onPressed: (){
+                onPressed: () {
                   setState(() {
-                    activeStep=1;
+                    activeStep = 1;
                   });
-                }, label: Row(
-                children: [
-                  Icon(Icons.arrow_back_ios_new),
-                  SizedBox(width: 10,),
-                  Text(AppLanguageController.instance.translateDerivedText('previous')),
-                ],
-              ) ,
+                },
+                label: Row(
+                  children: [
+                    Icon(Icons.arrow_back_ios_new),
+                    SizedBox(
+                      width: 10,
+                    ),
+                    Text(AppLanguageController.instance
+                        .translateDerivedText('previous')),
+                  ],
+                ),
               ),
             ),
-            SizedBox(width: 20,),
+            SizedBox(
+              width: 20,
+            ),
             Container(
               width: 150,
               height: 50,
               child: FloatingActionButton.extended(
                 heroTag: "tour_package_reservation_5",
-                backgroundColor:Globals.busy==true?Colors.grey: Globals.swatchColor,
+                backgroundColor:
+                    Globals.busy == true ? Colors.grey : Globals.swatchColor,
                 foregroundColor: Colors.white,
-                onPressed: Globals.busy==true?null:
-                ()   async {
-                  final completion = _validateBookingCompletion();
-                  if (completion["complete"] != true) {
-                    setState(() {
-                      activeStep = completion["step"] as int;
-                    });
-                    if (mounted) {
-                      showDialog(
-                        context: context,
-                        builder: (BuildContext context) {
-                          return AlertDialog(
-                            title: Text(AppLanguageController.instance.translateDerivedText('error')),
-                            content: Text(AppLanguageController.instance.translateDerivedText(completion["message"] as String)),
-                            actions: <Widget>[
-                              ElevatedButton(
-                                child: Text(AppLanguageController.instance.translateDerivedText('ok')),
-                                onPressed: () {
-                                  Navigator.of(context).pop();
-                                },
-                              ),
-                            ],
-                          );
-                        },
-                      );
-                    }
-                    return;
-                  }
-                  if (!await _reviewPackageRequest() || !mounted) {
-                    return;
-                  }
-                  setState(() {
-                    Globals.busy=true;
-                  });
-                  List<Person> persons=[];
-                  residence!.forEach((e) { persons.addAll(e.persons);});
+                onPressed: Globals.busy == true
+                    ? null
+                    : () async {
+                        final completion = _validateBookingCompletion();
+                        if (completion["complete"] != true) {
+                          setState(() {
+                            activeStep = completion["step"] as int;
+                          });
+                          if (mounted) {
+                            showDialog(
+                              context: context,
+                              builder: (BuildContext context) {
+                                return AlertDialog(
+                                  title: Text(AppLanguageController.instance
+                                      .translateDerivedText('error')),
+                                  content: Text(AppLanguageController.instance
+                                      .translateDerivedText(
+                                          completion["message"] as String)),
+                                  actions: <Widget>[
+                                    ElevatedButton(
+                                      child: Text(AppLanguageController.instance
+                                          .translateDerivedText('ok')),
+                                      onPressed: () {
+                                        Navigator.of(context).pop();
+                                      },
+                                    ),
+                                  ],
+                                );
+                              },
+                            );
+                          }
+                          return;
+                        }
+                        if (!await _reviewPackageRequest() || !mounted) {
+                          return;
+                        }
+                        setState(() {
+                          Globals.busy = true;
+                        });
+                        List<Person> persons = [];
+                        residence!.forEach((e) {
+                          persons.addAll(e.persons);
+                        });
 
-                  packageReservation=PackageReservation(
-                      packageid: widget.packageid,
-                      package: widget.package_name,
-                      residence: Globals.residence ,
-                      start_date: season!.date,
-                      end_date: "${DateFormat('yyyy-MM-dd').format(_packageEndDate(season!))}",
-                      currency: Globals.currency!,
-                      amount_due: "",
-                      tourist_manifest: persons,
-                      entity_type: "package",
-                      additional_info: txtAdditionRequest.text,
-                      room_order: packageDetails!.charges!.room_order
-                  );
-                    await makeReservation(packageReservation!).then((value){
-                      if(value==true){
-                        Navigator.of(context).pop(true);
-                      }
-                    });
-                }, label: Row(
-                children: [
-                  Text(AppLanguageController.instance.translateDerivedText('make reservation')),
-                  SizedBox(width: 10,),
-                  Globals.busy==true?LoadingAnimation(20):Container(),
-                ],
-              ) ,
+                        packageReservation = PackageReservation(
+                            packageid: widget.packageid,
+                            package: widget.package_name,
+                            residence: Globals.residence,
+                            start_date: season!.date,
+                            end_date:
+                                "${DateFormat('yyyy-MM-dd').format(_packageEndDate(season!))}",
+                            currency: Globals.currency!,
+                            tourist_manifest: persons,
+                            entity_type: "package",
+                            additional_info: txtAdditionRequest.text,
+                            room_order: packageDetails!.charges!.room_order);
+                        await makeReservation(packageReservation!)
+                            .then((value) {
+                          if (value == true) {
+                            Navigator.of(context).pop(true);
+                          }
+                        });
+                      },
+                label: Row(
+                  children: [
+                    Text(AppLanguageController.instance
+                        .translateDerivedText('make reservation')),
+                    SizedBox(
+                      width: 10,
+                    ),
+                    Globals.busy == true ? LoadingAnimation(20) : Container(),
+                  ],
+                ),
               ),
             ),
           ],
@@ -3815,100 +4064,32 @@ class MyApp extends State<TourPackageReservation> with TickerProviderStateMixin,
     );
   }
 
-
-  Future<void> fetchPackage() async {
-    setState(() {
-      Globals.busy= true;
-      loaded=false;
-    });
-    String param="rid="+json.encode({
-      "HTTP_USER_AGENT":"ANDROID",
-      "act": "get_tourism",
-      "do": "load_package",
-      "imei":Globals.deviceid
-    });
-    Map<String, String> headers = {"Content-Type": "application/x-www-form-urlencoded" };
-    String response = await httpClient.postPage( Globals.server + "get_tourism.php", param, headers);
-
-    appLog("Response --> $response");
-    if(response!="") {
-      Map<String, dynamic> http_response = json.decode(response);
-      if (http_response["status"] == "Ok") {
-        applyState(() {
-          package=List.from(http_response["data"]).map((e) => Package(
-              id: e[0],
-              package: e[1],
-              description: e[2],
-              days: e[3],
-              rating: e[4],
-              images: List.from(e[5]),
-              sites: e[6],
-              charges: e[7].length>0? Charges(
-                  resident: List.from(e[7]["resident"]).map((j) => AgeGroup(
-                    agegroup: j["age_group"],
-                    costs:   List.from(  j["charges"] ).map((k) =>Cost(currency: k["currency"], amount: k["amount"])).toList()
-                  )).toList(),
-                  nonresident: List.from(e[7]["nonresident"]).map((j) => AgeGroup(
-                      agegroup: j["age_group"],
-                      costs:  List.from(  j["charges"] ).map((k) =>Cost(currency: k["currency"], amount: k["amount"])).toList()
-                  )).toList(),
-
-              ):null,
-          )).toList();
-        });
-      }else{
-        if(mounted) {
-          showDialog(
-            context: context,
-            builder: (BuildContext context) {
-              return AlertDialog(
-                title: Text(AppLanguageController.instance.translateDerivedText('error')),
-                content: Text("${http_response["statusMessage"]}"),
-                actions: <Widget>[
-                  TextButton(child: Text(AppLanguageController.instance.translateDerivedText('Retry')),
-                    onPressed: () {
-                      Navigator.of(context).pop();
-                      fetchPackage();
-                    },
-                  ),
-                  ElevatedButton(child: Text(AppLanguageController.instance.translateDerivedText('ok')),
-                    onPressed: () {
-                      Navigator.of(context).pop();
-                    },
-                  ),
-                ],
-              );
-            },);
-        }
-      }
-    }
-    applyState(() {
-      Globals.busy=false;
-      loaded=true;
-    });
-  }
   Future<void> fetchPackageDetails() async {
     setState(() {
-      Globals.busy= true;
-      loaded=false;
+      Globals.busy = true;
+      loaded = false;
     });
-    String param="rid="+json.encode({
-      "HTTP_USER_AGENT":"ANDROID",
-      "act": "get_tourism",
-      "do": "load_package_details",
-      "imei":Globals.deviceid,
-      "packageid":widget.packageid
-    });
-    Map<String, String> headers = {"Content-Type": "application/x-www-form-urlencoded" };
-    String response = await httpClient.postPage( Globals.server + "get_tourism.php", param, headers);
+    String param = "rid=" +
+        json.encode({
+          "HTTP_USER_AGENT": "ANDROID",
+          "act": "get_tourism",
+          "do": "load_package_details",
+          "imei": Globals.deviceid,
+          "packageid": widget.packageid
+        });
+    Map<String, String> headers = {
+      "Content-Type": "application/x-www-form-urlencoded"
+    };
+    String response = await httpClient.postPage(
+        Globals.server + "get_tourism.php", param, headers);
 
     appLog("Response --> $response");
-    if(response!="") {
+    if (response != "") {
       Map<String, dynamic> http_response = json.decode(response);
       if (http_response["status"] == "Ok") {
-        List<dynamic> e=List.from(http_response["data"]);
+        List<dynamic> e = List.from(http_response["data"]);
         applyState(() {
-          packageDetails= PackageDetails(
+          packageDetails = PackageDetails(
             id: e[0].toString(),
             package: e[1].toString(),
             description: e[2].toString(),
@@ -3916,307 +4097,264 @@ class MyApp extends State<TourPackageReservation> with TickerProviderStateMixin,
             rating: e[4].toString(),
             images: List.from(e[5]),
             sites: e[6].toString(),
-            destinations:List.from(e[7]).map((e) => Destination(
-                id: e[0],
-                packageid: e[1],
-                day: e[2],
-                day_description: e[3],
-                itinerary: e[4],
-                trip_type: e[5],
-                origin_type: e[6],
-                origin: e[7],
-                origin_latlng: e[8],
-                originid: e[9],
-                destination_type: e[10],
-                destination: e[11],
-                destination_latlng: e[12],
-                destinationid: e[13],
-                travel_mode: e[14],
-                travel_distance: e[15],
-                travel_duration: e[16],
-                travel_starttime: e[17],
-                travel_endtime: e[18],
-                destination_starttime: e[19],
-                destination_endtime: e[20],
-                destination_activities: List.from(e[21] ).map((e) => DestinationActivities(id: e[0], name: e[1], county: e[2], details: e[3], images: List.from(e[4]))).toList(),
-                destination_transport_mode: e[22],
-                destination_index: e[23],
-                images: List.from(e[24]),
-                site_details: List.from(e[25]).isNotEmpty? SiteDetails(
-                    id: e[25][0],
-                    name: e[25][1],
-                    county: e[25][2],
-                    contact: e[25][3],
-                    details: e[25][4],
-                    latlng: List.from(e[25][5]).isNotEmpty? LatLng(double.parse(e[25][5][0]), double.parse(e[25][5][1])) :null,
-                    geofence:  List.from(e[25][6]).isNotEmpty? List.from(e[25][6]).map((i) => LatLng(i[0], i[1])).toList():null,
-                    website: e[25][7],
-                    location: e[25][8],
-                    site_type: e[25][9]
-                ):null ,
-            )).toList(),
-            charges: e[8].length>0 ? Charges(
-                resident: (){
-                  //log(json.encode(e));
+            destinations: List.from(e[7])
+                .map((e) => Destination(
+                      id: e[0],
+                      packageid: e[1],
+                      day: e[2],
+                      day_description: e[3],
+                      itinerary: e[4],
+                      trip_type: e[5],
+                      origin_type: e[6],
+                      origin: e[7],
+                      origin_latlng: e[8],
+                      originid: e[9],
+                      destination_type: e[10],
+                      destination: e[11],
+                      destination_latlng: e[12],
+                      destinationid: e[13],
+                      travel_mode: e[14],
+                      travel_distance: e[15],
+                      travel_duration: e[16],
+                      travel_starttime: e[17],
+                      travel_endtime: e[18],
+                      destination_starttime: e[19],
+                      destination_endtime: e[20],
+                      destination_activities: List.from(e[21])
+                          .where((activity) =>
+                              activity is List && activity.length >= 5)
+                          .map((e) => DestinationActivities(
+                                id: e[0],
+                                name: e[1],
+                                county: e[2],
+                                details: e[3],
+                                images: List.from(e[4]),
+                              ))
+                          .toList(),
+                      destination_transport_mode: e[22],
+                      destination_index: e[23],
+                      images: List.from(e[24]),
+                      site_details: List.from(e[25]).isNotEmpty
+                          ? SiteDetails(
+                              id: e[25][0],
+                              name: e[25][1],
+                              county: e[25][2],
+                              contact: e[25][3],
+                              details: e[25][4],
+                              latlng: List.from(e[25][5]).isNotEmpty
+                                  ? LatLng(double.parse(e[25][5][0]),
+                                      double.parse(e[25][5][1]))
+                                  : null,
+                              geofence: List.from(e[25][6]).isNotEmpty
+                                  ? List.from(e[25][6])
+                                      .map((i) => LatLng(i[0], i[1]))
+                                      .toList()
+                                  : null,
+                              website: e[25][7],
+                              location: e[25][8],
+                              site_type: e[25][9])
+                          : null,
+                    ))
+                .toList(),
+            charges: e[8].length > 0
+                ? Charges(
+                    resident: () {
+                      //log(json.encode(e));
 
-                  return List.from(e[8]["resident"]).map((j) => AgeGroup(
-                  agegroup: j["age_group"],
-                  costs:   List.from(  j["charges"] ).map((k) =>Cost(currency: k["currency"], amount: k["amount"])).toList() ,
-                )).toList();}(),
-                nonresident: List.from(e[8]["nonresident"]).map((j) => AgeGroup(
-                    agegroup: j["age_group"],
-                    costs:  List.from(  j["charges"] ).map((k) =>Cost(currency: k["currency"], amount: k["amount"])).toList()
-                )).toList()
-            ):null,
-            seasons:List.from(e[9]).length>0? List.from(e[9]).where((j) => List.from(j).isNotEmpty).map((j) => Season(season: j[0], start: j[1], end: j[2], date: http_response["dated"] )).toList():[],
-          ) ;
-          int timed=int.parse(http_response["timed"]);
-          if(packageDetails!.seasons.where((i) => i.season == "High")
-              .toList().length>0) {
-            if (packageDetails!.seasons.where((i) => i.season == "High")
-                .toList()[0].start <= timed &&
-                packageDetails!.seasons.where((i) => i.season == "High")
-                    .toList()[0].end >= timed) {
-              season = packageDetails!
-                  .seasons
-                  .where((i) => i.season == "High")
-                  .toList()
-                  .length > 0 ? Season(
-                  season: packageDetails!.seasons.where((i) =>
-                  i.season == "High")
-                      .toList()[0].season,
-                  start: packageDetails!.seasons.where((i) =>
-                  i.season == "High")
-                      .toList()[0].start,
-                  end: packageDetails!.seasons.where((i) => i.season == "High")
-                      .toList()[0].end, date: http_response["dated"]) : null;
-            }
-          }
-          if(packageDetails!.seasons.where((i) => i.season == "Mid")
-              .toList().length>0) {
-            if (season == null) {
-              if (packageDetails!.seasons.where((i) => i.season == "Mid")
-                  .toList()[0].start <= timed &&
-                  packageDetails!.seasons.where((i) => i.season == "Mid")
-                      .toList()[0].end >= timed) {
-                season = packageDetails!
-                    .seasons
-                    .where((i) => i.season == "Mid")
+                      return List.from(e[8]["resident"])
+                          .map((j) => AgeGroup(
+                                agegroup: j["age_group"],
+                                costs: List.from(j["charges"])
+                                    .map((k) => Cost(
+                                        currency: k["currency"],
+                                        amount: k["amount"]))
+                                    .toList(),
+                              ))
+                          .toList();
+                    }(),
+                    nonresident: List.from(e[8]["nonresident"])
+                        .map((j) => AgeGroup(
+                            agegroup: j["age_group"],
+                            costs: List.from(j["charges"])
+                                .map((k) => Cost(
+                                    currency: k["currency"],
+                                    amount: k["amount"]))
+                                .toList()))
+                        .toList())
+                : null,
+            seasons: List.from(e[9]).length > 0
+                ? List.from(e[9])
+                    .where((j) => List.from(j).isNotEmpty)
+                    .map((j) => Season(
+                        season: j[0],
+                        start: j[1],
+                        end: j[2],
+                        date: http_response["dated"]))
                     .toList()
-                    .length > 0 ? Season(
-                    season: packageDetails!.seasons.where((i) => i.season ==
-                        "Mid").toList()[0].season,
-                    start: packageDetails!.seasons.where((i) => i.season ==
-                        "Mid").toList()[0].start,
-                    end: packageDetails!.seasons.where((i) => i.season == "Mid")
-                        .toList()[0].end,
-                    date: http_response["dated"]) : null;
-              }
-            }
-          }
-          if(packageDetails!.seasons.where((i) => i.season == "Low")
-              .toList().length>0) {
-            if (season == null) {
-              if (packageDetails!.seasons.where((i) => i.season == "Low")
-                  .toList()[0].start <= timed &&
-                  packageDetails!.seasons.where((i) => i.season == "Low")
-                      .toList()[0].end >= timed) {
-                season = packageDetails!
-                    .seasons
-                    .where((i) => i.season == "Low")
-                    .toList()
-                    .length > 0 ? Season(
-                    season: packageDetails!.seasons.where((i) => i.season ==
-                        "Low").toList()[0].season,
-                    start: packageDetails!.seasons.where((i) => i.season ==
-                        "Low").toList()[0].start,
-                    end: packageDetails!.seasons.where((i) => i.season == "Low")
-                        .toList()[0].end,
-                    date: http_response["dated"]) : null;
-              }
-            }
-          }
-          if(Globals.residence=="resident") {
+                : [],
+          );
+          // Keeps a date already chosen (a pull to refresh must not undo it) and
+          // never a date in the past.
+          final serverDay = DateTime.parse(http_response["dated"]);
+          final chosenDay = season == null
+              ? serverDay
+              : DateTime.tryParse(season!.date) ?? serverDay;
+          season =
+              _seasonOn(chosenDay.isBefore(serverDay) ? serverDay : chosenDay);
+          if (Globals.residence == "resident") {
             residence = packageDetails!.charges!.resident;
-          }else{
+          } else {
             residence = packageDetails!.charges!.nonresident;
           }
-          if(packageDetails!.charges!.room_types==null ){
-            packageDetails!.charges!.room_types=["single", "double", "twin", "triple", "junior suite", "executive suite", "presidential suite" ].map((e) => Room(room_type: "${e}", persons: [],room_boarding_type: "")).toList() ;
+          if (packageDetails!.charges!.room_types == null) {
+            packageDetails!.charges!.room_types = [
+              "single",
+              "double",
+              "twin",
+              "triple",
+              "junior suite",
+              "executive suite",
+              "presidential suite"
+            ]
+                .map((e) => Room(
+                    room_type: "${e}", persons: [], room_boarding_type: ""))
+                .toList();
           }
 
-
-
-          if(Tourist.charges==null) {
-            if (packageDetails != null) {
-              if (packageDetails!.charges != null) {
-                if (Globals.residence == "resident") {
-                  packageDetails!.charges!.resident.where((i) => i.count != "0")
-                      .toList()
-                      .forEach((e) {
-                    final matchedCosts = e.costs
-                        .where((k) => k.currency == Globals.currency)
-                        .toList();
-                    final selectedAmount = matchedCosts.isNotEmpty
-                        ? matchedCosts.first.amount
-                        : (e.costs.isNotEmpty ? e.costs.first.amount : "0");
-                    cost = "${double.parse(selectedAmount) * double.parse(e.count)}";
-                  });
-                } else {
-                  packageDetails!.charges!.nonresident.where((i) =>
-                  i.count != "0").toList().forEach((e) {
-                    final matchedCosts = e.costs
-                        .where((k) => k.currency == Globals.currency)
-                        .toList();
-                    final selectedAmount = matchedCosts.isNotEmpty
-                        ? matchedCosts.first.amount
-                        : (e.costs.isNotEmpty ? e.costs.first.amount : "0");
-                    cost = "${double.parse(selectedAmount) * double.parse(e.count)}";
-                  });
-                }
-                if (cost == "0") {
-                  if (Globals.residence == "resident") {
-                    final adults = packageDetails!.charges!.resident
-                        .where((i) => i.agegroup.toLowerCase().trim() == "adult")
-                        .toList();
-                    if (adults.isNotEmpty) {
-                      final adult = adults.first;
-                      final adultCosts = adult.costs
-                          .where((k) => k.currency == Globals.currency)
-                          .toList();
-                      cost = adultCosts.isNotEmpty
-                          ? adultCosts.first.amount
-                          : (adult.costs.isNotEmpty ? adult.costs.first.amount : "0");
-                      adult.count = "1";
-                    }
-                  } else {
-                    final adults = packageDetails!.charges!.nonresident
-                        .where((i) => i.agegroup.toLowerCase().trim() == "adult")
-                        .toList();
-                    if (adults.isNotEmpty) {
-                      final adult = adults.first;
-                      final adultCosts = adult.costs
-                          .where((k) => k.currency == Globals.currency)
-                          .toList();
-                      cost = adultCosts.isNotEmpty
-                          ? adultCosts.first.amount
-                          : (adult.costs.isNotEmpty ? adult.costs.first.amount : "0");
-                      adult.count = "1";
-                    }
-                  }
-                }
-              }
-            }
-          }else{
-            packageDetails!.charges=Tourist.charges;
-            //Tourist.charges=null;
+          if (Tourist.charges != null) {
+            packageDetails!.charges = Tourist.charges;
           }
 
-          List<dynamic> i=List.from(http_response["hotel_type"]);
-          if(i.length>0){
-            hotel_type=List.from(http_response["hotel_type"]);
+          List<dynamic> i = List.from(http_response["hotel_type"]);
+          if (i.length > 0) {
+            hotel_type = List.from(http_response["hotel_type"]);
           }
-          List<dynamic> j=List.from(http_response["vehicle_type"]);
-          if(j.length>0){
-            vehicle_type=List.from(http_response["vehicle_type"]).map((e) => VehicleType(brand: e[0], type: List.from(e[1]))).toList();
+          List<dynamic> j = List.from(http_response["vehicle_type"]);
+          if (j.length > 0) {
+            vehicle_type = List.from(http_response["vehicle_type"])
+                .map((e) => VehicleType(brand: e[0], type: List.from(e[1])))
+                .toList();
           }
-
         });
-      }else{
-        if(mounted) {
+      } else {
+        if (mounted) {
           showDialog(
             context: context,
             builder: (BuildContext context) {
               return AlertDialog(
-                title: Text(AppLanguageController.instance.translateDerivedText('error')),
+                title: Text(AppLanguageController.instance
+                    .translateDerivedText('error')),
                 content: Text("${http_response["statusMessage"]}"),
                 actions: <Widget>[
-                  TextButton(child: Text(AppLanguageController.instance.translateDerivedText('Retry')),
+                  TextButton(
+                    child: Text(AppLanguageController.instance
+                        .translateDerivedText('Retry')),
                     onPressed: () {
                       Navigator.of(context).pop();
                       fetchPackageDetails();
                     },
                   ),
-                  ElevatedButton(child: Text(AppLanguageController.instance.translateDerivedText('ok')),
+                  ElevatedButton(
+                    child: Text(AppLanguageController.instance
+                        .translateDerivedText('ok')),
                     onPressed: () {
                       Navigator.of(context).pop();
                     },
                   ),
                 ],
               );
-            },);
+            },
+          );
         }
       }
     }
     applyState(() {
-      Globals.busy=false;
-      loaded=true;
+      Globals.busy = false;
+      loaded = true;
     });
   }
+
   Future<bool> makeReservation(PackageReservation pr) async {
     setState(() {
-      Globals.busy= true;
-      loaded=false;
+      Globals.busy = true;
+      loaded = false;
     });
 
-
-    String param="rid="+json.encode({
-      "HTTP_USER_AGENT":"ANDROID",
-      "act": "get_tourism",
-      "do": "reserve_package",
-      "package":{
-        "packageid": pr.packageid,
-        "package": pr.package,
-        "residence": pr.residence,
-        "currency": pr.currency,
-        "country_of_origin": Globals.country_of_residence.trim(),
-        "additional_info": pr.additional_info,
-        "amount_due": pr.amount_due,
-        "end_date": pr.end_date,
-        "entity_type": pr.entity_type,
-        "start_date": pr.start_date,
-        "room_order": pr.room_order.map((e) => {
-                        "room_type":e.room_type,
-                        "persons":e.persons.map((e) => {
-                            "names":e.names,
-                            "nationality":e.nationality,
-                            "agegroup":e.agegroup,
-                            "age":e.age,
-                          "passport":e.passport,
-                          "document_type":e.documentType,
-                          }).toList(),
-                        "boarding_type":e.room_boarding_type}).toList(),
-        "tourist_manifest": pr.tourist_manifest.map((e) => {
-          "names":e.names,
-          "nationality":e.nationality,
-          "agegroup":e.agegroup,
-          "age":e.age,
-          "passport":e.passport,
-          "document_type":e.documentType,
-        }).toList(),
-        "contact": Globals.mobile,
-        "email": Globals.email,
-        "prefered_vehicle_type": selected_vehicle_type,
-        "prefered_hotel_type": selected_hotel_type,
-        "arrival_mode":arrival_mode,
-        "arrival_mode_details":{
-          "country":txtCountry.text=="" ? Globals.country_of_residence.trim() : txtCountry.text,
-          "home_airport":arrival_mode=="Flight"? txtAirport.text:"",
-          "local_airport":arrival_mode!="Flight"? txtAirport.text:"",
-          "airline":"",
-        },
-        "departure_mode": departure_mode ?? "",
-        "departure_mode_details": {
-          "country": txtDepartureCountry.text == "" ? "Kenya" : txtDepartureCountry.text,
-          "home_airport": departure_mode == "Flight" ? txtDeparturePoint.text : "",
-          "local_airport": departure_mode != "Flight" ? txtDeparturePoint.text : "",
-          "airline": "",
-        },
-      },
-      "imei":Globals.deviceid
-    });
-    Map<String, String> headers = {"Content-Type": "application/x-www-form-urlencoded" };
-    String response = await httpClient.postPage( Globals.server + "get_tourism.php", param, headers);
+    String param = "rid=" +
+        json.encode({
+          "HTTP_USER_AGENT": "ANDROID",
+          "act": "get_tourism",
+          "do": "reserve_package",
+          "package": {
+            "packageid": pr.packageid,
+            "package": pr.package,
+            "residence": pr.residence,
+            "currency": pr.currency,
+            "country_of_origin": Globals.country_of_residence.trim(),
+            "additional_info": pr.additional_info,
+            "end_date": pr.end_date,
+            "entity_type": pr.entity_type,
+            "start_date": pr.start_date,
+            "room_order": pr.room_order
+                .map((e) => {
+                      "room_type": e.room_type,
+                      "persons": e.persons
+                          .map((e) => {
+                                "names": e.names,
+                                "nationality": e.nationality,
+                                "agegroup": e.agegroup,
+                                "age": e.age,
+                                "passport": e.passport,
+                                "document_type": e.documentType,
+                              })
+                          .toList(),
+                      "boarding_type": e.room_boarding_type
+                    })
+                .toList(),
+            "tourist_manifest": pr.tourist_manifest
+                .map((e) => {
+                      "names": e.names,
+                      "nationality": e.nationality,
+                      "agegroup": e.agegroup,
+                      "age": e.age,
+                      "passport": e.passport,
+                      "document_type": e.documentType,
+                    })
+                .toList(),
+            "contact": txtContactPhone.text.trim(),
+            "email": txtContactEmail.text.trim(),
+            "prefered_vehicle_type": selected_vehicle_type,
+            "prefered_hotel_type": selected_hotel_type,
+            "arrival_mode": arrival_mode,
+            "arrival_mode_details": {
+              "country": txtCountry.text == ""
+                  ? Globals.country_of_residence.trim()
+                  : txtCountry.text,
+              "home_airport": arrival_mode == "Flight" ? txtAirport.text : "",
+              "local_airport": arrival_mode == "Flight"
+                  ? txtKenyanArrivalAirport.text
+                  : txtAirport.text,
+              "airline": "",
+            },
+            "departure_mode": departure_mode ?? "",
+            "departure_mode_details": {
+              "country": txtDepartureCountry.text.trim().isEmpty
+                  ? _arrivalCountry()
+                  : txtDepartureCountry.text.trim(),
+              "home_airport":
+                  departure_mode == "Flight" ? txtDeparturePoint.text : "",
+              "local_airport":
+                  departure_mode != "Flight" ? txtDeparturePoint.text : "",
+              "airline": "",
+            },
+          },
+          "imei": Globals.deviceid
+        });
+    Map<String, String> headers = {
+      "Content-Type": "application/x-www-form-urlencoded"
+    };
+    String response = await httpClient.postPage(
+        Globals.server + "get_tourism.php", param, headers);
 
     appLog("Response --> $response");
 
@@ -4233,13 +4371,13 @@ class MyApp extends State<TourPackageReservation> with TickerProviderStateMixin,
       loaded = true;
     }
 
-    if(response=="") {
+    if (response == "") {
       // Empty body means the request never reached the API, or the API
       // answered with nothing. Either way the reservation did not happen and
       // the user has to be told, rather than left looking at a dead button.
       await _reservationErrorDialog(
         AppLanguageController.instance.translateDerivedText(
-          'could not reach the server. check your connection and try again'),
+            'could not reach the server. check your connection and try again'),
       );
       return false;
     }
@@ -4249,8 +4387,8 @@ class MyApp extends State<TourPackageReservation> with TickerProviderStateMixin,
       http_response = json.decode(response);
     } catch (_) {
       await _reservationErrorDialog(
-        AppLanguageController.instance.translateDerivedText(
-          'the server returned an unexpected response'),
+        AppLanguageController.instance
+            .translateDerivedText('the server returned an unexpected response'),
       );
       return false;
     }
@@ -4268,12 +4406,15 @@ class MyApp extends State<TourPackageReservation> with TickerProviderStateMixin,
           context: context,
           builder: (BuildContext context) {
             return AlertDialog(
-              title: Text(AppLanguageController.instance.translateDerivedText("successful reservation")),
-              content: Text(AppLanguageController.instance.translateDerivedText("reservation was completed successfuly")),
+              title: Text(AppLanguageController.instance
+                  .translateDerivedText("successful reservation")),
+              content: Text(AppLanguageController.instance.translateDerivedText(
+                  "reservation was completed successfuly")),
               actions: <Widget>[
                 if (newReservationId.isNotEmpty)
                   TextButton(
-                    child: Text(AppLanguageController.instance.translateDerivedText('view booking')),
+                    child: Text(AppLanguageController.instance
+                        .translateDerivedText('view booking')),
                     onPressed: () {
                       Navigator.of(context).pop();
                       // Clears the reservation form and package screens off
@@ -4281,20 +4422,24 @@ class MyApp extends State<TourPackageReservation> with TickerProviderStateMixin,
                       // complete harmlessly with null once removed this way.
                       Navigator.of(outerContext).pushAndRemoveUntil(
                         MaterialPageRoute(
-                          builder: (_) => BookingDetailScreen(bookingId: newReservationId),
+                          builder: (_) =>
+                              BookingDetailScreen(bookingId: newReservationId),
                         ),
                         (route) => route.isFirst,
                       );
                     },
                   ),
-                ElevatedButton(child: Text(AppLanguageController.instance.translateDerivedText('ok')),
+                ElevatedButton(
+                  child: Text(AppLanguageController.instance
+                      .translateDerivedText('ok')),
                   onPressed: () {
                     Navigator.of(context).pop();
                   },
                 ),
               ],
             );
-          },);
+          },
+        );
       }
       return true;
     }
@@ -4311,11 +4456,13 @@ class MyApp extends State<TourPackageReservation> with TickerProviderStateMixin,
       context: context,
       builder: (BuildContext context) {
         return AlertDialog(
-          title: Text(AppLanguageController.instance.translateDerivedText('error')),
+          title: Text(
+              AppLanguageController.instance.translateDerivedText('error')),
           content: Text(message),
           actions: <Widget>[
             ElevatedButton(
-              child: Text(AppLanguageController.instance.translateDerivedText('ok')),
+              child: Text(
+                  AppLanguageController.instance.translateDerivedText('ok')),
               onPressed: () {
                 Navigator.of(context).pop();
               },
@@ -4325,34 +4472,53 @@ class MyApp extends State<TourPackageReservation> with TickerProviderStateMixin,
       },
     );
   }
-
 }
 
-class Package{
+class Package {
   String id;
   String package;
   String description;
   String days;
   String rating;
   String sites;
-  Charges ?charges;
+  Charges? charges;
   List<String> images;
-  Package({required this.id,required this.package, required this.description, required this.days, required this.rating, required this.images, required this.sites, required this.charges});
+  Package(
+      {required this.id,
+      required this.package,
+      required this.description,
+      required this.days,
+      required this.rating,
+      required this.images,
+      required this.sites,
+      required this.charges});
 }
-class PackageDetails{
+
+class PackageDetails {
   String id;
   String package;
   String description;
   String days;
   String rating;
   String sites;
-  Charges ?charges;
+  Charges? charges;
   List<String> images;
   List<Destination> destinations;
   List<Season> seasons;
-  PackageDetails({required this.id,required this.package, required this.description, required this.days, required this.rating, required this.images, required this.sites, required this.destinations, required this.charges, required this.seasons});
+  PackageDetails(
+      {required this.id,
+      required this.package,
+      required this.description,
+      required this.days,
+      required this.rating,
+      required this.images,
+      required this.sites,
+      required this.destinations,
+      required this.charges,
+      required this.seasons});
 }
-class Destination{
+
+class Destination {
   String id;
   String packageid;
   String day;
@@ -4378,91 +4544,206 @@ class Destination{
   String destination_transport_mode;
   String destination_index;
   List<String> images;
-  SiteDetails ?site_details;
-  Destination({required this.id,required this.packageid,required this.day,required this.day_description,required this.itinerary,required this.trip_type,required this.origin_type,required this.origin,required this.origin_latlng,required this.originid,required this.destination_type,required this.destination,required this.destination_latlng,required this.destinationid,required this.travel_mode,required this.travel_distance,required this.travel_duration,required this.travel_starttime,required this.travel_endtime,required this.destination_starttime,required this.destination_endtime,required this.destination_activities,required this.destination_transport_mode,required this.destination_index,required this.images,required this.site_details});
+  SiteDetails? site_details;
+  Destination(
+      {required this.id,
+      required this.packageid,
+      required this.day,
+      required this.day_description,
+      required this.itinerary,
+      required this.trip_type,
+      required this.origin_type,
+      required this.origin,
+      required this.origin_latlng,
+      required this.originid,
+      required this.destination_type,
+      required this.destination,
+      required this.destination_latlng,
+      required this.destinationid,
+      required this.travel_mode,
+      required this.travel_distance,
+      required this.travel_duration,
+      required this.travel_starttime,
+      required this.travel_endtime,
+      required this.destination_starttime,
+      required this.destination_endtime,
+      required this.destination_activities,
+      required this.destination_transport_mode,
+      required this.destination_index,
+      required this.images,
+      required this.site_details});
 }
-class DestinationActivities{
+
+class DestinationActivities {
   String id;
   String name;
   String county;
   String details;
   List<String> images;
-  DestinationActivities({required this.id,required this.name,required this.county,required this.details,required this.images,});
+  DestinationActivities({
+    required this.id,
+    required this.name,
+    required this.county,
+    required this.details,
+    required this.images,
+  });
 }
+
 class SiteDetails {
   String id;
   String name;
   String county;
   String contact;
   String details;
-  LatLng ?latlng;
+  LatLng? latlng;
   List<LatLng>? geofence;
   String website;
   String location;
   String site_type;
-  SiteDetails({required this.id, required this.name,required this.county,required this.contact,required this.details,required this.latlng,required this.geofence,required this.website,required this.location,required this.site_type});
+  SiteDetails(
+      {required this.id,
+      required this.name,
+      required this.county,
+      required this.contact,
+      required this.details,
+      required this.latlng,
+      required this.geofence,
+      required this.website,
+      required this.location,
+      required this.site_type});
 }
 
-class Charges{
+class Charges {
   List<AgeGroup> resident;
   List<AgeGroup> nonresident;
-  List<Room> ?room_types;
-  List<String> ?room_boarding_type=null;
-  List<Room> room_order=[];
-  Charges({required this.resident,required this.nonresident });
+  List<Room>? room_types;
+  List<String>? room_boarding_type = null;
+  List<Room> room_order = [];
+  Charges({required this.resident, required this.nonresident});
 }
-class AgeGroup{
+
+class AgeGroup {
   String agegroup;
-  String count="0";
-  List<Person>  persons=[];
+  String count = "0";
+  List<Person> persons = [];
   List<Cost> costs;
   AgeGroup({required this.agegroup, required this.costs});
 }
-class Cost{
+
+class Cost {
   String currency;
   String amount;
   Cost({required this.currency, required this.amount});
 }
 
-class PackageReservation
-{
+class PackageReservation {
   String packageid;
   String package;
   String residence;
   String start_date;
   String end_date;
   String currency;
-  String amount_due;
   List<Person> tourist_manifest;
-  List<Room> room_order=[];
+  List<Room> room_order = [];
   String entity_type;
   String additional_info;
-  PackageReservation({ required this.packageid, required this.package, required this.residence, required this.start_date, required this.end_date,   required this.currency, required this.amount_due,  required this.tourist_manifest, required this.entity_type, required this.additional_info,required this.room_order });
+  PackageReservation(
+      {required this.packageid,
+      required this.package,
+      required this.residence,
+      required this.start_date,
+      required this.end_date,
+      required this.currency,
+      required this.tourist_manifest,
+      required this.entity_type,
+      required this.additional_info,
+      required this.room_order});
 }
 
-class Person{
+class Person {
   String names;
   String nationality;
   String passport;
   String age;
   String agegroup;
   String documentType;
-  Person({required this.names, required this.nationality, required this.passport, required this.age, required this.agegroup, this.documentType = "Passport"});
+  Person(
+      {required this.names,
+      required this.nationality,
+      required this.passport,
+      required this.age,
+      required this.agegroup,
+      this.documentType = "Passport"});
 }
-class Room{
+
+class Room {
   String room_type;
   String room_boarding_type;
   List<Person> persons;
-  Room({required this.room_type, required this.persons, required this.room_boarding_type,  });
+  Room({
+    required this.room_type,
+    required this.persons,
+    required this.room_boarding_type,
+  });
 }
-class Season{
+
+/// The season a date falls in: the first High, then Mid, then Low window that
+/// holds it. A package can publish several windows under one name, so every one
+/// is checked. A date no window covers still gets a season - an unnamed one -
+/// because the traveller must always be able to choose a date.
+Season seasonOn(List<Season> windows, DateTime day) {
+  final timed = int.parse(DateFormat('yyyyMMdd').format(day));
+  final date = DateFormat('yyyy-MM-dd').format(day);
+  for (final name in const ['High', 'Mid', 'Low']) {
+    for (final window in windows) {
+      if (window.season == name &&
+          window.start <= timed &&
+          window.end >= timed) {
+        return Season(
+            season: window.season,
+            start: window.start,
+            end: window.end,
+            date: date);
+      }
+    }
+  }
+  return Season(season: '', start: 0, end: 0, date: date);
+}
+
+/// How a party is split into rooms: each adult with a child while there are
+/// any, the remaining adults in pairs, then a single for an odd adult, then any
+/// children left over in pairs. One or two people to a room, never more.
+List<List<Person>> pairUpForRooms(List<Person> adults, List<Person> children) {
+  final a = List<Person>.of(adults);
+  final c = List<Person>.of(children);
+  final rooms = <List<Person>>[];
+  while (a.isNotEmpty && c.isNotEmpty) {
+    rooms.add([a.removeAt(0), c.removeAt(0)]);
+  }
+  while (a.length >= 2) {
+    rooms.add([a.removeAt(0), a.removeAt(0)]);
+  }
+  if (a.isNotEmpty) rooms.add([a.removeAt(0)]);
+  while (c.length >= 2) {
+    rooms.add([c.removeAt(0), c.removeAt(0)]);
+  }
+  if (c.isNotEmpty) rooms.add([c.removeAt(0)]);
+  return rooms;
+}
+
+class Season {
   int start;
   int end;
   String date;
   String season;
-  Season({required this.season,required this.start,required this.end,required this.date  });
+  Season(
+      {required this.season,
+      required this.start,
+      required this.end,
+      required this.date});
 }
-class VehicleType{
+
+class VehicleType {
   String brand;
   List<String> type;
   VehicleType({required this.brand, required this.type});

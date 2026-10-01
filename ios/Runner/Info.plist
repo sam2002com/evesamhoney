@@ -51,5 +51,7 @@
 	<string>This app needs microphone access to translate your speech.</string>
 	<key>NSSpeechRecognitionUsageDescription</key>
 	<string>This app needs speech recognition to translate your speech.</string>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>This app uses your location for the homepage compass and to check trip eligibility.</string>
 </dict>
 </plist>

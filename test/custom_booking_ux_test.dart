@@ -118,7 +118,12 @@ void main() {
     await tester.pumpWidget(const SizedBox());
     await tester.pumpAndSettle();
     final saved = jsonDecode(prefs.getString('custom_booking_plan_v1_ux-test')!);
-    expect(saved['stops'].single, stop);
+    // A draft saved before a hotel could have several rooms resumes as one room,
+    // and is saved back in the newer shape with the old fields kept.
+    expect(saved['stops'].single, {
+      ...stop,
+      'rooms': [{'type': 'Double', 'boarding': 'Half board'}],
+    });
     expect(client.submissions, 0);
   });
 
@@ -367,6 +372,250 @@ void main() {
     expect(find.text('Destination unavailable'), findsNothing);
     expect(find.text('Test Lodge'), findsOneWidget);
     expect(client.submissions, 0);
+    await tester.pumpWidget(const SizedBox());
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets('choosing hotel pops up the room requirements once', (tester) async {
+    await tester.pumpWidget(MaterialApp(home: CustomBookingScreen(seedTravellers: [
+      {'names': 'Ann', 'nationality': 'Kenya', 'passport': '1', 'age': '30', 'agegroup': 'Adult'},
+      {'names': 'Ben', 'nationality': 'Kenya', 'passport': '2', 'age': '31', 'agegroup': 'Adult'},
+      {'names': 'Cy', 'nationality': 'Kenya', 'passport': '3', 'age': '9', 'agegroup': 'Child'},
+    ])));
+    await tester.pumpAndSettle();
+    final addFirst = find.text('Add your first destination');
+    await tester.ensureVisible(addFirst);
+    await tester.pumpAndSettle();
+    await tester.tap(addFirst);
+    await tester.pumpAndSettle();
+    final t = AppLanguageController.instance.tr;
+    final dt = AppLanguageController.instance.translateDerivedText;
+    expect(find.text(dt('Rooms for this hotel')), findsNothing);
+    await tester.tap(find.byType(DropdownButtonFormField<String>));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(t('hotel')).last);
+    await tester.pumpAndSettle();
+    expect(find.text(dt('Rooms for this hotel')), findsOneWidget);
+    // it starts at the one room already there, and can be pushed up
+    final notice = find.byType(AlertDialog).last;
+    final plusStepper = find.descendant(of: notice, matching: find.byIcon(Icons.add_circle_outline));
+    await tester.tap(plusStepper);
+    await tester.pumpAndSettle();
+    await tester.tap(find.descendant(of: find.byType(AlertDialog).last, matching: find.byIcon(Icons.add_circle_outline)));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(FilledButton, '${dt("Add")} 3 ${dt("rooms")}'));
+    await tester.pumpAndSettle();
+    expect(find.text(dt('Rooms for this hotel')), findsNothing);
+    // the count chosen a moment ago carries into the hotel-picking popup
+    await tester.tap(find.text(t('select_location')).last);
+    await tester.pumpAndSettle();
+    expect(find.text('3 ${dt("rooms")}'), findsOneWidget);
+    await tester.enterText(find.widgetWithText(TextField, 'Search by name or location'), 'Test Lodge');
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(ListTile, 'Test Lodge'));
+    await tester.pumpAndSettle();
+    expect(find.text('${dt("Room")} 1'), findsOneWidget);
+    expect(find.text('${dt("Room")} 2'), findsOneWidget);
+    expect(find.text('${dt("Room")} 3'), findsOneWidget);
+    // switching away and back does not repeat the notice
+    await tester.tap(find.byType(DropdownButtonFormField<String>).first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(t('site')).last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byType(DropdownButtonFormField<String>).first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(t('hotel')).last);
+    await tester.pumpAndSettle();
+    expect(find.text(dt('Rooms for this hotel')), findsNothing);
+    await tester.pumpWidget(const SizedBox());
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets('room count cannot exceed the travellers on the booking', (tester) async {
+    // The screen starts with a single default traveller (the booker), so a
+    // fresh hotel stop is capped at one room until more travellers are added.
+    await tester.pumpWidget(const MaterialApp(home: CustomBookingScreen()));
+    await tester.pumpAndSettle();
+    final addFirst = find.text('Add your first destination');
+    await tester.ensureVisible(addFirst);
+    await tester.pumpAndSettle();
+    await tester.tap(addFirst);
+    await tester.pumpAndSettle();
+    final t = AppLanguageController.instance.tr;
+    final dt = AppLanguageController.instance.translateDerivedText;
+    await tester.tap(find.byType(DropdownButtonFormField<String>));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(t('hotel')).last);
+    await tester.pumpAndSettle();
+    final notice = find.byType(AlertDialog).last;
+    final plusStepper = find.descendant(
+        of: notice, matching: find.widgetWithIcon(IconButton, Icons.add_circle_outline));
+    expect(tester.widget<IconButton>(plusStepper).onPressed, isNull);
+    expect(find.text(dt('One room per traveller at most.')), findsOneWidget);
+    await tester.tap(find.widgetWithText(FilledButton, '${dt("Add")} 1 ${dt("room")}'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(t('select_location')).last);
+    await tester.pumpAndSettle();
+    await tester.enterText(find.widgetWithText(TextField, 'Search by name or location'), 'Test Lodge');
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(ListTile, 'Test Lodge'));
+    await tester.pumpAndSettle();
+    final addRoom = find.ancestor(
+        of: find.descendant(of: find.byType(AlertDialog), matching: find.byIcon(Icons.add)),
+        matching: find.byWidgetPredicate((w) => w is OutlinedButton));
+    expect(tester.widget<OutlinedButton>(addRoom).onPressed, isNull);
+    expect(find.text(dt('One room per traveller at most.')), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets('a room stops being offered once every traveller has one', (tester) async {
+    await tester.pumpWidget(MaterialApp(home: CustomBookingScreen(seedTravellers: [
+      {'names': 'Ann', 'nationality': 'Kenya', 'passport': '1', 'age': '30', 'agegroup': 'Adult'},
+      {'names': 'Ben', 'nationality': 'Kenya', 'passport': '2', 'age': '31', 'agegroup': 'Adult'},
+      {'names': 'Cy', 'nationality': 'Kenya', 'passport': '3', 'age': '9', 'agegroup': 'Child'},
+    ])));
+    await tester.pumpAndSettle();
+    final addFirst = find.text('Add your first destination');
+    await tester.ensureVisible(addFirst);
+    await tester.pumpAndSettle();
+    await tester.tap(addFirst);
+    await tester.pumpAndSettle();
+    final t = AppLanguageController.instance.tr;
+    final dt = AppLanguageController.instance.translateDerivedText;
+    await tester.tap(find.byType(DropdownButtonFormField<String>));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(t('hotel')).last);
+    await tester.pumpAndSettle();
+    // two rooms for three travellers - below the cap of three
+    await tester.tap(find.descendant(
+        of: find.byType(AlertDialog).last, matching: find.byIcon(Icons.add_circle_outline)));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(FilledButton, '${dt("Add")} 2 ${dt("rooms")}'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(t('select_location')).last);
+    await tester.pumpAndSettle();
+    await tester.enterText(find.widgetWithText(TextField, 'Search by name or location'), 'Test Lodge');
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(ListTile, 'Test Lodge'));
+    await tester.pumpAndSettle();
+    final addRoom = find.ancestor(
+        of: find.descendant(of: find.byType(AlertDialog), matching: find.byIcon(Icons.add)),
+        matching: find.byWidgetPredicate((w) => w is OutlinedButton));
+    expect(tester.widget<OutlinedButton>(addRoom).onPressed, isNotNull);
+    // tick everyone into the two rooms that exist
+    Future<void> tick(Finder finder) async {
+      await tester.ensureVisible(finder);
+      await tester.pumpAndSettle();
+      await tester.tap(finder);
+      await tester.pumpAndSettle();
+    }
+    await tick(find.widgetWithText(CheckboxListTile, 'Ann').first);
+    await tick(find.widgetWithText(CheckboxListTile, 'Ben').first);
+    await tick(find.widgetWithText(CheckboxListTile, 'Cy').last);
+    expect(tester.widget<OutlinedButton>(addRoom).onPressed, isNull);
+    expect(find.text(dt('Every traveller already has a room.')), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets('a second hotel starts from the rooming set at the first', (tester) async {
+    await tester.pumpWidget(MaterialApp(home: CustomBookingScreen(seedTravellers: [
+      {'names': 'Ann', 'nationality': 'Kenya', 'passport': '1', 'age': '30', 'agegroup': 'Adult'},
+      {'names': 'Ben', 'nationality': 'Kenya', 'passport': '2', 'age': '31', 'agegroup': 'Adult'},
+      {'names': 'Cy', 'nationality': 'Kenya', 'passport': '3', 'age': '9', 'agegroup': 'Child'},
+    ])));
+    await tester.pumpAndSettle();
+    final t = AppLanguageController.instance.tr;
+    final dt = AppLanguageController.instance.translateDerivedText;
+    Future<void> tick(Finder finder) async {
+      await tester.ensureVisible(finder);
+      await tester.pumpAndSettle();
+      await tester.tap(finder);
+      await tester.pumpAndSettle();
+    }
+
+    // First hotel: two rooms, Ann+Ben together, Cy on her own.
+    final addFirst = find.text('Add your first destination');
+    await tester.ensureVisible(addFirst);
+    await tester.pumpAndSettle();
+    await tester.tap(addFirst);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byType(DropdownButtonFormField<String>).first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(t('hotel')).last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.descendant(
+        of: find.byType(AlertDialog).last, matching: find.byIcon(Icons.add_circle_outline)));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(FilledButton, '${dt("Add")} 2 ${dt("rooms")}'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(t('select_location')).last);
+    await tester.pumpAndSettle();
+    await tester.enterText(find.widgetWithText(TextField, 'Search by name or location'), 'Test Lodge');
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(ListTile, 'Test Lodge'));
+    await tester.pumpAndSettle();
+    await tick(find.widgetWithText(CheckboxListTile, 'Ann').first);
+    await tick(find.widgetWithText(CheckboxListTile, 'Ben').first);
+    await tick(find.widgetWithText(CheckboxListTile, 'Cy').last);
+    await tester.tap(find.text('Done'));
+    await tester.pumpAndSettle();
+
+    // A second hotel offers the same grouping straight away.
+    final addAnother = find.text(dt('Add destination'));
+    await tester.ensureVisible(addAnother);
+    await tester.pumpAndSettle();
+    await tester.tap(addAnother);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byType(DropdownButtonFormField<String>).first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(t('hotel')).last);
+    await tester.pumpAndSettle();
+    expect(find.text(dt("Starting from who shared a room at your other hotel - "
+        "change the count or who is in each room below if this "
+        "one should be different.")), findsOneWidget);
+    // the stepper already reads 2, matching the first hotel, with no pushing needed
+    await tester.tap(find.widgetWithText(FilledButton, '${dt("Add")} 2 ${dt("rooms")}'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(t('select_location')).last);
+    await tester.pumpAndSettle();
+    await tester.enterText(find.widgetWithText(TextField, 'Search by name or location'), 'Test Lodge');
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(ListTile, 'Test Lodge'));
+    await tester.pumpAndSettle();
+    bool checked(String name, {required bool first}) {
+      final finder = find.widgetWithText(CheckboxListTile, name);
+      final tile = tester.widget<CheckboxListTile>(first ? finder.first : finder.last);
+      return tile.value ?? false;
+    }
+    expect(checked('Ann', first: true), isTrue);
+    expect(checked('Ben', first: true), isTrue);
+    expect(checked('Cy', first: false), isTrue);
+    await tester.pumpWidget(const SizedBox());
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets('a flight defaults the Kenyan airports to JKIA', (tester) async {
+    const location = MethodChannel('flutter.baseflow.com/geolocator');
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(location, (_) async => 1);
+    addTearDown(() => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(location, null));
+    await tester.pumpWidget(const MaterialApp(home: CustomBookingScreen(
+      seedKind: 'hotel', seedEntityId: 'hotel-1', seedDays: 3)));
+    await tester.pumpAndSettle();
+    final logistics = find.textContaining('In:');
+    await tester.ensureVisible(logistics);
+    await tester.pumpAndSettle();
+    await tester.tap(logistics);
+    await tester.pumpAndSettle();
+    final t = AppLanguageController.instance.translateDerivedText;
+    String textOf(String label) =>
+        tester.widget<TextField>(find.widgetWithText(TextField, t(label))).controller!.text;
+    expect(textOf('Kenyan arrival airport'), 'JKIA');
+    expect(textOf('Kenyan airport'), 'JKIA');
+    await tester.enterText(find.widgetWithText(TextField, t('Kenyan arrival airport')), 'Wilson');
+    await tester.pumpAndSettle();
+    expect(textOf('Kenyan arrival airport'), 'Wilson');
     await tester.pumpWidget(const SizedBox());
     await tester.pumpAndSettle();
   });

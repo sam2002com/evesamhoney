@@ -63,6 +63,11 @@ dependencies:
   app_links: ^6.3.2
   sensors_plus: 6.1.2
   flutter_tilt: ^3.3.1
+  # The homepage header compass dial - wraps the OS's own fused heading
+  # sensor (CLLocationManager on iOS, the rotation-vector sensor on
+  # Android) rather than hand-rolling tilt compensation from sensors_plus's
+  # raw accelerometer/magnetometer, which drifts badly unless calibrated.
+  flutter_compass: ^0.8.1
   speech_to_text: ^7.0.0
   flutter_tts: ^4.0.2
   permission_handler: ^11.3.1

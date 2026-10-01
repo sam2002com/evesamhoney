@@ -16,6 +16,7 @@ import 'faq_screen.dart';
 import 'complaints_screen.dart';
 
 import '../component/hero_atmosphere.dart';
+import '../component/compass_dial.dart';
 import '../weather.dart';
 import '../component/loading.dart';
 import '../component/safe_state.dart';
@@ -2019,34 +2020,44 @@ class MyApp extends State<ClientHomePage> with TickerProviderStateMixin, SafeSta
                         ],
                       ),
                     ),
-                    Card(
-                      color:  Colors.white,
-                      shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular( 50/2 ),
-                          side: new BorderSide(color: Globals.swatchColor, width: 1.0)
-                      ),
-                      elevation: 2,
-                      child: SizedBox(
-                        height: 50,
-                        width: 50,
-                        child: Container(
-                          margin: EdgeInsets.all(2),
-                          decoration: BoxDecoration(
-                            color: Colors.white,
-                            borderRadius:BorderRadius.all(Radius.circular(50/2)) ,
+                    SizedBox(
+                      width: 88,
+                      height: 88,
+                      child: Stack(
+                        alignment: Alignment.center,
+                        children: [
+                          const CompassDial(size: 88),
+                          Card(
+                            color:  Colors.white,
+                            shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular( 50/2 ),
+                                side: new BorderSide(color: Globals.swatchColor, width: 1.0)
+                            ),
+                            elevation: 2,
+                            child: SizedBox(
+                              height: 50,
+                              width: 50,
+                              child: Container(
+                                margin: EdgeInsets.all(2),
+                                decoration: BoxDecoration(
+                                  color: Colors.white,
+                                  borderRadius:BorderRadius.all(Radius.circular(50/2)) ,
+                                ),
+                                child:  ClipRRect(
+                                    borderRadius:BorderRadius.all(Radius.circular(50/2)) ,
+                                    child:Globals.image!=""? FadeInImage.assetNetwork( image: Globals.server+""+ Globals.image ,
+                                      fit: BoxFit.cover,
+                                      placeholder:  "assets/images/acc_avator.png"  ,imageErrorBuilder: (BuildContext, Object, StackTrace){
+                                        return Image.asset("assets/images/acc_avator.png" );
+                                      }, height:50, ): Image(
+                                        fit: BoxFit.cover,
+                                        image:  Image.asset("assets/images/acc_avator.png",   ).image
+                                    )
+                                ) ,
+                              ),
+                            ),
                           ),
-                          child:  ClipRRect(
-                              borderRadius:BorderRadius.all(Radius.circular(50/2)) ,
-                              child:Globals.image!=""? FadeInImage.assetNetwork( image: Globals.server+""+ Globals.image ,
-                                fit: BoxFit.cover,
-                                placeholder:  "assets/images/acc_avator.png"  ,imageErrorBuilder: (BuildContext, Object, StackTrace){
-                                  return Image.asset("assets/images/acc_avator.png" );
-                                }, height:50, ): Image(
-                                  fit: BoxFit.cover,
-                                  image:  Image.asset("assets/images/acc_avator.png",   ).image
-                              )
-                          ) ,
-                        ),
+                        ],
                       ),
                     ),
                   ],
@@ -2837,8 +2848,6 @@ class MyApp extends State<ClientHomePage> with TickerProviderStateMixin, SafeSta
                           itemCount: package!.length,
                           itemBuilder: (context, index) {
                             final e = package![index];
-                  final cost = adultCostForCurrency(e.charges);
-
                   final screenWidth = MediaQuery.of(context).size.width;
                   final cardWidth = screenWidth < 360 ? 160.0 : screenWidth < 420 ? 175.0 : 190.0;
                   final smallCard = cardWidth < 170;
@@ -2917,16 +2926,6 @@ class MyApp extends State<ClientHomePage> with TickerProviderStateMixin, SafeSta
                                            Column(
                                              crossAxisAlignment: CrossAxisAlignment.start,
                                              children: [
-                                               if (cost.isNotEmpty)
-                                                 Row(
-                                                   mainAxisSize: MainAxisSize.min,
-                                                   children: [
-                                                     Flexible(
-                                                       child: Text("${Globals.currency}${cost}", overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.blue, fontSize: 12, fontWeight: FontWeight.bold )),
-                                                     ),
-                                                     Text("/${appLanguage.translateDerivedText('adult')}", style: TextStyle(color: Colors.grey, fontSize: 10 )),
-                                                   ],
-                                                 ),
                                                const SizedBox(height: 4),
                                                Row(
                                                  mainAxisAlignment: MainAxisAlignment.start,
@@ -3507,19 +3506,6 @@ class Cost{
   String currency;
   String amount;
   Cost({required this.currency, required this.amount});
-}
-
-String adultCostForCurrency(Charges? charges) {
-  if (charges == null) {
-    return "";
-  }
-  final groups = Globals.residence == "resident" ? charges.resident : charges.nonresident;
-  final adult = groups.where((i) => i.agegroup == "adult");
-  if (adult.isEmpty) {
-    return "";
-  }
-  final priced = adult.first.costs.where((k) => k.currency == Globals.currency);
-  return priced.isEmpty ? "" : priced.first.amount;
 }
 
 class Reservation{

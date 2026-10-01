@@ -5,7 +5,6 @@ import 'package:geolocator/geolocator.dart';
 
 import '../component/loading.dart';
 import '../component/vehicle_seat_map.dart';
-import '../age_groups.dart';
 import '../config.dart';
 import '../httpclient.dart';
 import 'amenity_list_screen.dart';
@@ -13,6 +12,8 @@ import 'booking_detail_screen.dart';
 import 'client_nav.dart';
 import 'custom_booking_screen.dart';
 import '../localization/app_language_controller.dart';
+import 'hotel_rooms.dart';
+import 'traveller_manifest.dart';
 
 /// One pickable price line returned by load_amenity_charges.
 class _Option {
@@ -33,30 +34,12 @@ class _Option {
 class _RoomDraft {
   String roomType;
   String boardingType;
+
+  /// Who stays in it, ticked from the travellers.
+  final List<ManifestPersonDraft> guests = [];
   _RoomDraft({this.roomType = "", this.boardingType = ""});
 
   String get code => "$roomType|$boardingType";
-}
-
-class _ManifestPersonDraft {
-  final TextEditingController names = TextEditingController();
-  final TextEditingController nationality = TextEditingController();
-  final TextEditingController passport = TextEditingController();
-  final TextEditingController age = TextEditingController();
-  String ageGroup = "Adult";
-  String documentType = "Passport";
-
-  /// The person doing the booking. Tracked on the draft rather than by
-  /// position: rows can be deleted, and index 0 would then label somebody
-  /// else as the account holder.
-  bool isOwner = false;
-
-  void dispose() {
-    names.dispose();
-    nationality.dispose();
-    passport.dispose();
-    age.dispose();
-  }
 }
 
 /// Books a single hotel / site / vehicle, as opposed to a whole tour package.
@@ -108,7 +91,7 @@ class _AmenityBookingScreenState extends State<AmenityBookingScreen> {
   String currency = "KES";
   List<String> currencies = ["KES"];
   List<_Option> options = [];
-  final List<_ManifestPersonDraft> _manifest = [_ManifestPersonDraft()];
+  final List<ManifestPersonDraft> _manifest = [ManifestPersonDraft()];
   final List<_RoomDraft> _rooms = [];
 
   /// How the traveller gets here and away. The values the rest of the system
@@ -120,6 +103,16 @@ class _AmenityBookingScreenState extends State<AmenityBookingScreen> {
   final TextEditingController _departureCountry = TextEditingController();
   final TextEditingController _arrivalPickup = TextEditingController();
   final TextEditingController _departurePickup = TextEditingController();
+
+  /// How the traveller reaches this hotel or site, and what carries them
+  /// about once they are there - the same two questions a custom booking
+  /// asks of every stop. Not asked for a vehicle, which is the transport.
+  ///
+  /// Left null rather than defaulted, so "not captured yet" is a state of its
+  /// own and not indistinguishable from a real answer of "Personal means" or
+  /// "not needed" nobody actually gave.
+  String? travelMode;
+  String? destinationTransportMode;
 
   /// Whether the traveller is standing in Kenya. A tour vehicle is a road
   /// transfer that starts here, so it is offered to somebody inside the country
@@ -172,16 +165,6 @@ class _AmenityBookingScreenState extends State<AmenityBookingScreen> {
   int get nights {
     final d = endDate.difference(startDate).inDays;
     return d < 1 ? 1 : d;
-  }
-
-  int get multiplier => perDay ? nights : 1;
-
-  double get total {
-    double sum = 0;
-    for (final o in options) {
-      sum += o.unitPrice * _qtyFor(o) * multiplier;
-    }
-    return sum;
   }
 
   bool get hasSelection => options.any((o) => _qtyFor(o) > 0);
@@ -244,25 +227,8 @@ class _AmenityBookingScreenState extends State<AmenityBookingScreen> {
         .any((p) => p.names.text.trim().toLowerCase() == wanted);
   }
 
-  _ManifestPersonDraft _draftFrom(Map<String, String> person) {
-    final draft = _ManifestPersonDraft();
-    draft.names.text = person["names"] ?? "";
-    draft.nationality.text = person["nationality"] ?? "";
-    draft.passport.text = person["passport"] ?? "";
-    draft.documentType = person["document_type"] == "ID"
-        ? "ID"
-        : person["document_type"] == "Passport"
-            ? "Passport"
-            : _defaultDocumentType;
-    draft.age.text = person["age"] ?? "";
-    final group = (person["agegroup"] ?? "").trim().toLowerCase();
-    draft.ageGroup = group == "child"
-        ? "Child"
-        : group == "infant"
-            ? "Infant"
-            : "Adult";
-    return draft;
-  }
+  ManifestPersonDraft _draftFrom(Map<String, String> person) =>
+      manifestDraftFrom(person, _defaultDocumentType);
 
   /// Offers the people already on file before asking for a name.
   ///
@@ -352,7 +318,7 @@ class _AmenityBookingScreenState extends State<AmenityBookingScreen> {
 
   Future<void> _addManifestPerson() async {
     setState(() {
-      _manifest.add(_ManifestPersonDraft()
+      _manifest.add(ManifestPersonDraft()
         ..documentType = _defaultDocumentType);
     });
     // Straight into the form: adding a row that says nothing and
@@ -365,109 +331,27 @@ class _AmenityBookingScreenState extends State<AmenityBookingScreen> {
       return;
     }
     setState(() {
-      _manifest[index].dispose();
+      final person = _manifest[index];
+      forgetGuest(_rooms.map((r) => r.guests), person);
+      person.dispose();
       _manifest.removeAt(index);
     });
   }
 
-  List<Map<String, dynamic>> _manifestPayload() {
-    return _manifest
-        .where(
-          (person) =>
-              person.names.text.trim().isNotEmpty ||
-              person.nationality.text.trim().isNotEmpty ||
-              person.passport.text.trim().isNotEmpty ||
-              person.age.text.trim().isNotEmpty,
-        )
-        .map(
-          (person) => {
-            "names": person.names.text.trim(),
-            "nationality": person.nationality.text.trim(),
-            "agegroup": person.ageGroup,
-            "age": person.age.text.trim(),
-            "passport": person.passport.text.trim(),
-            "document_type": person.documentType,
-          },
-        )
-        .toList();
-  }
+  List<Map<String, dynamic>> _manifestPayload() => manifestPayload(_manifest);
 
   /// One line per traveller. The detail lives behind a tap.
   ///
   /// A manifest of five people rendered as five expanded forms is a wall of
   /// identical boxes to scroll past when all somebody wants is to check who is
   /// on the booking - so the card lists names, and editing happens in a dialog.
-  Widget _manifestRow(int index, _ManifestPersonDraft person) {
-    final name = person.names.text.trim();
-    final bits = <String>[
-      person.ageGroup,
-      if (person.nationality.text.trim().isNotEmpty)
-        person.nationality.text.trim(),
-      if (person.passport.text.trim().isNotEmpty) person.passport.text.trim(),
-    ];
-    final detail = person.isOwner
-        ? "You - " + bits.join(" - ")
-        : bits.join(" - ");
-
-    return Card(
-      margin: const EdgeInsets.only(bottom: 8),
-      child: ListTile(
-        dense: true,
-        onTap: () => _editPerson(index),
-        leading: CircleAvatar(
-          radius: 14,
-          backgroundColor: Globals.swatchColor.withOpacity(0.12),
-          child: Text(
-            "${index + 1}",
-            style: TextStyle(
-                fontSize: 12,
-                fontWeight: FontWeight.w600,
-                color: Globals.swatchColor),
-          ),
-        ),
-        title: Text(
-          name.isEmpty ? "Tap to add details" : name,
-          style: TextStyle(
-            fontSize: 14,
-            fontWeight: FontWeight.w600,
-            // A missing name is not a name, and should not read like one.
-            color: name.isEmpty ? Colors.grey.shade500 : null,
-            fontStyle: name.isEmpty ? FontStyle.italic : null,
-          ),
-        ),
-        subtitle: Text(
-          // Which traveller is short of something, rather than a single
-          // complaint about the whole list when the booking is refused.
-          _personComplete(person)
-              ? detail
-              : "Details missing - tap to complete",
-          style: TextStyle(
-            fontSize: 11.5,
-            color: _personComplete(person)
-                ? Colors.grey.shade600
-                : const Color(0xFFC0392B),
-          ),
-        ),
-        trailing: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            IconButton(
-              onPressed: () => _editPerson(index),
-              icon: const Icon(Icons.edit_outlined, size: 20),
-              tooltip: "Edit",
-            ),
-            if (_manifest.length > 1)
-              IconButton(
-                onPressed: () => _removeManifestPerson(index),
-                icon: const Icon(Icons.delete_outline, size: 20),
-                color: Colors.redAccent,
-                tooltip: "Remove",
-              ),
-          ],
-        ),
-      ),
-    );
-  }
+  Widget _manifestRow(int index, ManifestPersonDraft person) => manifestRowCard(
+        index: index,
+        person: person,
+        t: AppLanguageController.instance.translateDerivedText,
+        onEdit: () => _editPerson(index),
+        onRemove: _manifest.length > 1 ? () => _removeManifestPerson(index) : null,
+      );
 
   /// The traveller's details, edited in a dialog.
   ///
@@ -477,137 +361,14 @@ class _AmenityBookingScreenState extends State<AmenityBookingScreen> {
   Future<void> _editPerson(int index, {bool isNew = false}) async {
     if (index < 0 || index >= _manifest.length) return;
     final person = _manifest[index];
-    final before = <String, String>{
-      "names": person.names.text,
-      "nationality": person.nationality.text,
-      "passport": person.passport.text,
-      "documentType": person.documentType,
-      "age": person.age.text,
-      "ageGroup": person.ageGroup,
-    };
+    final before = person.snapshot();
 
-    final saved = await showDialog<bool>(
+    final saved = await showTravellerDialog(
       context: context,
-      builder: (BuildContext diagContext) {
-        return StatefulBuilder(
-          builder: (context, setInner) => AlertDialog(
-            shape:
-                RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-            title: Text(
-              person.isOwner
-                  ? "Person ${index + 1} (you)"
-                  : "Person ${index + 1}",
-              style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600),
-            ),
-            content: SingleChildScrollView(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  DropdownButtonFormField<String>(
-                    value: person.ageGroup,
-                    decoration: const InputDecoration(
-                      labelText: "Age group",
-                      border: OutlineInputBorder(),
-                    ),
-                    items: _ageGroupChoices(person.ageGroup)
-                        .map((g) => DropdownMenuItem(
-                            value: g,
-                            child: Text(AppLanguageController.instance
-                                .translateDerivedText(g))))
-                        .toList(),
-                    // Only reachable when the operator's bands have not loaded.
-                    // With bands, the group follows the age and is not chosen.
-                    onChanged: AgeGroups.isLoaded
-                        ? null
-                        : (value) =>
-                            setInner(() => person.ageGroup = value ?? "Adult"),
-                  ),
-                  const SizedBox(height: 12),
-                  TextField(
-                    controller: person.names,
-                    textCapitalization: TextCapitalization.words,
-                    decoration: const InputDecoration(
-                      labelText: "Names *",
-                      border: OutlineInputBorder(),
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  TextField(
-                    controller: person.nationality,
-                    decoration: const InputDecoration(
-                      labelText: "Nationality *",
-                      border: OutlineInputBorder(),
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  DropdownButtonFormField<String>(
-                    value: person.documentType,
-                    decoration: const InputDecoration(
-                      labelText: "Document type",
-                      border: OutlineInputBorder(),
-                    ),
-                    items: const [
-                      DropdownMenuItem(value: "ID", child: Text("ID")),
-                      DropdownMenuItem(
-                          value: "Passport", child: Text("Passport")),
-                    ],
-                    onChanged: (value) => setInner(
-                        () => person.documentType = value ?? _defaultDocumentType),
-                  ),
-                  const SizedBox(height: 12),
-                  TextField(
-                    controller: person.passport,
-                    decoration: InputDecoration(
-                      labelText: "${person.documentType} number *",
-                      border: const OutlineInputBorder(),
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  TextField(
-                    controller: person.age,
-                    keyboardType: TextInputType.number,
-                    decoration: InputDecoration(
-                      labelText: "Age *",
-                      border: const OutlineInputBorder(),
-                      // Says what the age just decided, so the traveller can
-                      // see the consequence of typing it rather than having to
-                      // trust the field above.
-                      helperText: AgeGroups.isLoaded
-                          ? (AgeGroups.forAge(person.age.text).isEmpty
-                              ? null
-                              : AgeGroups.forAge(person.age.text))
-                          : null,
-                    ),
-                    onChanged: (value) {
-                      if (!AgeGroups.isLoaded) return;
-                      final group = AgeGroups.forAge(value);
-                      // An age that falls in no band leaves the group alone
-                      // rather than blanking one somebody already has.
-                      if (group.isNotEmpty && group != person.ageGroup) {
-                        setInner(() => person.ageGroup = group);
-                      } else {
-                        setInner(() {});
-                      }
-                    },
-                  ),
-                ],
-              ),
-            ),
-            actions: <Widget>[
-              TextButton(
-                onPressed: () => Navigator.pop(diagContext, false),
-                child: const Text("Cancel"),
-              ),
-              ElevatedButton(
-                style:
-                    ElevatedButton.styleFrom(backgroundColor: Globals.swatchColor),
-                onPressed: () => Navigator.pop(diagContext, true),
-                child: const Text("Done", style: TextStyle(color: Colors.white)),
-              ),
-            ],
-          ),
-        );
-      },
+      person: person,
+      index: index,
+      defaultDocumentType: _defaultDocumentType,
+      t: AppLanguageController.instance.translateDerivedText,
     );
 
     if (!mounted) return;
@@ -626,14 +387,7 @@ class _AmenityBookingScreenState extends State<AmenityBookingScreen> {
       });
       return;
     }
-    setState(() {
-      person.names.text = before["names"]!;
-      person.nationality.text = before["nationality"]!;
-      person.passport.text = before["passport"]!;
-      person.documentType = before["documentType"]!;
-      person.age.text = before["age"]!;
-      person.ageGroup = before["ageGroup"]!;
-    });
+    setState(() => person.restore(before));
   }
 
   @override
@@ -836,13 +590,22 @@ class _AmenityBookingScreenState extends State<AmenityBookingScreen> {
           "additional_info": _notes.text.trim(),
           "items": options
               .where((o) => _qtyFor(o) > 0)
-              .map((o) => {"code": o.code, "label": o.label, "qty": _qtyFor(o)})
+              .map((o) => {
+                    "code": o.code,
+                    "label": o.label,
+                    "qty": _qtyFor(o),
+                    if (_roomsAreListed) "occupants": _occupantsOf(o.code),
+                  })
               .toList(),
           "arrival_mode": arrivalMode ?? "Flight",
           "arrival_mode_details": _modeDetails(arrivalMode ?? "Flight", true),
           "departure_mode": departureMode ?? "Flight",
           "departure_mode_details":
               _modeDetails(departureMode ?? "Flight", false),
+          if (widget.kind != AmenityKind.vehicles)
+            "travel_mode": travelMode ?? "",
+          if (widget.kind != AmenityKind.vehicles)
+            "destination_transport_mode": destinationTransportMode ?? "",
           "tourist_manifest": manifest,
         },
       });
@@ -865,6 +628,16 @@ class _AmenityBookingScreenState extends State<AmenityBookingScreen> {
     }
   }
 
+  /// Who is in each room of this kind, in the order the rooms were added. A
+  /// single room nobody was ticked into holds everybody.
+  List<List<Map<String, dynamic>>> _occupantsOf(String code) {
+    final ofKind = _rooms.where((r) => r.code == code).toList();
+    if (_rooms.length == 1 && ofKind.length == 1 && ofKind.first.guests.isEmpty) {
+      return [manifestPayload(_manifest)];
+    }
+    return ofKind.map((r) => manifestPayload(r.guests)).toList();
+  }
+
   String? _validateAmenityBookingCompletion() {
     if (isLoading) {
       return "Please wait for booking details to finish loading";
@@ -884,6 +657,9 @@ class _AmenityBookingScreenState extends State<AmenityBookingScreen> {
         return "Complete every traveler record";
       }
     }
+    if (_roomsAreListed && !everyoneHasARoom(_rooms.map((r) => r.guests).toList(), _manifest)) {
+      return "Tick every traveller into a room";
+    }
     if (_contact.text.trim().isEmpty) {
       return "Add contact phone number";
     }
@@ -891,6 +667,9 @@ class _AmenityBookingScreenState extends State<AmenityBookingScreen> {
     // request the office cannot act on.
     if (!_transfersComplete) {
       return "Say where we should meet you for arrival and departure";
+    }
+    if (widget.kind != AmenityKind.vehicles && !_destinationLogisticsComplete) {
+      return "Say how you get to this place and get around once there";
     }
     return null;
   }
@@ -947,11 +726,7 @@ class _AmenityBookingScreenState extends State<AmenityBookingScreen> {
   ///
   /// The same four fields the submit check insists on, asked here so the
   /// answer shows while there is still something to do about it.
-  bool _personComplete(_ManifestPersonDraft person) =>
-      person.names.text.trim().isNotEmpty &&
-      person.nationality.text.trim().isNotEmpty &&
-      person.passport.text.trim().isNotEmpty &&
-      person.age.text.trim().isNotEmpty;
+  bool _personComplete(ManifestPersonDraft person) => manifestPersonComplete(person);
 
   bool get _travellersComplete =>
       _manifest.isNotEmpty && _manifest.every(_personComplete);
@@ -1188,13 +963,6 @@ class _AmenityBookingScreenState extends State<AmenityBookingScreen> {
     return boards.isNotEmpty ? boards : _defaultBoards;
   }
 
-  _Option? _optionForCode(String code) {
-    for (final option in options) {
-      if (option.code == code) return option;
-    }
-    return null;
-  }
-
   void _addRoom() {
     final types = _roomTypes;
     if (types.isEmpty) return;
@@ -1208,40 +976,113 @@ class _AmenityBookingScreenState extends State<AmenityBookingScreen> {
     _editRoom(_rooms.length - 1, isNew: true);
   }
 
-  /// One line per room, the detail behind a tap.
+  /// One card per room: which room, who is in it. Priced by the office once
+  /// the request is confirmed, not shown here. The detail is behind a tap.
   Widget _roomRow(int index, _RoomDraft room) {
-    final option = _optionForCode(room.code);
-    final price = option == null || option.unitPrice <= 0
-        ? AppLanguageController.instance
-            .translateDerivedText("Priced on confirmation")
-        : "$currency ${option.unitPrice.toStringAsFixed(2)}"
-            "${perDay ? " per $_unitNoun" : ""}";
+    final t = AppLanguageController.instance.translateDerivedText;
+    final many = _rooms.length > 1;
+    final names = room.guests
+        .asMap()
+        .entries
+        .map((e) => travellerLabel(e.value, _manifest.indexOf(e.value)))
+        .join(", ");
 
     return Card(
-      margin: const EdgeInsets.only(bottom: 8),
-      child: ListTile(
-        dense: true,
+      margin: const EdgeInsets.only(bottom: 10),
+      elevation: 0,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(12),
+        side: BorderSide(color: Colors.grey.shade300),
+      ),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(12),
         onTap: () => _editRoom(index),
-        leading: CircleAvatar(
-          radius: 14,
-          backgroundColor: Globals.swatchColor.withOpacity(0.12),
-          child: Icon(Icons.king_bed_outlined,
-              size: 15, color: Globals.swatchColor),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(12, 10, 4, 10),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              CircleAvatar(
+                radius: 17,
+                backgroundColor: Globals.swatchColor.withValues(alpha: 0.12),
+                child: Icon(Icons.king_bed_outlined, size: 18, color: Globals.swatchColor),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            "${t("Room")} ${index + 1} · ${room.roomType.isEmpty ? t("Tap to choose") : room.roomType}",
+                            style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w700),
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                        roomGuestBadge(
+                          many || room.guests.isNotEmpty ? room.guests.length : _manifest.length,
+                          warn: many,
+                          t: t,
+                        ),
+                      ],
+                    ),
+                    if (room.boardingType.isNotEmpty) ...[
+                      const SizedBox(height: 3),
+                      Text(
+                        room.boardingType,
+                        style: TextStyle(fontSize: 12, color: Colors.grey.shade600),
+                      ),
+                    ],
+                    if (names.isNotEmpty)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 3),
+                        child: Text(names,
+                            style: TextStyle(fontSize: 12, color: Colors.grey.shade800),
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis),
+                      ),
+                  ],
+                ),
+              ),
+              IconButton(
+                onPressed: () => setState(() => _rooms.removeAt(index)),
+                icon: const Icon(Icons.delete_outline, size: 20),
+                color: Colors.redAccent,
+                tooltip: t("Remove room"),
+              ),
+            ],
+          ),
         ),
-        title: Text(
-          room.roomType.isEmpty ? "Tap to choose" : room.roomType,
-          style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
-        ),
-        subtitle: Text(
-          room.boardingType.isEmpty ? price : "${room.boardingType} - $price",
-          style: TextStyle(fontSize: 11.5, color: Colors.grey.shade600),
-        ),
-        trailing: IconButton(
-          onPressed: () => setState(() => _rooms.removeAt(index)),
-          icon: const Icon(Icons.delete_outline, size: 20),
-          color: Colors.redAccent,
-          tooltip: "Remove",
-        ),
+      ),
+    );
+  }
+
+  /// "3 of 4 travellers placed" once there is more than one room.
+  Widget _roomsPlaced() {
+    if (_rooms.length < 2) return const SizedBox.shrink();
+    final t = AppLanguageController.instance.translateDerivedText;
+    final total = _manifest.length;
+    final placed = total - unplacedGuests(_rooms.map((r) => r.guests).toList(), _manifest).length;
+    final all = placed == total;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: Row(
+        children: [
+          Icon(all ? Icons.check_circle_outline : Icons.info_outline,
+              size: 16, color: all ? Colors.green.shade700 : const Color(0xFFB26A00)),
+          const SizedBox(width: 6),
+          Expanded(
+            child: Text(
+              all
+                  ? "${t('Everyone has a room')} ($placed/$total)"
+                  : "$placed ${t('of')} $total ${t('travellers placed - tick everyone into a room')}",
+              style: TextStyle(
+                  fontSize: 12.5, color: all ? Colors.green.shade800 : const Color(0xFFB26A00)),
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -1257,13 +1098,13 @@ class _AmenityBookingScreenState extends State<AmenityBookingScreen> {
     final appLanguage = AppLanguageController.instance;
     final beforeType = room.roomType;
     final beforeBoard = room.boardingType;
+    final beforeGuests = List<ManifestPersonDraft>.of(room.guests);
 
     final saved = await showDialog<bool>(
       context: context,
       builder: (BuildContext diagContext) => StatefulBuilder(
         builder: (context, setInner) {
           final boards = _boardingTypesFor(room.roomType);
-          final option = _optionForCode(room.code);
           return AlertDialog(
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
             title: Text(appLanguage.translateDerivedText("Room"),
@@ -1318,17 +1159,31 @@ class _AmenityBookingScreenState extends State<AmenityBookingScreen> {
                         setInner(() => room.boardingType = value ?? ""),
                   ),
                   const SizedBox(height: 14),
-                  Text(
-                    option == null || option.unitPrice <= 0
-                        ? appLanguage
-                            .translateDerivedText("Priced on confirmation")
-                        : "$currency ${option.unitPrice.toStringAsFixed(2)}"
-                            "${perDay ? " per $_unitNoun" : ""}",
-                    style: TextStyle(
-                        fontSize: 13,
-                        fontWeight: FontWeight.w600,
-                        color: Globals.swatchColor),
-                  ),
+                  Text(appLanguage.translateDerivedText("Who stays in this room"),
+                      style: TextStyle(
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w600,
+                          color: Colors.grey.shade700)),
+                  if (_manifest.every((p) => p.names.text.trim().isEmpty && p.age.text.trim().isEmpty))
+                    Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 6),
+                      child: Text(
+                          appLanguage.translateDerivedText(
+                              "Add the travellers first, then tick who stays in each room."),
+                          style: TextStyle(fontSize: 12, color: Colors.grey.shade600)),
+                    )
+                  else
+                    Flexible(
+                      child: SingleChildScrollView(
+                        child: roomGuestChecklist(
+                          everyone: _manifest,
+                          roomGuests: _rooms.map((r) => r.guests).toList(),
+                          index: index,
+                          setInner: setInner,
+                          t: appLanguage.translateDerivedText,
+                        ),
+                      ),
+                    ),
                 ],
               ),
             ),
@@ -1362,6 +1217,9 @@ class _AmenityBookingScreenState extends State<AmenityBookingScreen> {
     setState(() {
       room.roomType = beforeType;
       room.boardingType = beforeBoard;
+      room.guests
+        ..clear()
+        ..addAll(beforeGuests);
     });
   }
 
@@ -1435,6 +1293,11 @@ class _AmenityBookingScreenState extends State<AmenityBookingScreen> {
   bool get _transfersComplete =>
       (!_arranged(arrivalMode) || _arrivalPickup.text.trim().isNotEmpty) &&
       (!_arranged(departureMode) || _departurePickup.text.trim().isNotEmpty);
+
+  /// Both questions answered - "not needed" counts, leaving either one
+  /// untouched does not.
+  bool get _destinationLogisticsComplete =>
+      travelMode != null && destinationTransportMode != null;
 
   /// The same detail shape the custom booking sends, so one reader on the
   /// server serves both.
@@ -1700,32 +1563,146 @@ class _AmenityBookingScreenState extends State<AmenityBookingScreen> {
     if (mounted) setState(() {});
   }
 
+  /// How a traveller reaches this hotel or site - a plain dropdown, not the
+  /// arrival/departure radio choice, since it is not gated by whether they
+  /// are inside Kenya: this stop already is. The same three words a custom
+  /// booking's stop editor uses.
+  static const List<String> _travelModes = <String>[
+    "Personal means",
+    "Tour vehicle",
+    "Flight",
+  ];
+
+  /// What carries them about once they are there. Empty means none is
+  /// needed, which is the common case for a beach or a city hotel.
+  static const List<String> _destinationTransportModes = <String>[
+    "",
+    "Tour vehicle",
+    "Walking",
+    "Boat",
+  ];
+
+  Widget _destinationLogisticsCard() {
+    final appLanguage = AppLanguageController.instance;
+    final there = travelMode == null
+        ? appLanguage.translateDerivedText("Not chosen yet")
+        : appLanguage.translateDerivedText(travelMode!);
+    final around = destinationTransportMode == null
+        ? appLanguage.translateDerivedText("Not chosen yet")
+        : destinationTransportMode!.isEmpty
+            ? appLanguage.tr('not_needed')
+            : appLanguage.translateDerivedText(destinationTransportMode!);
+    return _sectionCard(
+      title: "${appLanguage.translateDerivedText("Destination logistics")} *",
+      complete: _destinationLogisticsComplete,
+      child: InkWell(
+        onTap: _editDestinationLogistics,
+        borderRadius: BorderRadius.circular(8),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 4),
+          child: Row(
+            children: [
+              Icon(Icons.directions_car_filled_outlined,
+                  size: 20, color: Globals.swatchColor),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Text(
+                  '${appLanguage.tr('getting_there')}: $there\n'
+                  '${appLanguage.tr('getting_around')}: $around',
+                  style: const TextStyle(fontSize: 13, height: 1.35),
+                ),
+              ),
+              Icon(Icons.edit_outlined, size: 20, color: Colors.grey.shade600),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Future<void> _editDestinationLogistics() async {
+    final appLanguage = AppLanguageController.instance;
+    await showDialog<void>(
+      context: context,
+      builder: (BuildContext diagContext) => StatefulBuilder(
+        builder: (context, setInner) => AlertDialog(
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+          title: Text(appLanguage.translateDerivedText("Destination logistics"),
+              style:
+                  const TextStyle(fontSize: 17, fontWeight: FontWeight.w600)),
+          content: SizedBox(
+            width: double.maxFinite,
+            child: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  DropdownButtonFormField<String>(
+                    value: _travelModes.contains(travelMode) ? travelMode : null,
+                    isExpanded: true,
+                    hint: Text(appLanguage.translateDerivedText("Choose one")),
+                    decoration: InputDecoration(
+                      labelText: appLanguage.tr('getting_there'),
+                      helperText: appLanguage.tr('getting_there_help'),
+                      border: const OutlineInputBorder(),
+                    ),
+                    items: _travelModes
+                        .map((m) => DropdownMenuItem(
+                            value: m,
+                            child: Text(appLanguage.translateDerivedText(m),
+                                overflow: TextOverflow.ellipsis)))
+                        .toList(),
+                    onChanged: (value) => setInner(() => travelMode = value),
+                  ),
+                  const SizedBox(height: 14),
+                  DropdownButtonFormField<String>(
+                    value: _destinationTransportModes
+                            .contains(destinationTransportMode)
+                        ? destinationTransportMode
+                        : null,
+                    isExpanded: true,
+                    hint: Text(appLanguage.translateDerivedText("Choose one")),
+                    decoration: InputDecoration(
+                      labelText: appLanguage.tr('getting_around'),
+                      border: const OutlineInputBorder(),
+                    ),
+                    items: _destinationTransportModes
+                        .map((m) => DropdownMenuItem(
+                            value: m,
+                            child: Text(
+                                m.isEmpty
+                                    ? appLanguage.tr('not_needed')
+                                    : appLanguage.translateDerivedText(m),
+                                overflow: TextOverflow.ellipsis)))
+                        .toList(),
+                    onChanged: (value) =>
+                        setInner(() => destinationTransportMode = value),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          actions: <Widget>[
+            ElevatedButton(
+              style: ElevatedButton.styleFrom(
+                  backgroundColor: Globals.swatchColor),
+              onPressed: () => Navigator.pop(diagContext),
+              child: Text(appLanguage.translateDerivedText("Done"),
+                  style: const TextStyle(color: Colors.white)),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (mounted) setState(() {});
+  }
+
   /// A site is priced per visitor, and the visitors are the travellers.
   ///
   /// Entering them twice is two chances to disagree, and it is the manifest the
   /// gate is checked against - so for a site the counts are read from the
   /// travellers card rather than typed here.
   bool get _visitorsFollowTravellers => widget.kind == AmenityKind.sites;
-
-  /// Age groups are free text set by whoever entered the park's rates, so this
-  /// is deliberately loose - "adult" matches "Adult", "child" matches
-  /// "Children". A label nobody can match is left to the note below the card
-  /// rather than being silently attached to the nearest rate.
-  /// What the dropdown may offer.
-  ///
-  /// Once the operator's bands are loaded the group is worked out from the age,
-  /// so the control is left showing that one value and disabled - a list of
-  /// alternatives would invite somebody to contradict the age they just typed.
-  List<String> _ageGroupChoices(String current) {
-    if (AgeGroups.isLoaded) {
-      return <String>[current.isEmpty ? AgeGroups.names.first : current];
-    }
-    final fallback = <String>["Adult", "Child", "Infant"];
-    if (current.isNotEmpty && !fallback.contains(current)) {
-      fallback.insert(0, current);
-    }
-    return fallback;
-  }
 
   bool _ageGroupMatches(String rate, String traveller) {
     final r = rate.trim().toLowerCase();
@@ -1760,20 +1737,8 @@ class _AmenityBookingScreenState extends State<AmenityBookingScreen> {
       child: Row(
         children: [
           Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(_variantLabel(option),
-            style: const TextStyle(fontSize: 13)),
-                Text(
-                  option.unitPrice > 0
-                      ? "$currency ${option.unitPrice.toStringAsFixed(2)}"
-                          "${perDay ? ' per $_unitNoun' : ' each'}"
-                      : "Priced on confirmation",
-                  style: TextStyle(fontSize: 11, color: Colors.grey.shade600),
-                ),
-              ],
-            ),
+            child: Text(_variantLabel(option),
+                style: const TextStyle(fontSize: 13)),
           ),
           if (_visitorsFollowTravellers)
             // Read only: change the travellers and this follows.
@@ -1956,28 +1921,6 @@ class _AmenityBookingScreenState extends State<AmenityBookingScreen> {
                       ],
                     ),
                   ),
-                _sectionCard(
-                  title: appLanguage.tr('rate'),
-                  // Stated, not chosen. The rate a traveller qualifies for is a
-                  // fact about them that the office already holds, and a picker
-                  // here invited someone to select the cheaper one - or to pick
-                  // a currency their card cannot settle. Both now follow the
-                  // profile, and the profile is where they get changed.
-                  child: Row(
-                    children: [
-                      Icon(Icons.verified_user_outlined,
-                          size: 20, color: Globals.swatchColor),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Text(
-                          "${residence == "resident" ? appLanguage.translateDerivedText("Resident") : appLanguage.translateDerivedText("Non-resident")}"
-                          " - $currency",
-                          style: const TextStyle(fontSize: 13.5),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
                   _sectionCard(
                     title: "${appLanguage.tr('travelers')} *",
                     complete: _travellersComplete,
@@ -2022,15 +1965,16 @@ class _AmenityBookingScreenState extends State<AmenityBookingScreen> {
                       ],
                     ),
                   ),
+                  // For a site, this card said nothing the travellers card had
+                  // not already said - the visitors are the travellers, so it
+                  // only duplicated that list under another name.
+                  if (widget.kind != AmenityKind.sites)
                   _sectionCard(
                     // Required, and there is no field here to hang an asterisk on.
                     complete: hasSelection,
-                    title: (widget.kind == AmenityKind.hotels
-                            ? appLanguage.tr('rooms')
-                            : widget.kind == AmenityKind.sites
-                                ? appLanguage.tr('visitors')
-                                : appLanguage.tr('vehicle')) +
-                        " *",
+                    title: widget.kind == AmenityKind.hotels
+                        ? "${appLanguage.tr('rooms')} *"
+                        : "${appLanguage.tr('vehicle')} *",
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
@@ -2058,6 +2002,7 @@ class _AmenityBookingScreenState extends State<AmenityBookingScreen> {
                             .asMap()
                             .entries
                             .map((entry) => _roomRow(entry.key, entry.value)),
+                        _roomsPlaced(),
                         // A hotel with nothing published for this rate type
                         // and currency leaves nothing to add, and a button
                         // that simply will not press explains none of that.
@@ -2073,7 +2018,7 @@ class _AmenityBookingScreenState extends State<AmenityBookingScreen> {
                         else if (_rooms.isEmpty)
                           Text(
                             appLanguage.translateDerivedText(
-                                "No rooms yet. Add one to see the price."),
+                                "No rooms yet. Add one to get started."),
                             style: TextStyle(
                                 fontSize: 11.5, color: Colors.grey.shade600),
                           ),
@@ -2104,6 +2049,8 @@ class _AmenityBookingScreenState extends State<AmenityBookingScreen> {
                     ),
                   ),
                   _transferCard(),
+                  if (widget.kind != AmenityKind.vehicles)
+                    _destinationLogisticsCard(),
                   _sectionCard(
                     title: appLanguage.translateDerivedText("Going elsewhere too?"),
                     child: Row(
@@ -2140,24 +2087,8 @@ class _AmenityBookingScreenState extends State<AmenityBookingScreen> {
                     padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
                     child: Column(
                       children: [
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            Text(appLanguage.tr('estimated_total'),
-                                style: const TextStyle(fontWeight: FontWeight.bold)),
-                            Text(
-                              "$currency ${total.toStringAsFixed(2)}",
-                              style: TextStyle(
-                                fontWeight: FontWeight.bold,
-                                fontSize: 18,
-                                color: Globals.swatchColor,
-                              ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 4),
                         Text(
-                          "Availability and the final amount are confirmed by our team before an invoice is issued.",
+                          "Availability and the amount are confirmed by our team before an invoice is issued.",
                           style: TextStyle(
                               fontSize: 11, color: Colors.grey.shade700),
                         ),

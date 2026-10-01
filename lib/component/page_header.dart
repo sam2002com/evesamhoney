@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../config.dart';
 import 'app_background.dart';
+import 'compass_dial.dart';
 
 /// The banner from the traveller homepage, as a header any page can wear.
 ///
@@ -119,37 +120,47 @@ class PageHeaderAvatar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Card(
-      color: Colors.white,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(25),
-        side: BorderSide(color: Globals.swatchColor, width: 1.0),
-      ),
-      elevation: 2,
-      child: SizedBox(
-        height: 50,
-        width: 50,
-        child: Container(
-          margin: const EdgeInsets.all(2),
-          decoration: const BoxDecoration(
+    return SizedBox(
+      width: 88,
+      height: 88,
+      child: Stack(
+        alignment: Alignment.center,
+        children: [
+          const CompassDial(size: 88),
+          Card(
             color: Colors.white,
-            borderRadius: BorderRadius.all(Radius.circular(25)),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(25),
+              side: BorderSide(color: Globals.swatchColor, width: 1.0),
+            ),
+            elevation: 2,
+            child: SizedBox(
+              height: 50,
+              width: 50,
+              child: Container(
+                margin: const EdgeInsets.all(2),
+                decoration: const BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.all(Radius.circular(25)),
+                ),
+                child: ClipRRect(
+                  borderRadius: const BorderRadius.all(Radius.circular(25)),
+                  child: Globals.image != ""
+                      ? FadeInImage.assetNetwork(
+                          image: Globals.server + Globals.image,
+                          fit: BoxFit.cover,
+                          height: 50,
+                          placeholder: "assets/images/acc_avator.png",
+                          imageErrorBuilder: (_, __, ___) =>
+                              Image.asset("assets/images/acc_avator.png"),
+                        )
+                      : Image.asset("assets/images/acc_avator.png",
+                          fit: BoxFit.cover),
+                ),
+              ),
+            ),
           ),
-          child: ClipRRect(
-            borderRadius: const BorderRadius.all(Radius.circular(25)),
-            child: Globals.image != ""
-                ? FadeInImage.assetNetwork(
-                    image: Globals.server + Globals.image,
-                    fit: BoxFit.cover,
-                    height: 50,
-                    placeholder: "assets/images/acc_avator.png",
-                    imageErrorBuilder: (_, __, ___) =>
-                        Image.asset("assets/images/acc_avator.png"),
-                  )
-                : Image.asset("assets/images/acc_avator.png",
-                    fit: BoxFit.cover),
-          ),
-        ),
+        ],
       ),
     );
   }

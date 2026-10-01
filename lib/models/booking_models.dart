@@ -142,6 +142,14 @@ class BookingItineraryItem {
   final String? airTicketUploadedAt;
   final bool hasFlight;
 
+  /// 'travel' for an auto-generated "Travel to X" leg, '' for a real stop
+  /// (or a pickup/dropoff anchor, which uses destinationType instead).
+  final String autoKind;
+
+  /// For a 'travel' leg: the id of the stop it leads to, so it can be shown
+  /// folded into that stop's own card instead of as a near-duplicate card.
+  final String travelForId;
+
   BookingItineraryItem({
     required this.id,
     required this.day,
@@ -165,7 +173,39 @@ class BookingItineraryItem {
     this.airTicketOriginalFilename,
     this.airTicketUploadedAt,
     this.hasFlight = false,
+    this.autoKind = '',
+    this.travelForId = '',
   });
+
+  /// This leg with its progress changed (a guide's update not yet confirmed by
+  /// the server). Everything else about the leg is left as it was.
+  BookingItineraryItem withProgress(String status, {String? startedAt, String? completedAt, String? notes}) =>
+      BookingItineraryItem(
+        id: id,
+        day: day,
+        dayDescription: dayDescription,
+        destinationType: destinationType,
+        destination: destination,
+        activities: activities,
+        travelStartTime: travelStartTime,
+        travelEndTime: travelEndTime,
+        destinationStartTime: destinationStartTime,
+        destinationEndTime: destinationEndTime,
+        destinationIndex: destinationIndex,
+        progressStatus: status,
+        startedAt: startedAt ?? this.startedAt,
+        completedAt: completedAt ?? this.completedAt,
+        notes: notes ?? this.notes,
+        hostName: hostName,
+        vehicleName: vehicleName,
+        driverName: driverName,
+        airTicketFile: airTicketFile,
+        airTicketOriginalFilename: airTicketOriginalFilename,
+        airTicketUploadedAt: airTicketUploadedAt,
+        hasFlight: hasFlight,
+        autoKind: autoKind,
+        travelForId: travelForId,
+      );
 
   factory BookingItineraryItem.fromArray(List data) {
     return BookingItineraryItem(
@@ -193,6 +233,8 @@ class BookingItineraryItem {
       hasFlight: data.length > 21
           ? data[21] == 1 || data[21] == true || data[21].toString() == '1'
           : false,
+      autoKind: data.length > 23 ? data[23]?.toString() ?? '' : '',
+      travelForId: data.length > 24 ? data[24]?.toString() ?? '' : '',
     );
   }
 
@@ -210,6 +252,8 @@ class BookingItineraryItem {
     bool? hasFlight,
   }) {
     return BookingItineraryItem(
+      autoKind: autoKind,
+      travelForId: travelForId,
       id: id,
       day: day,
       dayDescription: dayDescription,
@@ -332,6 +376,40 @@ class BookingDetails {
     required this.vehiclePhotos,
     this.vehicleCapacity,
   });
+
+  /// The same booking with its itinerary swapped for [items] - used to show a
+  /// guide's own updates that are still waiting to reach the server.
+  BookingDetails withItinerary(List<BookingItineraryItem> items) => BookingDetails(
+        bookingId: bookingId,
+        packageId: packageId,
+        packageName: packageName,
+        startDate: startDate,
+        endDate: endDate,
+        bookingStatus: bookingStatus,
+        paymentDepositConfirmed: paymentDepositConfirmed,
+        touristManifest: touristManifest,
+        itinerary: items,
+        tickets: tickets,
+        leadName: leadName,
+        leadPhone: leadPhone,
+        leadEmail: leadEmail,
+        leadDocuments: leadDocuments,
+        nextOfKin: nextOfKin,
+        amountDue: amountDue,
+        hostId: hostId,
+        hostName: hostName,
+        hostMobile: hostMobile,
+        hostPhoto: hostPhoto,
+        driverId: driverId,
+        driverName: driverName,
+        driverMobile: driverMobile,
+        driverPhoto: driverPhoto,
+        vehicleId: vehicleId,
+        vehicleName: vehicleName,
+        vehicleRegno: vehicleRegno,
+        vehiclePhotos: vehiclePhotos,
+        vehicleCapacity: vehicleCapacity,
+      );
 
   factory BookingDetails.fromArray(List data) {
     List<BookingItineraryItem> itinerary = [];

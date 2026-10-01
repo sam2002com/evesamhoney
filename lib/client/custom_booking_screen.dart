@@ -13,6 +13,8 @@ import 'client_nav.dart';
 import 'booking_detail_screen.dart';
 import '../itinerary_planner.dart';
 import '../localization/app_language_controller.dart';
+import 'hotel_rooms.dart';
+import 'traveller_manifest.dart';
 
 class _BookingStopDraft {
   String kind;
@@ -21,10 +23,18 @@ class _BookingStopDraft {
   int days;
   List<String> activities;
 
-  /// Only meaningful on a hotel. Left empty on a site, where the server writes
-  /// the older shape that nothing reads as rooms.
-  String roomType;
-  String boardingType;
+  /// Only meaningful on a hotel: one entry per room asked for. Left empty on a
+  /// site, where the server writes the older shape that nothing reads as rooms.
+  List<HotelRoom> rooms;
+
+  /// Whether the "what a room needs" popup has already been shown for this
+  /// stop, so picking "hotel" only explains itself once.
+  bool roomsIntroduced = false;
+
+  /// The first room's type and board - what a server that knows only one room
+  /// per hotel is sent alongside the full list.
+  String get roomType => rooms.isEmpty ? "" : rooms.first.type;
+  String get boardingType => rooms.isEmpty ? "" : rooms.first.boarding;
 
   /// When this stop happens, if the traveller has a view. Left null when they
   /// do not: the server then schedules it from the shape of the trip, which is
@@ -51,13 +61,13 @@ class _BookingStopDraft {
     this.entityId,
     this.day = 1,
     this.days = 1,
-    this.roomType = "",
-    this.boardingType = "",
     this.startTime,
     this.travelMode = "Personal means",
     this.destinationTransportMode = "",
     List<String>? activities,
-  }) : activities = activities ?? <String>[];
+    List<HotelRoom>? rooms,
+  })  : activities = activities ?? <String>[],
+        rooms = rooms ?? <HotelRoom>[];
 }
 
 /// A day heading in the itinerary list.
@@ -69,27 +79,6 @@ class _BookingStopDraft {
 class _DayHeading {
   final int day;
   const _DayHeading(this.day);
-}
-
-class _ManifestPersonDraft {
-  final TextEditingController names = TextEditingController();
-  final TextEditingController nationality = TextEditingController();
-  final TextEditingController passport = TextEditingController();
-  final TextEditingController age = TextEditingController();
-  String ageGroup = "Adult";
-  String documentType = "Passport";
-
-  /// The person doing the booking. Tracked on the draft rather than by
-  /// position: rows can be deleted, and index 0 would then label somebody
-  /// else as the account holder.
-  bool isOwner = false;
-
-  void dispose() {
-    names.dispose();
-    nationality.dispose();
-    passport.dispose();
-    age.dispose();
-  }
 }
 
 class CustomBookingScreen extends StatefulWidget {
@@ -164,7 +153,7 @@ class _CustomBookingScreenState extends State<CustomBookingScreen>
   String? selectedVehicleType;
   String? arrivalMode;
   String? departureMode;
-  final List<_ManifestPersonDraft> _manifest = [_ManifestPersonDraft()];
+  final List<ManifestPersonDraft> _manifest = [ManifestPersonDraft()];
 
   // "self" - the traveller picks every stop themselves, the original flow.
   // "assisted" - they describe the trip they want and staff build the
@@ -351,6 +340,24 @@ class _CustomBookingScreenState extends State<CustomBookingScreen>
   void _syncModeDefaults() {
     arrivalMode ??= "Flight";
     departureMode ??= "Flight";
+    _defaultKenyanAirports();
+  }
+
+  /// The Kenyan airport of a flight is JKIA unless the traveller says otherwise;
+  /// leaving flight takes that default back out of the field.
+  static const String _defaultAirport = "JKIA";
+  void _defaultKenyanAirports() {
+    void fill(String? mode, TextEditingController field) {
+      final text = field.text.trim();
+      if (mode == "Flight") {
+        if (text.isEmpty) field.text = _defaultAirport;
+      } else if (text == _defaultAirport) {
+        field.text = "";
+      }
+    }
+
+    fill(arrivalMode, _arrivalLocalAirport);
+    fill(departureMode, _departurePickup);
   }
 
   Map<String, String> _modeDetails(String mode, bool isArrival) {
@@ -377,7 +384,7 @@ class _CustomBookingScreenState extends State<CustomBookingScreen>
 
   Future<void> _addManifestPerson() async {
     setState(() {
-      _manifest.add(_ManifestPersonDraft()
+      _manifest.add(ManifestPersonDraft()
         ..documentType = _defaultDocumentType);
     });
     // Straight into the form: adding a row that says nothing and
@@ -391,32 +398,17 @@ class _CustomBookingScreenState extends State<CustomBookingScreen>
       return;
     }
     setState(() {
-      _manifest[index].dispose();
+      final person = _manifest[index];
+      for (final stop in stops) {
+        forgetGuest(stop.rooms.map((r) => r.guests), person);
+      }
+      if (_lastRoomGroups != null) forgetGuest(_lastRoomGroups!, person);
+      person.dispose();
       _manifest.removeAt(index);
     });
   }
 
-  List<Map<String, dynamic>> _manifestPayload() {
-    return _manifest
-        .where(
-          (person) =>
-              person.names.text.trim().isNotEmpty ||
-              person.nationality.text.trim().isNotEmpty ||
-              person.passport.text.trim().isNotEmpty ||
-              person.age.text.trim().isNotEmpty,
-        )
-        .map(
-          (person) => {
-            "names": person.names.text.trim(),
-            "nationality": person.nationality.text.trim(),
-            "agegroup": person.ageGroup,
-            "age": person.age.text.trim(),
-            "passport": person.passport.text.trim(),
-            "document_type": person.documentType,
-          },
-        )
-        .toList();
-  }
+  List<Map<String, dynamic>> _manifestPayload() => manifestPayload(_manifest);
 
   /// Loads earlier travellers in the background.
   ///
@@ -476,25 +468,8 @@ class _CustomBookingScreenState extends State<CustomBookingScreen>
         .any((p) => p.names.text.trim().toLowerCase() == wanted);
   }
 
-  _ManifestPersonDraft _draftFrom(Map<String, String> person) {
-    final draft = _ManifestPersonDraft();
-    draft.names.text = person["names"] ?? "";
-    draft.nationality.text = person["nationality"] ?? "";
-    draft.passport.text = person["passport"] ?? "";
-    draft.documentType = person["document_type"] == "ID"
-        ? "ID"
-        : person["document_type"] == "Passport"
-            ? "Passport"
-            : _defaultDocumentType;
-    draft.age.text = person["age"] ?? "";
-    final group = (person["agegroup"] ?? "").trim().toLowerCase();
-    draft.ageGroup = group == "child"
-        ? "Child"
-        : group == "infant"
-            ? "Infant"
-            : "Adult";
-    return draft;
-  }
+  ManifestPersonDraft _draftFrom(Map<String, String> person) =>
+      manifestDraftFrom(person, _defaultDocumentType);
 
   /// Offers the people already on file before asking for a name.
   ///
@@ -587,77 +562,13 @@ class _CustomBookingScreenState extends State<CustomBookingScreen>
   /// A manifest of five people rendered as five expanded forms is a wall of
   /// identical boxes to scroll past when all somebody wants is to check who is
   /// on the booking - so the card lists names, and editing happens in a dialog.
-  Widget _manifestRow(int index, _ManifestPersonDraft person) {
-    final name = person.names.text.trim();
-    final bits = <String>[
-      person.ageGroup,
-      if (person.nationality.text.trim().isNotEmpty)
-        person.nationality.text.trim(),
-      if (person.passport.text.trim().isNotEmpty) _maskedPassport(person.passport.text),
-    ];
-    final detail = person.isOwner
-        ? "You - " + bits.join(" - ")
-        : bits.join(" - ");
-
-    return Card(
-      margin: const EdgeInsets.only(bottom: 8),
-      child: ListTile(
-        dense: true,
-        onTap: () => _editPerson(index),
-        leading: CircleAvatar(
-          radius: 14,
-          backgroundColor: Globals.swatchColor.withOpacity(0.12),
-          child: Text(
-            "${index + 1}",
-            style: TextStyle(
-                fontSize: 14,
-                fontWeight: FontWeight.w600,
-                color: Globals.swatchColor),
-          ),
-        ),
-        title: Text(
-          name.isEmpty ? "Tap to add details" : name,
-          style: TextStyle(
-            fontSize: 14,
-            fontWeight: FontWeight.w600,
-            // A missing name is not a name, and should not read like one.
-            color: name.isEmpty ? Colors.grey.shade500 : null,
-            fontStyle: name.isEmpty ? FontStyle.italic : null,
-          ),
-        ),
-        subtitle: Text(
-          // Which traveller is short of something, rather than one
-          // complaint about the whole list when the booking is refused.
-          _personComplete(person)
-              ? detail
-              : "Details missing - tap to complete",
-          style: TextStyle(
-            fontSize: 14,
-            color: _personComplete(person)
-                ? Colors.grey.shade600
-                : const Color(0xFFC0392B),
-          ),
-        ),
-        trailing: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            IconButton(
-              onPressed: () => _editPerson(index),
-              icon: const Icon(Icons.edit_outlined, size: 20),
-              tooltip: _ux("Edit"),
-            ),
-            if (_manifest.length > 1)
-              IconButton(
-                onPressed: () => _removeManifestPerson(index),
-                icon: const Icon(Icons.delete_outline, size: 20),
-                color: Colors.redAccent,
-                tooltip: _ux("Remove"),
-              ),
-          ],
-        ),
-      ),
-    );
-  }
+  Widget _manifestRow(int index, ManifestPersonDraft person) => manifestRowCard(
+        index: index,
+        person: person,
+        t: _ux,
+        onEdit: () => _editPerson(index),
+        onRemove: _manifest.length > 1 ? () => _removeManifestPerson(index) : null,
+      );
 
   /// The traveller's details, edited in a dialog.
   ///
@@ -667,119 +578,14 @@ class _CustomBookingScreenState extends State<CustomBookingScreen>
   Future<void> _editPerson(int index, {bool isNew = false}) async {
     if (index < 0 || index >= _manifest.length) return;
     final person = _manifest[index];
-    final appLanguage = AppLanguageController.instance;
-    final before = <String, String>{
-      "names": person.names.text,
-      "nationality": person.nationality.text,
-      "passport": person.passport.text,
-      "documentType": person.documentType,
-      "age": person.age.text,
-      "ageGroup": person.ageGroup,
-    };
+    final before = person.snapshot();
 
-    final saved = await showDialog<bool>(
+    final saved = await showTravellerDialog(
       context: context,
-      builder: (BuildContext diagContext) {
-        return StatefulBuilder(
-          builder: (context, setInner) => AlertDialog(
-            shape:
-                RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-            title: Text(
-              person.isOwner
-                  ? "Person ${index + 1} (you)"
-                  : "Person ${index + 1}",
-              style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600),
-            ),
-            content: SingleChildScrollView(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  DropdownButtonFormField<String>(
-                    value: person.ageGroup,
-                    decoration: InputDecoration(
-                      labelText: _ux("Age group"),
-                      border: OutlineInputBorder(),
-                    ),
-                    items: [
-                      DropdownMenuItem(
-                          value: "Adult", child: Text(appLanguage.tr('adult'))),
-                      DropdownMenuItem(
-                          value: "Child", child: Text(appLanguage.tr('child'))),
-                      DropdownMenuItem(
-                          value: "Infant",
-                          child: Text(appLanguage.tr('infant'))),
-                    ],
-                    onChanged: (value) =>
-                        setInner(() => person.ageGroup = value ?? "Adult"),
-                  ),
-                  const SizedBox(height: 12),
-                  TextField(
-                    controller: person.names,
-                    textCapitalization: TextCapitalization.words,
-                    decoration: InputDecoration(
-                      labelText: _ux("Names"),
-                      border: OutlineInputBorder(),
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  TextField(
-                    controller: person.nationality,
-                    decoration: InputDecoration(
-                      labelText: _ux("Nationality"),
-                      border: OutlineInputBorder(),
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  DropdownButtonFormField<String>(
-                    value: person.documentType,
-                    decoration: InputDecoration(
-                      labelText: _ux('Document type'),
-                      border: const OutlineInputBorder(),
-                    ),
-                    items: const [
-                      DropdownMenuItem(value: "ID", child: Text("ID")),
-                      DropdownMenuItem(value: "Passport", child: Text("Passport")),
-                    ],
-                    onChanged: (value) => setInner(
-                        () => person.documentType = value ?? _defaultDocumentType),
-                  ),
-                  const SizedBox(height: 12),
-                  TextField(
-                    controller: person.passport,
-                    decoration: InputDecoration(
-                      labelText: _ux('${person.documentType} number'),
-                      helperText: _ux('Required for traveller identification and booking arrangements.'),
-                      helperMaxLines: 3,
-                      border: OutlineInputBorder(),
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  TextField(
-                    controller: person.age,
-                    keyboardType: TextInputType.number,
-                    decoration: InputDecoration(
-                      labelText: _ux("Age"),
-                      border: OutlineInputBorder(),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            actions: <Widget>[
-              TextButton(
-                onPressed: () => Navigator.pop(diagContext, false),
-                child: Text(_ux("Cancel")),
-              ),
-              ElevatedButton(
-                style:
-                    ElevatedButton.styleFrom(backgroundColor: Globals.swatchColor),
-                onPressed: () => Navigator.pop(diagContext, true),
-                child: Text(_ux("Done"), style: const TextStyle(color: Colors.white)),
-              ),
-            ],
-          ),
-        );
-      },
+      person: person,
+      index: index,
+      defaultDocumentType: _defaultDocumentType,
+      t: _ux,
     );
 
     if (!mounted) return;
@@ -798,14 +604,7 @@ class _CustomBookingScreenState extends State<CustomBookingScreen>
       });
       return;
     }
-    setState(() {
-      person.names.text = before["names"]!;
-      person.nationality.text = before["nationality"]!;
-      person.passport.text = before["passport"]!;
-      person.documentType = before["documentType"]!;
-      person.age.text = before["age"]!;
-      person.ageGroup = before["ageGroup"]!;
-    });
+    setState(() => person.restore(before));
   }
 
   Future<void> _loadLists() async {
@@ -1301,6 +1100,9 @@ class _CustomBookingScreenState extends State<CustomBookingScreen>
         // Only a hotel has these; a site's details keep the older shape.
         "room_type": stop.kind == "hotel" ? stop.roomType : "",
         "boarding_type": stop.kind == "hotel" ? stop.boardingType : "",
+        "rooms": stop.kind == "hotel"
+            ? roomsRequest(stop.rooms, _manifest)
+            : const <Map<String, dynamic>>[],
         // Empty when the traveller gave no time, which is what tells the server
         // to schedule this stop itself rather than honour a time.
         "start_time": _hhmm(stop.startTime),
@@ -1343,7 +1145,7 @@ class _CustomBookingScreenState extends State<CustomBookingScreen>
       _manifest
         ..clear()
         ..addAll(travellers.map((person) {
-          final draft = _ManifestPersonDraft();
+          final draft = ManifestPersonDraft();
           draft.names.text = person["names"] ?? "";
           draft.nationality.text = person["nationality"] ?? "";
           draft.passport.text = person["passport"] ?? "";
@@ -1361,7 +1163,7 @@ class _CustomBookingScreenState extends State<CustomBookingScreen>
                   : "Adult";
           return draft;
         }));
-      if (_manifest.isEmpty) _manifest.add(_ManifestPersonDraft());
+      if (_manifest.isEmpty) _manifest.add(ManifestPersonDraft());
     }
   }
 
@@ -1413,8 +1215,7 @@ class _CustomBookingScreenState extends State<CustomBookingScreen>
         day: day,
         days: 1,
         activities: List<String>.from(stop.activities),
-        roomType: stop.roomType,
-        boardingType: stop.boardingType,
+        rooms: stop.rooms.map((r) => r.copy()).toList(),
         startTime: stop.startTime,
         travelMode: stop.travelMode,
         destinationTransportMode: stop.destinationTransportMode,
@@ -1676,7 +1477,7 @@ class _CustomBookingScreenState extends State<CustomBookingScreen>
   }
 
   bool _sameStopSettings(_BookingStopDraft a, _BookingStopDraft b) =>
-      a.roomType == b.roomType && a.boardingType == b.boardingType &&
+      HotelRoom.sameRooms(a.rooms, b.rooms) &&
       a.startTime == b.startTime && a.travelMode == b.travelMode &&
       a.destinationTransportMode == b.destinationTransportMode &&
       a.durationMinutes == b.durationMinutes && a.durationEdited == b.durationEdited;
@@ -1798,6 +1599,7 @@ class _CustomBookingScreenState extends State<CustomBookingScreen>
       'stops': stops.map((s) => {
         'kind': s.kind, 'entity': s.entityId, 'day': s.day, 'days': s.days,
         'activities': s.activities, 'room': s.roomType, 'board': s.boardingType,
+        'rooms': s.rooms.map((r) => r.toDraft()).toList(),
         'time': _hhmm(s.startTime), 'minutes': s.durationMinutes,
         'edited': s.durationEdited, 'travel': s.travelMode,
         'transport': s.destinationTransportMode,
@@ -1843,7 +1645,7 @@ class _CustomBookingScreenState extends State<CustomBookingScreen>
                 day: (row['day'] as num?)?.toInt() ?? 1,
                 days: (row['days'] as num?)?.toInt() ?? 1,
                 activities: List<String>.from(row['activities'] ?? []),
-                roomType: '${row['room'] ?? ''}', boardingType: '${row['board'] ?? ''}',
+                rooms: HotelRoom.fromDraft(row),
                 startTime: minutes < 0 ? null : TimeOfDay(hour: minutes ~/ 60, minute: minutes % 60),
                 travelMode: '${row['travel'] ?? 'Personal means'}',
                 destinationTransportMode: '${row['transport'] ?? ''}',
@@ -1873,14 +1675,16 @@ class _CustomBookingScreenState extends State<CustomBookingScreen>
 
   void _showIncomplete(String message) {
     setState(() => _showValidation = true);
-    final target = planningMode == 'assisted' && !_briefComplete ||
-            planningMode == 'self' && !_destinationsComplete
-        ? _destinationsKey
-        : !_travellersComplete ? _travellersKey
+    // In the order the cards sit on the page: travellers, trip details,
+    // hotels and sites, their logistics, arrival and departure, then contact.
+    final target = !_travellersComplete ? _travellersKey
         : DateUtils.dateOnly(startDate).isBefore(DateUtils.dateOnly(DateTime.now())) ? _datesKey
-        : !_contactComplete ? _contactKey
-        : arrivalMode == null || departureMode == null ? _transportKey
-        : !_vehicleLogisticsComplete ? _vehicleKey : _transportKey;
+        : planningMode == 'assisted' && !_briefComplete ||
+                planningMode == 'self' && !_destinationsComplete
+            ? _destinationsKey
+        : !_vehicleLogisticsComplete ? _vehicleKey
+        : !_travelLogisticsComplete ? _transportKey
+        : !_contactComplete ? _contactKey : _transportKey;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       final sectionContext = target.currentContext;
@@ -1931,13 +1735,12 @@ class _CustomBookingScreenState extends State<CustomBookingScreen>
                 decoration: BoxDecoration(color: const Color(0xFFE8F4EE), borderRadius: BorderRadius.circular(12)),
                 child: Text(_ux('Our team will review availability and prepare your quote.'), style: const TextStyle(height: 1.35))),
               const SizedBox(height: 12),
-              Card(child: ListTile(leading: Icon(Icons.calendar_month_outlined, color: Globals.swatchColor), title: Text(_ux('Travel dates')), subtitle: Text(_dateSummary()))),
               Card(child: ExpansionTile(leading: Icon(Icons.groups_outlined, color: Globals.swatchColor), title: Text('${_ux('Travellers')}: ${_manifest.length}'),
                 children: [for (final person in _manifest) ListTile(
                   title: Text(person.names.text),
                   subtitle: Text('${person.nationality.text} - ${_ux('Age')}: ${person.age.text}\n${_ux(person.documentType)}: ${_maskedPassport(person.passport.text)}'),
                 )])),
-              Card(child: ListTile(leading: Icon(Icons.contact_phone_outlined, color: Globals.swatchColor), title: Text(_ux('Contact')), subtitle: Text('${_contact.text}\n${_ux('Currency')}: $currency'))),
+              Card(child: ListTile(leading: Icon(Icons.calendar_month_outlined, color: Globals.swatchColor), title: Text(_ux('Travel dates')), subtitle: Text(_dateSummary()))),
               const SizedBox(height: 12),
               if (planningMode == 'assisted') Card(child: Padding(padding: const EdgeInsets.all(16), child: Text(_tripDescription.text)))
               else ...[
@@ -1952,8 +1755,10 @@ class _CustomBookingScreenState extends State<CustomBookingScreen>
                   childrenPadding: const EdgeInsets.all(12),
                   expandedCrossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    if (stop.roomType.isNotEmpty) Text('${_ux('Room')}: ${stop.roomType}'),
-                    if (stop.boardingType.isNotEmpty) Text('${_ux('Board')}: ${stop.boardingType}'),
+                    for (final entry in stop.rooms.where((r) => !r.isEmpty).toList().asMap().entries)
+                      Text('${_ux('Room')}${stop.rooms.length > 1 ? ' ${entry.key + 1}' : ''}: '
+                          '${[entry.value.type, entry.value.boarding].where((v) => v.isNotEmpty).join(' - ')}'
+                          '${entry.value.guests.isEmpty ? '' : ' (${entry.value.guests.map((g) => g.names.text.trim()).where((n) => n.isNotEmpty).join(', ')})'}'),
                     if (stop.activities.isNotEmpty) Text('${_ux('Activities')}: ${stop.activities.join(', ')}'),
                     if (_plan().rows[stop] case final planned?) ...[
                       Text('${_ux('Start time')}: ${ItineraryPlanner.clock(planned.startMinutes)}'),
@@ -1972,6 +1777,7 @@ class _CustomBookingScreenState extends State<CustomBookingScreen>
                 const SizedBox(height: 8), Text(_travelLogisticsSummary()),
                 const SizedBox(height: 6), Text(needsVehicle ? '${_ux('Vehicle needed')}: ${selectedVehicleType ?? ''}' : _ux('No vehicle needed')),
               ]))),
+              Card(child: ListTile(leading: Icon(Icons.contact_phone_outlined, color: Globals.swatchColor), title: Text(_ux('Contact')), subtitle: Text('${_contact.text}\n${_ux('Currency')}: $currency'))),
               if (_notes.text.trim().isNotEmpty) ...[const SizedBox(height: 12), Card(child: Padding(padding: const EdgeInsets.all(16), child: Text(_notes.text)))],
             ],
           ))),
@@ -2190,44 +1996,178 @@ class _CustomBookingScreenState extends State<CustomBookingScreen>
     bool allowTourVehicle = true,
   }) {
     final appLanguage = AppLanguageController.instance;
+    final modes = <String>[
+      "Personal means",
+      "Flight",
+      if (allowTourVehicle) "Tour vehicle",
+    ];
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        RadioListTile<String>(
-          contentPadding: EdgeInsets.zero,
-          dense: true,
-          value: "Personal means",
-          groupValue: mode,
-          activeColor: Globals.swatchColor,
-          title: Text(appLanguage.translateDerivedText("Personal means"),
-              style: const TextStyle(fontSize: 14)),
-          onChanged: (value) => onChanged(value ?? "Personal means"),
-        ),
-        RadioListTile<String>(
-          contentPadding: EdgeInsets.zero,
-          dense: true,
-          value: "Flight",
-          groupValue: mode,
-          activeColor: Globals.swatchColor,
-          title: Text(appLanguage.translateDerivedText("Flight"),
-              style: const TextStyle(fontSize: 14)),
-          onChanged: (value) => onChanged(value ?? "Flight"),
-        ),
-        if (allowTourVehicle)
-          RadioListTile<String>(
-            contentPadding: EdgeInsets.zero,
-            dense: true,
-            value: "Tour vehicle",
-            groupValue: mode,
-            activeColor: Globals.swatchColor,
-            title: Text(
-              appLanguage.translateDerivedText("Tour vehicle"),
-              style: const TextStyle(fontSize: 14),
-            ),
-            onChanged: (value) => onChanged(value ?? "Flight"),
+    return DropdownButtonFormField<String>(
+      value: modes.contains(mode) ? mode : null,
+      isExpanded: true,
+      decoration: InputDecoration(
+        labelText: appLanguage.translateDerivedText("Transport means"),
+        border: const OutlineInputBorder(),
+      ),
+      items: modes
+          .map((value) => DropdownMenuItem(
+                value: value,
+                child: Text(appLanguage.translateDerivedText(value)),
+              ))
+          .toList(),
+      onChanged: (value) => onChanged(value ?? "Flight"),
+    );
+  }
+
+  /// One room of a hotel stop, as a card: which room it is, what it is, how many
+  /// are in it, its type and board, and who stays in it - ticked from the
+  /// travellers, so the office knows who has which room.
+  Widget _roomEditor(_BookingStopDraft stop, int index, void Function(VoidCallback) setInner) {
+    final appLanguage = AppLanguageController.instance;
+    final t = appLanguage.translateDerivedText;
+    final room = stop.rooms[index];
+    final rooms = _roomsFor(stop.entityId);
+    final boards = _boardsFor(stop.entityId);
+    final many = stop.rooms.length > 1;
+    final summary = [room.type, room.boarding].where((v) => v.isNotEmpty).join(' · ');
+    return Container(
+      padding: const EdgeInsets.fromLTRB(14, 12, 8, 6),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        border: Border.all(color: Colors.grey.shade300),
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              CircleAvatar(
+                radius: 16,
+                backgroundColor: Globals.swatchColor.withValues(alpha: 0.12),
+                child: Icon(Icons.king_bed_outlined, size: 17, color: Globals.swatchColor),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text("${t("Room")} ${index + 1}",
+                        style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15)),
+                    Text(summary.isEmpty ? t("Choose a room type") : summary,
+                        style: TextStyle(fontSize: 12, color: Colors.grey.shade600),
+                        overflow: TextOverflow.ellipsis),
+                  ],
+                ),
+              ),
+              roomGuestBadge(
+                many || room.guests.isNotEmpty ? room.guests.length : _manifest.length,
+                warn: many,
+                t: t,
+              ),
+              if (many)
+                IconButton(
+                  tooltip: t("Remove room"),
+                  icon: const Icon(Icons.delete_outline),
+                  onPressed: () => setInner(() {
+                    stop.rooms.removeAt(index);
+                    _rememberRoomGroups(stop);
+                  }),
+                ),
+            ],
           ),
-      ],
+          const SizedBox(height: 12),
+          Padding(
+            padding: const EdgeInsets.only(right: 8),
+            child: Column(
+              children: [
+                DropdownButtonFormField<String>(
+                  value: rooms.contains(room.type) ? room.type : null,
+                  isExpanded: true,
+                  decoration: InputDecoration(
+                    labelText: t("Room type"),
+                    border: const OutlineInputBorder(),
+                    isDense: true,
+                  ),
+                  items: rooms
+                      .map((r) => DropdownMenuItem(value: r, child: Text(r, overflow: TextOverflow.ellipsis)))
+                      .toList(),
+                  onChanged: (value) => setInner(() => room.type = value ?? ""),
+                ),
+                const SizedBox(height: 10),
+                DropdownButtonFormField<String>(
+                  value: boards.contains(room.boarding) ? room.boarding : null,
+                  isExpanded: true,
+                  decoration: InputDecoration(
+                    labelText: t("Boarding type"),
+                    border: const OutlineInputBorder(),
+                    isDense: true,
+                  ),
+                  items: boards
+                      .map((b) => DropdownMenuItem(value: b, child: Text(b, overflow: TextOverflow.ellipsis)))
+                      .toList(),
+                  onChanged: (value) => setInner(() => room.boarding = value ?? ""),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 10),
+          Text(t("Who stays in this room"),
+              style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: Colors.grey.shade700)),
+          if (_manifest.every((p) => p.names.text.trim().isEmpty && p.age.text.trim().isEmpty))
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 6),
+              child: Text(t("Add the travellers first, then tick who stays in each room."),
+                  style: TextStyle(fontSize: 12, color: Colors.grey.shade600)),
+            )
+          else
+            roomGuestChecklist(
+              everyone: _manifest,
+              roomGuests: stop.rooms.map((r) => r.guests).toList(),
+              index: index,
+              setInner: (change) => setInner(() {
+                change();
+                _rememberRoomGroups(stop);
+              }),
+              t: t,
+            ),
+          if (!many && room.guests.isEmpty)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 6),
+              child: Text(t("With one room, everyone stays in it."),
+                  style: TextStyle(fontSize: 11.5, color: Colors.grey.shade600)),
+            ),
+        ],
+      ),
+    );
+  }
+
+  /// "3 of 4 travellers placed" under a hotel's rooms once there is more than one.
+  Widget _roomsPlaced(_BookingStopDraft stop) {
+    if (stop.rooms.length < 2) return const SizedBox.shrink();
+    final lists = stop.rooms.map((r) => r.guests).toList();
+    final total = _manifest.length;
+    final placed = total - unplacedGuests(lists, _manifest).length;
+    final all = placed == total;
+    final t = AppLanguageController.instance.translateDerivedText;
+    return Padding(
+      padding: const EdgeInsets.only(top: 2, bottom: 6),
+      child: Row(
+        children: [
+          Icon(all ? Icons.check_circle_outline : Icons.info_outline,
+              size: 16, color: all ? Colors.green.shade700 : const Color(0xFFB26A00)),
+          const SizedBox(width: 6),
+          Expanded(
+            child: Text(
+              all
+                  ? "${t('Everyone has a room')} ($placed/$total)"
+                  : "$placed ${t('of')} $total ${t('travellers placed - tick everyone into a room')}",
+              style: TextStyle(
+                  fontSize: 12.5, color: all ? Colors.green.shade800 : const Color(0xFFB26A00)),
+            ),
+          ),
+        ],
+      ),
     );
   }
 
@@ -2491,6 +2431,7 @@ class _CustomBookingScreenState extends State<CustomBookingScreen>
       if (arrivalMode == "Tour vehicle") arrivalMode = "Flight";
       if (departureMode == "Tour vehicle") departureMode = "Flight";
     }
+    _defaultKenyanAirports();
     return _editLogistics(
       appLanguage.translateDerivedText("Arrival and departure logistics"),
       (setInner) => [
@@ -2507,12 +2448,16 @@ class _CustomBookingScreenState extends State<CustomBookingScreen>
           value: _arranged(arrivalMode),
           onChanged: (value) => setInner(() {
             arrivalMode = value ? "Flight" : "Personal means";
+            _defaultKenyanAirports();
           }),
         ),
         if (_arranged(arrivalMode))
           _travelModeChoice(
             mode: arrivalMode,
-            onChanged: (value) => setInner(() => arrivalMode = value),
+            onChanged: (value) => setInner(() {
+              arrivalMode = value;
+              _defaultKenyanAirports();
+            }),
             allowTourVehicle: allowArrivalDepartureVehicle,
           ),
         const SizedBox(height: 8),
@@ -2558,12 +2503,16 @@ class _CustomBookingScreenState extends State<CustomBookingScreen>
           value: _arranged(departureMode),
           onChanged: (value) => setInner(() {
             departureMode = value ? "Flight" : "Personal means";
+            _defaultKenyanAirports();
           }),
         ),
         if (_arranged(departureMode))
           _travelModeChoice(
             mode: departureMode,
-            onChanged: (value) => setInner(() => departureMode = value),
+            onChanged: (value) => setInner(() {
+              departureMode = value;
+              _defaultKenyanAirports();
+            }),
             allowTourVehicle: allowArrivalDepartureVehicle,
           ),
         const SizedBox(height: 8),
@@ -2585,11 +2534,7 @@ class _CustomBookingScreenState extends State<CustomBookingScreen>
   /// demanded of, so red and green keep their meaning.
   /// The same four fields the submit check insists on, asked here so the
   /// answer shows while there is still something to do about it.
-  bool _personComplete(_ManifestPersonDraft person) =>
-      person.names.text.trim().isNotEmpty &&
-      person.nationality.text.trim().isNotEmpty &&
-      person.passport.text.trim().isNotEmpty &&
-      person.age.text.trim().isNotEmpty;
+  bool _personComplete(ManifestPersonDraft person) => manifestPersonComplete(person);
 
   String get _defaultDocumentType =>
       residence.trim().toLowerCase() == "resident" ? "ID" : "Passport";
@@ -2603,7 +2548,11 @@ class _CustomBookingScreenState extends State<CustomBookingScreen>
   bool get _destinationsComplete =>
       stops.isNotEmpty &&
       stops.every((stop) =>
-          _selectedItem(stop) != null && stop.day >= 1 && stop.days >= 1);
+          _selectedItem(stop) != null &&
+          stop.day >= 1 &&
+          stop.days >= 1 &&
+          (stop.kind != "hotel" ||
+              everyoneHasARoom(stop.rooms.map((r) => r.guests).toList(), _manifest)));
 
   /// A brief long enough to plan from.
   bool get _briefComplete =>
@@ -2926,9 +2875,13 @@ class _CustomBookingScreenState extends State<CustomBookingScreen>
 
     final bits = <String>[
       stop.kind == "hotel" ? appLanguage.tr('hotel') : appLanguage.tr('site'),
-      if (stop.kind == "hotel" && stop.roomType.isNotEmpty) stop.roomType,
-      if (stop.kind == "hotel" && stop.boardingType.isNotEmpty)
-        stop.boardingType,
+      if (stop.kind == "hotel" && stop.rooms.length > 1)
+        "${stop.rooms.length} ${appLanguage.translateDerivedText('rooms')}"
+      else ...[
+        if (stop.kind == "hotel" && stop.roomType.isNotEmpty) stop.roomType,
+        if (stop.kind == "hotel" && stop.boardingType.isNotEmpty)
+          stop.boardingType,
+      ],
       "${stop.days} $unit",
       if (stop.activities.isNotEmpty)
         "${stop.activities.length} ${appLanguage.tr('activities')}",
@@ -3086,7 +3039,7 @@ class _CustomBookingScreenState extends State<CustomBookingScreen>
     return lines.join('\n');
   }
 
-  Future<AmenityItem?> _chooseDestination(String kind) async {
+  Future<AmenityItem?> _chooseDestination(String kind, {int? roomCount}) async {
     final options = _itemsForKind(kind);
     var query = '';
     String? category;
@@ -3100,6 +3053,11 @@ class _CustomBookingScreenState extends State<CustomBookingScreen>
         return Padding(padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
           child: FractionallySizedBox(heightFactor: 0.85, child: Column(children: [
             ListTile(title: Text(_ux('Choose destination')),
+              // The room count was settled before the hotel itself, so it stays
+              // in view here rather than being asked again or forgotten.
+              subtitle: roomCount == null
+                  ? null
+                  : Text('$roomCount ${_ux(roomCount == 1 ? 'room' : 'rooms')}'),
               trailing: IconButton(tooltip: _ux('Close'), icon: const Icon(Icons.close),
                 onPressed: () => Navigator.pop(context))),
             Padding(padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -3122,6 +3080,152 @@ class _CustomBookingScreenState extends State<CustomBookingScreen>
       }));
   }
 
+  /// Who was grouped together at whichever hotel the traveller most recently
+  /// set rooms up for. A hotel newly turned to has not usually got a
+  /// different party travelling - the same rooming is offered again, though
+  /// each hotel still picks its own room type and boarding from what it
+  /// sells. Touching one hotel's rooms afterward only ever changes that
+  /// hotel; it does not reach back into ones already set up.
+  List<List<ManifestPersonDraft>>? _lastRoomGroups;
+
+  void _rememberRoomGroups(_BookingStopDraft stop) {
+    if (stop.kind != "hotel") return;
+    final meaningful = stop.rooms.length > 1 || stop.rooms.any((r) => r.guests.isNotEmpty);
+    if (!meaningful) return;
+    _lastRoomGroups = stop.rooms.map((r) => List<ManifestPersonDraft>.of(r.guests)).toList();
+  }
+
+  /// A room is pointless with nobody to put in it: a hotel never carries more
+  /// rooms than there are travellers, and once every traveller already has one
+  /// no more can be added.
+  int _roomCapFor() {
+    final travellers = manifestPayload(_manifest).length;
+    return travellers > 0 ? travellers : 1;
+  }
+
+  bool _canAddMoreRoomTo(_BookingStopDraft stop) {
+    if (stop.rooms.length >= 10) return false;
+    if (stop.rooms.length >= _roomCapFor()) return false;
+    return unplacedGuests(stop.rooms.map((r) => r.guests).toList(), _manifest).isNotEmpty;
+  }
+
+  /// The moment a stop becomes a hotel, asks how many rooms it needs and adds
+  /// them all at once - each still its own room type, boarding and guests,
+  /// filled in afterwards in the editor below.
+  void _showRoomRequirements(
+    BuildContext dialogContext,
+    _BookingStopDraft stop,
+    void Function(VoidCallback) setOuter,
+  ) {
+    final t = AppLanguageController.instance.translateDerivedText;
+    final cap = _roomCapFor();
+    // A hotel already set up for this trip offers its grouping again, so the
+    // question is not asked from nothing every time.
+    final template = _lastRoomGroups;
+    final starting = template != null
+        ? template.length
+        : (stop.rooms.isEmpty ? 1 : stop.rooms.length);
+    var count = starting > cap ? cap : starting;
+    showDialog<void>(
+      context: dialogContext,
+      builder: (noticeContext) => StatefulBuilder(
+        builder: (noticeContext, setNotice) => AlertDialog(
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+          title: Row(
+            children: [
+              Icon(Icons.king_bed_outlined, color: Globals.swatchColor),
+              const SizedBox(width: 10),
+              Expanded(child: Text(t("Rooms for this hotel"))),
+            ],
+          ),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                t("How many rooms do you need? Each one gets its own room "
+                    "type and boarding, and the travellers who stay in it, "
+                    "ticked from your travellers list."),
+                style: const TextStyle(fontSize: 13.5, height: 1.4),
+              ),
+              if (template != null) ...[
+                const SizedBox(height: 8),
+                Text(
+                  t("Starting from who shared a room at your other hotel - "
+                      "change the count or who is in each room below if this "
+                      "one should be different."),
+                  style: TextStyle(fontSize: 12.5, height: 1.35, color: Colors.grey.shade700),
+                ),
+              ],
+              const SizedBox(height: 16),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  IconButton(
+                    onPressed: count <= 1 ? null : () => setNotice(() => count--),
+                    icon: const Icon(Icons.remove_circle_outline),
+                  ),
+                  SizedBox(
+                    width: 48,
+                    child: Text(
+                      '$count',
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700),
+                    ),
+                  ),
+                  IconButton(
+                    onPressed: count >= cap ? null : () => setNotice(() => count++),
+                    icon: const Icon(Icons.add_circle_outline),
+                  ),
+                ],
+              ),
+              if (count >= cap)
+                Padding(
+                  padding: const EdgeInsets.only(top: 4),
+                  child: Text(
+                    manifestPayload(_manifest).isEmpty
+                        ? t("Add your travellers first to ask for more than one room.")
+                        : t("One room per traveller at most."),
+                    textAlign: TextAlign.center,
+                    style: TextStyle(fontSize: 12, color: Colors.grey.shade600),
+                  ),
+                ),
+            ],
+          ),
+          actions: [
+            FilledButton(
+              style: FilledButton.styleFrom(backgroundColor: Globals.swatchColor),
+              onPressed: () {
+                setOuter(() {
+                  while (stop.rooms.length < count) {
+                    stop.rooms.add(
+                        stop.rooms.isEmpty ? HotelRoom() : stop.rooms.last.copyEmpty());
+                  }
+                  while (stop.rooms.length > count && stop.rooms.last.isEmpty) {
+                    stop.rooms.removeLast();
+                  }
+                  // Only who is grouped together carries over - the room type
+                  // and boarding stay this hotel's own to choose, since it may
+                  // not sell what the other one does.
+                  if (template != null) {
+                    for (var i = 0; i < stop.rooms.length && i < template.length; i++) {
+                      stop.rooms[i].guests
+                        ..clear()
+                        ..addAll(template[i]);
+                    }
+                  }
+                  _rememberRoomGroups(stop);
+                });
+                Navigator.of(noticeContext).pop();
+              },
+              child: Text('${t("Add")} $count ${count == 1 ? t("room") : t("rooms")}'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   Future<void> _editStop(int index, {bool isNew = false}) async {
     if (index < 0 || index >= stops.length) return;
     final stop = stops[index];
@@ -3131,8 +3235,7 @@ class _CustomBookingScreenState extends State<CustomBookingScreen>
     final beforeDay = stop.day;
     final beforeDays = stop.days;
     final beforeActivities = List<String>.from(stop.activities);
-    final beforeRoom = stop.roomType;
-    final beforeBoard = stop.boardingType;
+    final beforeRooms = stop.rooms.map((r) => r.copy()).toList();
     final beforeTime = stop.startTime;
     final beforeTravel = stop.travelMode;
     final beforeDestTransport = stop.destinationTransportMode;
@@ -3242,12 +3345,20 @@ class _CustomBookingScreenState extends State<CustomBookingScreen>
                         DropdownMenuItem(value: "hotel", child: Text(appLanguage.tr('hotel'))),
                       ],
                       onChanged: (value) {
+                        final chosen = value ?? "site";
+                        final becameHotel = chosen == "hotel" && stop.kind != "hotel";
                         setInner(() {
-                          stop.kind = value ?? "site";
+                          stop.kind = chosen;
                           stop.entityId = null;
                           stop.activities = <String>[];
                           _ensureStopEntity(stop);
                         });
+                        if (becameHotel && !stop.roomsIntroduced) {
+                          stop.roomsIntroduced = true;
+                          WidgetsBinding.instance.addPostFrameCallback((_) {
+                            if (mounted) _showRoomRequirements(context, stop, setInner);
+                          });
+                        }
                       },
                     ),
                   ),
@@ -3260,7 +3371,10 @@ class _CustomBookingScreenState extends State<CustomBookingScreen>
                 label: Text(_selectedItem(stop)?.name ??
                     (stop.entityId == null ? appLanguage.tr('select_location') : _ux('Destination unavailable'))),
                 onPressed: () async {
-                  final selected = await _chooseDestination(stop.kind);
+                  final selected = await _chooseDestination(stop.kind,
+                      roomCount: stop.kind == "hotel" && stop.rooms.isNotEmpty
+                          ? stop.rooms.length
+                          : null);
                   if (selected != null && context.mounted) setInner(() {
                     stop.entityId = selected.id;
                     stop.activities = <String>[];
@@ -3313,46 +3427,54 @@ class _CustomBookingScreenState extends State<CustomBookingScreen>
                         }).toList(),
                 ),
                 const SizedBox(height: 12),
-              // Only a hotel has a room and a board. Offered from what the hotel
-              // publishes rather than from its rate book, so a room it sells but
-              // has not priced can still be asked for.
+              // Only a hotel has rooms. Each room has its own type and its own board,
+              // offered from what the hotel publishes rather than from its rate
+              // book, so a room it sells but has not priced can still be asked for.
               if (stop.kind == "hotel") ...[
-                DropdownButtonFormField<String>(
-                  value: _roomsFor(stop.entityId)
-                          .contains(stop.roomType)
-                      ? stop.roomType
-                      : null,
-                  isExpanded: true,
-                  decoration: InputDecoration(
-                    labelText: appLanguage.translateDerivedText("Room type"),
-                    border: const OutlineInputBorder(),
-                  ),
-                  items: _roomsFor(stop.entityId)
-                      .map((room) => DropdownMenuItem(
-                          value: room,
-                          child: Text(room, overflow: TextOverflow.ellipsis)))
-                      .toList(),
-                  onChanged: (value) => setInner(() => stop.roomType = value ?? ""),
-                ),
-                const SizedBox(height: 12),
-                DropdownButtonFormField<String>(
-                  value: _boardsFor(stop.entityId)
-                          .contains(stop.boardingType)
-                      ? stop.boardingType
-                      : null,
-                  isExpanded: true,
-                  decoration: InputDecoration(
-                    labelText: appLanguage.translateDerivedText("Boarding type"),
-                    border: const OutlineInputBorder(),
-                  ),
-                  items: _boardsFor(stop.entityId)
-                      .map((board) => DropdownMenuItem(
-                          value: board,
-                          child: Text(board, overflow: TextOverflow.ellipsis)))
-                      .toList(),
-                  onChanged: (value) =>
-                      setInner(() => stop.boardingType = value ?? ""),
-                ),
+                if (stop.rooms.isEmpty) ...[
+                  Builder(builder: (_) {
+                    stop.rooms.add(HotelRoom());
+                    return const SizedBox.shrink();
+                  }),
+                ],
+                for (final entry in stop.rooms.asMap().entries) ...[
+                  _roomEditor(stop, entry.key, setInner),
+                  const SizedBox(height: 10),
+                ],
+                _roomsPlaced(stop),
+                Builder(builder: (_) {
+                  final canAdd = _canAddMoreRoomTo(stop);
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Align(
+                        alignment: Alignment.centerLeft,
+                        child: OutlinedButton.icon(
+                          onPressed: canAdd
+                              ? () => setInner(() {
+                                  stop.rooms.add(stop.rooms.isEmpty
+                                      ? HotelRoom()
+                                      : stop.rooms.last.copyEmpty());
+                                  _rememberRoomGroups(stop);
+                                })
+                              : null,
+                          icon: const Icon(Icons.add),
+                          label: Text(appLanguage.translateDerivedText("Add room")),
+                        ),
+                      ),
+                      if (!canAdd)
+                        Padding(
+                          padding: const EdgeInsets.only(top: 4),
+                          child: Text(
+                            manifestPayload(_manifest).length <= stop.rooms.length
+                                ? _ux('One room per traveller at most.')
+                                : _ux('Every traveller already has a room.'),
+                            style: TextStyle(fontSize: 11.5, color: Colors.grey.shade600),
+                          ),
+                        ),
+                    ],
+                  );
+                }),
                 const SizedBox(height: 12),
               ],
               Row(
@@ -3577,8 +3699,7 @@ class _CustomBookingScreenState extends State<CustomBookingScreen>
       stop.day = beforeDay;
       stop.days = beforeDays;
       stop.activities = beforeActivities;
-      stop.roomType = beforeRoom;
-      stop.boardingType = beforeBoard;
+      stop.rooms = beforeRooms;
       stop.startTime = beforeTime;
       stop.travelMode = beforeTravel;
       stop.destinationTransportMode = beforeDestTransport;
@@ -3674,6 +3795,52 @@ class _CustomBookingScreenState extends State<CustomBookingScreen>
                                       'Describe the trip and our team builds it'),
                                 ),
                                 ],
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      _sectionCard(
+                        sectionKey: _travellersKey,
+                        title: '${_ux('Travellers')} *',
+                        complete: _travellersComplete,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Wrap(
+                              spacing: 12, runSpacing: 8, crossAxisAlignment: WrapCrossAlignment.center,
+                              children: [
+                                Text(
+                                  "${_manifest.length} ${_manifest.length == 1 ? appLanguage.tr('person') : appLanguage.tr('people')}",
+                                  style: TextStyle(
+                                    color: Colors.grey.shade700,
+                                    fontSize: 14,
+                                  ),
+                                ),
+                                // Shown while there is somebody to suggest. Skipping it costs
+                                // nothing - Add person still opens a blank form.
+                                if (_suggestedTravellers.isNotEmpty)
+                                  TextButton.icon(
+                                    onPressed: _addSuggestedTravellers,
+                                    icon: const Icon(Icons.group_add_outlined, size: 18),
+                                    label: Text(
+                                      appLanguage.translateDerivedText('Earlier travellers'),
+                                      style: const TextStyle(fontSize: 14),
+                                    ),
+                                  ),
+                                OutlinedButton.icon(
+                                  onPressed: _addManifestPerson,
+                                  icon: const Icon(Icons.add),
+                                  label: Text(appLanguage.tr('add_person')),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 12),
+                            Column(
+                              children: List.generate(
+                                _manifest.length,
+                                (index) =>
+                                    _manifestRow(index, _manifest[index]),
                               ),
                             ),
                           ],
@@ -3878,52 +4045,23 @@ class _CustomBookingScreenState extends State<CustomBookingScreen>
                             ],
                           ),
                       ),
-                      _sectionCard(
-                        sectionKey: _travellersKey,
-                        title: '${_ux('Travellers')} *',
-                        complete: _travellersComplete,
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Wrap(
-                              spacing: 12, runSpacing: 8, crossAxisAlignment: WrapCrossAlignment.center,
-                              children: [
-                                Text(
-                                  "${_manifest.length} ${_manifest.length == 1 ? appLanguage.tr('person') : appLanguage.tr('people')}",
-                                  style: TextStyle(
-                                    color: Colors.grey.shade700,
-                                    fontSize: 14,
-                                  ),
-                                ),
-                                // Shown while there is somebody to suggest. Skipping it costs
-                                // nothing - Add person still opens a blank form.
-                                if (_suggestedTravellers.isNotEmpty)
-                                  TextButton.icon(
-                                    onPressed: _addSuggestedTravellers,
-                                    icon: const Icon(Icons.group_add_outlined, size: 18),
-                                    label: Text(
-                                      appLanguage.translateDerivedText('Earlier travellers'),
-                                      style: const TextStyle(fontSize: 14),
-                                    ),
-                                  ),
-                                OutlinedButton.icon(
-                                  onPressed: _addManifestPerson,
-                                  icon: const Icon(Icons.add),
-                                  label: Text(appLanguage.tr('add_person')),
-                                ),
-                              ],
-                            ),
-                            const SizedBox(height: 12),
-                            Column(
-                              children: List.generate(
-                                _manifest.length,
-                                (index) =>
-                                    _manifestRow(index, _manifest[index]),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
+                      if (planningMode == 'self' && stops.isNotEmpty)
+                        KeyedSubtree(key: _vehicleKey, child: _logisticsCard(
+                        title: appLanguage
+                            .translateDerivedText("Destination logistics"),
+                        summary: _destinationLogisticsSummary(),
+                        icon: Icons.directions_car_filled_outlined,
+                        onEdit: _editVehicleLogistics,
+                        complete: _vehicleLogisticsComplete,
+                        )),
+                      KeyedSubtree(key: _transportKey, child: _logisticsCard(
+                        title: appLanguage.translateDerivedText(
+                            "Arrival and departure logistics"),
+                        summary: _travelLogisticsSummary(),
+                        icon: Icons.flight_takeoff_rounded,
+                        onEdit: _editTravelLogistics,
+                        complete: _travelLogisticsComplete,
+                      )),
                       _sectionCard(sectionKey: _contactKey,
                         title: _ux('Contact'), complete: _contactComplete,
                         child: Column(children: [
@@ -3956,23 +4094,6 @@ class _CustomBookingScreenState extends State<CustomBookingScreen>
                             ),
                             const SizedBox(height: 12),
                         ])),
-                      if (planningMode == 'self' && stops.isNotEmpty)
-                        KeyedSubtree(key: _vehicleKey, child: _logisticsCard(
-                        title: appLanguage
-                            .translateDerivedText("Destination logistics"),
-                        summary: _destinationLogisticsSummary(),
-                        icon: Icons.directions_car_filled_outlined,
-                        onEdit: _editVehicleLogistics,
-                        complete: _vehicleLogisticsComplete,
-                        )),
-                      KeyedSubtree(key: _transportKey, child: _logisticsCard(
-                        title: appLanguage.translateDerivedText(
-                            "Arrival and departure logistics"),
-                        summary: _travelLogisticsSummary(),
-                        icon: Icons.flight_takeoff_rounded,
-                        onEdit: _editTravelLogistics,
-                        complete: _travelLogisticsComplete,
-                      )),
                       const SizedBox(height: 20),
                     ],
                   ),

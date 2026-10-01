@@ -43,6 +43,7 @@ String support_mobile="";
 bool displayAnalysis=false;
 List <Package> ?package;
 ReservationStatus ?reservationStatus;
+ReservationQuote? reservationQuote;
 List<Invoice> invoices=[];
 
 
@@ -178,6 +179,7 @@ class MyApp extends State<TourPackageReservationStatus> with TickerProviderState
                // ElevatedButton(onPressed: () => _onActionSheetPress(context), child: Text("text")),
                 SizedBox(height: 10,),
                 _summaryCard(),
+                _quoteCard(),
                 _sectionCard(
                   child: Padding(
                     padding: const EdgeInsets.all(18),
@@ -423,6 +425,41 @@ class MyApp extends State<TourPackageReservationStatus> with TickerProviderState
   }
 
   /// The booking at a glance: what it is, how far along, and what is owed.
+  /// What the trip costs, once the office has approved the reservation: the
+  /// tour, the tax on it and the total. Nothing until there is a figure.
+  Widget _quoteCard() {
+    final quote = reservationQuote;
+    if (quote == null) return const SizedBox.shrink();
+    final t = AppLanguageController.instance.translateDerivedText;
+    Widget line(String label, String amount, {bool bold = false}) => Padding(
+          padding: const EdgeInsets.symmetric(vertical: 4),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text(label, style: TextStyle(fontWeight: bold ? FontWeight.bold : FontWeight.normal)),
+              Text("${quote.currency} $amount",
+                  style: TextStyle(fontWeight: bold ? FontWeight.bold : FontWeight.w500)),
+            ],
+          ),
+        );
+    return _sectionCard(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(18, 16, 18, 14),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            _sectionTitle(t('What this trip costs')),
+            const SizedBox(height: 8),
+            line(t('Tour cost'), quote.subtotal),
+            line("${t('Tax')} (${quote.taxRate}%)", quote.tax),
+            const Divider(height: 14),
+            line(t('Total'), quote.total, bold: true),
+          ],
+        ),
+      ),
+    );
+  }
+
   Widget _summaryCard() {
     final total = _countedSteps.length;
     final done = _stepsDone;
@@ -676,6 +713,7 @@ class MyApp extends State<TourPackageReservationStatus> with TickerProviderState
           nodeicon[3]=e[2][3];
           nodeicon[4]=e[2][4];
           nodeicon[5]=e[2][5];
+          reservationQuote = ReservationQuote.fromRow(e.length > 5 ? e[5] : null);
           entityType = e.length > 3 ? "${e[3]}" : "";
           stepApplies = e.length > 4 && e[4] is List
               ? (e[4] as List).map((v) => "$v").toList()
@@ -837,6 +875,34 @@ class MyApp extends State<TourPackageReservationStatus> with TickerProviderState
         ),
       );
     }
+  }
+}
+
+/// The approved cost of a reservation, as the server sends it: the tour, the tax
+/// rate (a percentage) and amount, and the total. Null until it is approved.
+class ReservationQuote {
+  final String currency;
+  final String subtotal;
+  final String taxRate;
+  final String tax;
+  final String total;
+  const ReservationQuote({
+    required this.currency,
+    required this.subtotal,
+    required this.taxRate,
+    required this.tax,
+    required this.total,
+  });
+
+  static ReservationQuote? fromRow(Object? row) {
+    if (row is! List || row.length < 5) return null;
+    return ReservationQuote(
+      currency: "${row[0]}",
+      subtotal: "${row[1]}",
+      taxRate: "${row[2]}",
+      tax: "${row[3]}",
+      total: "${row[4]}",
+    );
   }
 }
 
