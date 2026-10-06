@@ -196,6 +196,10 @@ class PlannedInput {
   final bool isUserModified;
   final String travelMode;
   final String latlng;
+  final int? scheduledTravelMinutes;
+  final int? journeyMinutes;
+  final String journeyOrigin;
+  final String journeyOriginLatlng;
 
   const PlannedInput({
     required this.kind,
@@ -209,6 +213,10 @@ class PlannedInput {
     this.isUserModified = false,
     this.travelMode = '',
     this.latlng = '',
+    this.scheduledTravelMinutes,
+    this.journeyMinutes,
+    this.journeyOrigin = '',
+    this.journeyOriginLatlng = '',
   });
 }
 
@@ -373,6 +381,11 @@ class ItineraryPlanner {
     return k == 'hotel' || k == 'lodge' || k == 'resort';
   }
 
+  static bool isTransitPoint(String kind) {
+    final k = kind.trim().toLowerCase();
+    return k == 'airport' || k == 'sgr_station' || k == 'sgr station';
+  }
+
   /// Which rule a destination falls under. The aliases mirror the server's, so
   /// a National Park resolves to the park rule on both sides.
   static String categoryOf(String kind, String subType, [String name = '']) {
@@ -406,7 +419,7 @@ class ItineraryPlanner {
 
   static int suggestedDuration(String kind, String subType,
       {String name = '', bool onlySite = false}) {
-    if (isAccommodation(kind)) return 0;
+    if (isAccommodation(kind) || isTransitPoint(kind)) return 0;
     if (onlySite) return _rules.fullDay;
     final category = categoryOf(kind, subType, name);
     return _rules.categories[category] ?? _rules.categories['other'] ?? 180;
@@ -444,7 +457,7 @@ class ItineraryPlanner {
     int? totalDays,
     int? submittedSiteCount,
   }) {
-    final siteCount = stops.where((s) => !isAccommodation(s.kind)).length;
+    final siteCount = stops.where((s) => !isAccommodation(s.kind) && !isTransitPoint(s.kind)).length;
     final onlySite = (submittedSiteCount ?? siteCount) == 1;
 
     final byDay = <int, List<PlannedInput>>{};
@@ -457,6 +470,7 @@ class ItineraryPlanner {
     // Where the party is, carried across days: a day begins where the one
     // before it ended.
     var previousLatLng = '';
+    String? pickupTerminal;
     if (pickupRequired) byDay.putIfAbsent(1, () => []);
     final lastDay = totalDays ?? (byDay.isEmpty ? 1 : byDay.keys.reduce((a, b) => a > b ? a : b));
     if (dropoffRequired) byDay.putIfAbsent(lastDay, () => []);
@@ -479,8 +493,8 @@ class ItineraryPlanner {
         // How far it actually is, when both places have coordinates. The flat
         // allowance is only the fallback - it used to be every leg's answer,
         // which gave the same two hours to a river crossing and a day's drive.
-        var leg = travelMinutes(previousLatLng, stop.latlng);
-        var km = distanceKm(previousLatLng, stop.latlng);
+        var leg = stop.scheduledTravelMinutes ?? travelMinutes(previousLatLng, stop.journeyMinutes != null ? stop.journeyOriginLatlng : stop.latlng);
+        double km = stop.scheduledTravelMinutes == null ? distanceKm(previousLatLng, stop.journeyMinutes != null ? stop.journeyOriginLatlng : stop.latlng) : -1.0;
         if (leg <= 0) {
           leg = _rules.travel;
           km = -1;
@@ -495,13 +509,13 @@ class ItineraryPlanner {
           shape: StopShape.travel,
           kind: stop.kind,
           entityId: stop.entityId,
-          name: stop.name,
+          name: '${pickupTerminal != null ? 'Pick-up from $pickupTerminal; ' : ''}${stop.journeyMinutes != null ? 'Drop-off at ${stop.journeyOrigin}' : 'Travel to ${stop.name}'}',
           category: 'travel',
           day: day,
           startMinutes: start,
           endMinutes: start + leg,
           durationMinutes: leg,
-          isEstimate: true,
+          isEstimate: stop.scheduledTravelMinutes == null,
           distanceKm: km,
         ));
         clock = start + leg + _rules.gap;
@@ -533,14 +547,14 @@ class ItineraryPlanner {
         final asked = (stop.startMinutes != null && start > stop.startMinutes!)
             ? stop.startMinutes
             : null;
-        var duration = (stop.durationMinutes != null && stop.durationMinutes! > 0)
+        var duration = isTransitPoint(stop.kind) ? (stop.journeyMinutes ?? 0) : (stop.durationMinutes != null && stop.durationMinutes! > 0)
             ? stop.durationMinutes!
             : suggestedDuration(stop.kind, stop.subType,
-                name: stop.name, onlySite: onlySite);
+                name: stop.journeyMinutes != null ? '${stop.kind == 'airport' ? 'Air transport' : 'SGR transport'}: ${stop.journeyOrigin} → ${stop.name}' : stop.name, onlySite: onlySite);
         var end = start + duration;
         // A length nobody chose is kept inside the site day rather than left
         // to run into the night, when enough of the day remains to be worth it.
-        if (!stop.isUserModified && end > _rules.siteDayEnd) {
+        if (stop.journeyMinutes == null && !stop.isUserModified && end > _rules.siteDayEnd) {
           final room = _rules.siteDayEnd - start;
           if (room >= _rules.minVisit) {
             duration = room - room % 15;
@@ -552,7 +566,9 @@ class ItineraryPlanner {
           shape: StopShape.visit,
           kind: stop.kind,
           entityId: stop.entityId,
-          name: stop.name,
+          name: stop.journeyMinutes != null
+              ? '${stop.kind == 'airport' ? 'Air transport' : 'SGR transport'}: ${stop.journeyOrigin} → ${stop.name}'
+              : stop.name,
           category: categoryOf(stop.kind, stop.subType, stop.name),
           day: day,
           startMinutes: start,
@@ -573,6 +589,7 @@ class ItineraryPlanner {
         }
         clock = end + _rules.gap;
         if (stop.latlng.trim().isNotEmpty) previousLatLng = stop.latlng;
+        pickupTerminal = stop.journeyMinutes != null ? stop.name : null;
       }
 
       for (final stop in todays.where((s) => isAccommodation(s.kind))) {
@@ -597,6 +614,7 @@ class ItineraryPlanner {
           checkOut: startDate?.add(Duration(days: day - 1 + nights)),
         ));
         if (stop.latlng.trim().isNotEmpty) previousLatLng = stop.latlng;
+        pickupTerminal = stop.journeyMinutes != null ? stop.name : null;
       }
 
       if (day == lastDay && dropoffRequired) {

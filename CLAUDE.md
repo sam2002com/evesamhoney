@@ -50,3 +50,22 @@ First:
 3. Produce a concise plan.
 4. Implement only the requested scope.
 5. Test the affected functionality.
+
+## Token Efficiency Rules
+
+1. Do not scan the entire repository for every task.
+2. Read CLAUDE.md first.
+3. Identify the smallest set of files relevant to the request.
+4. Search filenames/symbols before opening files.
+5. Do not reread unchanged files already understood in the session.
+6. Do not read vendor/, node_modules/, build/, cache/, logs/,
+   generated files, or large data files unless explicitly required.
+7. Inspect database/schema files only when the task requires them.
+8. Make the smallest change necessary.
+9. Do not refactor unrelated code.
+10. Do not provide lengthy explanations after coding.
+11. After completing the task, report only:
+    - files changed
+    - what changed
+    - tests performed
+    - unresolved issue, if any

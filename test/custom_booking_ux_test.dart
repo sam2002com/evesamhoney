@@ -17,6 +17,16 @@ class _FakeClient extends HttpClient {
   Future<String> postPage(String url, String param, Map<String, String> headers) async {
     final payload = jsonDecode(param.substring(4)) as Map<String, dynamic>;
     if (payload['do'] == 'reserve_custom_booking') submissions++;
+    if (payload['do'] == 'load_transit_booking_data') {
+      return jsonEncode({'status': 'Ok', 'data': {
+        'airports': [
+          ['1', 'Departure A', '', '', '', '', 'Airport', '', [], []],
+          ['2', 'Arrival B', '', '', '', '', 'Airport', '', [], []],
+        ],
+        'sgr_stations': [],
+        'routes': [{'id': '7', 'type': 'Flight', 'originid': '1', 'origin': 'Departure A', 'destinationid': '2', 'destination': 'Arrival B', 'duration_minutes': 65}],
+      }});
+    }
     if (payload['do'] == 'load_sites') {
       return jsonEncode({'status': 'Ok', 'data': [
         ['site-1', 'Amboseli', '', '', '', '', 'Game park', '', [], []],
@@ -50,6 +60,49 @@ void main() {
   tearDown(() {
     config.configHttpClient = previousConfigClient;
     config.Globals.httpClientOverride = null;
+  });
+
+  testWidgets('route editor reveals custom terminals only for Custom route', (tester) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString('custom_booking_plan_v1_ux-test', jsonEncode({
+      'saved_at': DateTime.now().toIso8601String(),
+      'start_date': DateTime.now().add(const Duration(days: 10)).toIso8601String(),
+      'planning_mode': 'self',
+      'stops': [{'kind': 'airport', 'entity': '2', 'day': 1, 'days': 1, 'route': '7', 'route_origin': '1', 'travel': 'Tour vehicle'}],
+    }));
+    await tester.pumpWidget(const MaterialApp(home: CustomBookingScreen()));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Resume plan'));
+    await tester.pumpAndSettle();
+    final journey = find.textContaining('Air transport: Departure A');
+    await tester.ensureVisible(journey.first);
+    await tester.tap(journey.first);
+    await tester.pumpAndSettle();
+    expect(find.text('Source terminal'), findsNothing);
+    final route = find.ancestor(of: find.text('Route'), matching: find.byType(DropdownButtonFormField<String>));
+    await tester.ensureVisible(route);
+    await tester.tap(route);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Custom route').last);
+    await tester.pumpAndSettle();
+    expect(find.text('Source terminal'), findsOneWidget);
+    expect(find.text('Destination terminal'), findsOneWidget);
+    await tester.ensureVisible(route);
+    await tester.tap(route);
+    await tester.pumpAndSettle();
+    await tester.tap(find.textContaining('Departure A → Arrival B · 65 min').last);
+    await tester.pumpAndSettle();
+    expect(find.text('Source terminal'), findsNothing);
+    expect(find.text('Destination terminal'), findsNothing);
+    await tester.tap(find.text('Done').last);
+    await tester.pumpAndSettle();
+    await tester.pump(const Duration(seconds: 1));
+    final draft = jsonDecode(prefs.getString('custom_booking_plan_v1_ux-test')!);
+    expect(draft['stops'][0]['route'], '7');
+    expect(draft['stops'][0]['route_origin'], '1');
+    expect(draft['stops'][0]['kind'], 'airport');
+    await tester.pumpWidget(const SizedBox());
+    await tester.pumpAndSettle();
   });
 
   testWidgets('incomplete request stays editable and saves no personal fields', (tester) async {
