@@ -48,6 +48,17 @@ function ehms_api_handle($req)
 			ehms_require($actor, 'location', 'read', $ip);
 			return ehms_resp(200, array('data' => hq("select id,name from loc_county order by name")));
 		}
+		if (preg_match('#^/v1/locations/counties/(\d+)/subcounties$#', $path, $m)) {
+			if ($method !== 'GET') { throw new ApiError(405, 'method_not_allowed', 'Use GET.'); }
+			ehms_require($actor, 'location', 'read', $ip);
+			return ehms_resp(200, array('data' => hq("select id,name from loc_subcounty where county_id=? order by name", array((int)$m[1]))));
+		}
+		if (preg_match('#^/v1/locations/subcounties/(\d+)/wards$#', $path, $m)) {
+			if ($method !== 'GET') { throw new ApiError(405, 'method_not_allowed', 'Use GET.'); }
+			ehms_require($actor, 'location', 'read', $ip);
+			return ehms_resp(200, array('data' => hq("select id,name from loc_ward where subcounty_id=? order by name", array((int)$m[1]))));
+		}
+		if ($res === 'farms') { return ehms_route_farms($actor, $method, $parts, $headers, $query, $body, $path, $ip); }
 		if ($res === 'farmers') { return ehms_route_farmers($actor, $method, $parts, $headers, $query, $body, $path, $ip); }
 
 		throw new ApiError(404, 'not_found', 'Unknown endpoint.');
@@ -97,6 +108,45 @@ function ehms_route_farmers($actor, $method, $parts, $headers, $query, $body, $p
 		ehms_require($actor, 'farmer', 'deactivate', $ip);
 		$f = ehms_farmer_set_status($actor, $parts[1], $parts[2] === 'deactivate' ? 'inactive' : 'active', $ip);
 		return ehms_resp(200, array('data' => ehms_farmer_detail($f)));
+	}
+	throw new ApiError(404, 'not_found', 'Unknown endpoint.');
+}
+
+function ehms_route_farms($actor, $method, $parts, $headers, $query, $body, $path, $ip)
+{
+	if (count($parts) === 1) {                                          // /v1/farms
+		if ($method === 'GET') {
+			ehms_require($actor, 'farm', 'read', $ip);
+			list($rows, $meta) = ehms_farm_list($actor, ehms_page(@$query['page']), ehms_per_page(@$query['per_page']), @$query['q'], @$query['status'], @$query['farmer_uuid']);
+			return ehms_resp(200, array('data' => $rows, 'meta' => $meta));
+		}
+		if ($method === 'POST') {
+			ehms_require($actor, 'farm', 'create', $ip);
+			if (!is_array($body)) { throw new ApiError(400, 'invalid_body', 'The request body must be a JSON object.'); }
+			$key = isset($headers['idempotency-key']) ? trim($headers['idempotency-key']) : '';
+			list($status, $resp, $replayed) = ehms_idempotent($actor, $key, $method, $path, $body, function () use ($actor, $body, $ip) {
+				return array(201, array('data' => ehms_farm_detail(ehms_farm_create($actor, $body, $ip))));
+			});
+			return ehms_resp($status, $resp, $replayed ? array('Idempotent-Replay' => 'true') : array());
+		}
+		throw new ApiError(405, 'method_not_allowed', 'Use GET or POST.');
+	}
+	if (count($parts) === 2) {                                          // /v1/farms/{uuid}
+		if ($method === 'GET') {
+			ehms_require($actor, 'farm', 'read', $ip);
+			return ehms_resp(200, array('data' => ehms_farm_detail(ehms_farm_get($actor, $parts[1]))));
+		}
+		if ($method === 'PATCH') {
+			ehms_require($actor, 'farm', 'update', $ip);
+			if (!is_array($body)) { throw new ApiError(400, 'invalid_body', 'The request body must be a JSON object.'); }
+			return ehms_resp(200, array('data' => ehms_farm_detail(ehms_farm_update($actor, $parts[1], $body, $ip))));
+		}
+		throw new ApiError(405, 'method_not_allowed', 'Use GET or PATCH.');
+	}
+	if (count($parts) === 3 && ($parts[2] === 'deactivate' || $parts[2] === 'reactivate')) {
+		if ($method !== 'POST') { throw new ApiError(405, 'method_not_allowed', 'Use POST.'); }
+		ehms_require($actor, 'farm', 'deactivate', $ip);
+		return ehms_resp(200, array('data' => ehms_farm_detail(ehms_farm_set_status($actor, $parts[1], $parts[2] === 'deactivate' ? 'inactive' : 'active', $ip))));
 	}
 	throw new ApiError(404, 'not_found', 'Unknown endpoint.');
 }

@@ -24,3 +24,13 @@ paths:
     patch: {summary: "Edit name/mobile/email (uuid, number, registration date immutable); farmer.update", responses: {"200": {description: ok}, "403": {$ref: "#/components/responses/Error"}, "404": {$ref: "#/components/responses/Error"}, "422": {$ref: "#/components/responses/Error"}}}
   /v1/farmers/{uuid}/deactivate: {post: {summary: "Soft deactivate (administrator); history kept", responses: {"200": {description: ok}}}}
   /v1/farmers/{uuid}/reactivate: {post: {summary: Reactivate, responses: {"200": {description: ok}}}}
+  /v1/locations/counties/{id}/subcounties: {get: {summary: Subcounties of a county, responses: {"200": {description: ok}}}}
+  /v1/locations/subcounties/{id}/wards: {get: {summary: Wards of a subcounty, responses: {"200": {description: ok}}}}
+  /v1/farms:
+    get: {summary: "List farms in scope; q, status, farmer_uuid filters", responses: {"200": {description: ok}}}
+    post: {summary: "Create farm under farmer_uuid (idempotent). county_id required; subcounty_id/ward_id must cascade; free-text subcounty/ward only where reference data is absent; GPS inside Kenya, both or neither", parameters: [{$ref: "#/components/parameters/IdemKey"}], responses: {"201": {description: created}, "422": {$ref: "#/components/responses/Error"}}}
+  /v1/farms/{uuid}:
+    get: {summary: Farm detail with apiary_count, responses: {"200": {description: ok}, "404": {$ref: "#/components/responses/Error"}}}
+    patch: {summary: Edit farm; changing county clears subcounty/ward, responses: {"200": {description: ok}}}
+  /v1/farms/{uuid}/deactivate: {post: {summary: Soft deactivate (administrator), responses: {"200": {description: ok}}}}
+  /v1/farms/{uuid}/reactivate: {post: {summary: Reactivate, responses: {"200": {description: ok}}}}

@@ -34,6 +34,7 @@ function reset_honey()
 	$db = honey_db();
 	$db->query("SET FOREIGN_KEY_CHECKS=0");
 	foreach (array('honey_harvest', 'beehive_stage_log', 'beehive', 'apiary', 'farm', 'farmer', 'assignment', 'api_token', 'api_idempotency', 'audit_log', 'rate_limit') as $t) { $db->query("TRUNCATE TABLE `$t`"); }
+	$db->query("DELETE FROM loc_ward"); $db->query("DELETE FROM loc_subcounty");
 	$db->query("DELETE FROM client WHERE email LIKE '%@test.ehms'");
 	$db->query("SET FOREIGN_KEY_CHECKS=1");
 }

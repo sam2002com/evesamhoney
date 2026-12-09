@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../api/api_client.dart';
 import '../config.dart';
+import '../farms/farm_screens.dart';
 
 Future<dynamic> _get(String path, [Map<String, String>? q]) =>
     ApiClient.instance.request("GET", path, query: q);
@@ -217,7 +218,13 @@ class _FarmerDetailScreenState extends State<FarmerDetailScreen> {
                       title: Text("Registered ${f['registered_on']}")),
                   ListTile(
                       leading: const Icon(Icons.landscape),
-                      title: Text("${f['farm_count']} farm(s)")),
+                      title: Text("${f['farm_count']} farm(s)"),
+                      trailing: const Icon(Icons.chevron_right),
+                      onTap: () async {
+                        await Navigator.of(context).push(MaterialPageRoute(
+                            builder: (_) => FarmListScreen(farmerUuid: widget.uuid)));
+                        _load();
+                      }),
                   ListTile(
                       leading: const Icon(Icons.verified_user),
                       title: Text("${f['status']}")),

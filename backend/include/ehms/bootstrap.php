@@ -10,4 +10,5 @@ require_once __DIR__ . '/policy.php';
 require_once __DIR__ . '/auth.php';
 require_once __DIR__ . '/idempotency.php';
 require_once __DIR__ . '/farmers.php';
+require_once __DIR__ . '/farms.php';
 require_once __DIR__ . '/router.php';
