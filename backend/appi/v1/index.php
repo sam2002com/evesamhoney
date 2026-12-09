@@ -31,4 +31,4 @@ $res = ehms_api_handle(array(
 ));
 http_response_code($res['status']);
 foreach ($res['headers'] as $k => $v) { header("$k: $v"); }
-echo json_encode($res['body']);
+if (isset($res['raw'])) { echo $res['raw']; } else { echo json_encode($res['body']); }

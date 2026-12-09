@@ -79,6 +79,9 @@ class ApiClient {
         case "GET":
           r = await _http.get(uri, headers: headers);
           break;
+        case "PUT":
+          r = await _http.put(uri, headers: headers, body: enc ?? "{}");
+          break;
         case "PATCH":
           r = await _http.patch(uri, headers: headers, body: enc ?? "{}");
           break;
@@ -107,6 +110,18 @@ class ApiClient {
         err is Map ? "${err["code"]}" : "error",
         err is Map ? "${err["message"]}" : "Request failed (${r.statusCode})",
         err is Map ? err["details"] : null);
+  }
+
+  /// Authenticated binary GET (images). Returns null when there is none.
+  Future<List<int>?> bytes(String path) async {
+    final t = await token();
+    if (t == null) return null;
+    try {
+      final r = await _http.get(Uri.parse("$base$path"), headers: {"Authorization": "Bearer $t"});
+      return r.statusCode == 200 ? r.bodyBytes : null;
+    } catch (_) {
+      return null;
+    }
   }
 
   Future<Session> login(String identifier, String password) async {

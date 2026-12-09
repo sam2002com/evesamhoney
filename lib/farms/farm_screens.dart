@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:geolocator/geolocator.dart';
 
 import '../api/api_client.dart';
+import '../apiaries/apiary_screens.dart';
 import '../config.dart';
 
 bool _can(String a) => ApiClient.instance.session?.can('farm.$a') ?? false;
@@ -177,7 +178,15 @@ class _FarmDetailScreenState extends State<FarmDetailScreen> {
                         leading: const Icon(Icons.my_location),
                         title: Text("${f['latitude']}, ${f['longitude']}"),
                         subtitle: f['gps_accuracy_m'] != null ? Text("±${f['gps_accuracy_m']} m") : null),
-                  ListTile(leading: const Icon(Icons.hive), title: Text("${f['apiary_count']} apiaries")),
+                  ListTile(
+                      leading: const Icon(Icons.home_work),
+                      title: Text("${f['apiary_count']} apiaries"),
+                      trailing: const Icon(Icons.chevron_right),
+                      onTap: () async {
+                        await Navigator.of(context).push(MaterialPageRoute(
+                            builder: (_) => ApiaryListScreen(farmUuid: widget.uuid)));
+                        _load();
+                      }),
                   ListTile(leading: const Icon(Icons.verified_user), title: Text("${f['status']}")),
                   if (_can('deactivate'))
                     Padding(

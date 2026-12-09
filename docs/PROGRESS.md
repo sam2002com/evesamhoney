@@ -2,6 +2,7 @@
 Resume here: read docs/PROJECT_MAP.md, docs/SETUP.md, then this file.
 
 ## Done
+- Phase 3 slice 3 Apiary (FR-04): migration 004, `geo.php` (polygon parse/validate, self-intersection, point-in-polygon), `apiaries.php`, v1 `/apiaries` CRUD+deactivate, geofence warning (422 outside_geofence) with administrator-only override + reason + audit, server-generated number, capacity, authenticated image upload (re-encoded with GD, stored in `backend/storage/`, served only via API), Flutter list/detail with map, polygon editor and camera upload. Backend tests 55/55. Assumptions: only administrator holds `apiary.override_geofence`; beekeepers are read-only on apiary master data; images go as base64 JSON.
 - Phase 3 slice 2 Farm (FR-03): migration 003 (name, status, county/subcounty/ward ids, GPS accuracy), `include/ehms/farms.php`, v1 `/farms` CRUD+deactivate, location cascade endpoints, Kenya-bounds GPS validation, scoped queries (beekeeper only via assigned apiaries), Flutter `lib/farms/` with cascading dropdowns and GPS capture, farmer detail links to farms. Backend tests 48/48. Assumption: `area` column is the acreage (acres); free-text subcounty/ward accepted only where reference rows are missing.
 - Phase 3 slice 1 Farmer (FR-02): PATCH/deactivate/reactivate/search on v1, farm_count in detail, Flutter `lib/farmers/farmer_screens.dart` (list+search, detail, form with idempotent create). Tests 41/41; analyze clean on new code. Test runner now loads all files before running.
 - Phase 2 (FR-01, FR-23): migration 002 (roles, assignment, tokens, idempotency, audit, UUIDs, locations), `include/ehms/*` policy/auth/router, REST `appi/v1`, `docs/api/openapi.yaml`, seed (`tools/seed_synthetic.php`, `<role>@demo.ehms` / `Demo#12345`), location import tool, Flutter `lib/api/api_client.dart` + `lib/auth/login_screen.dart`, permission-driven home, legacy `get_honey.php` now bearer + administrator only. Backend tests 36/36; flutter test 2/2.
@@ -34,7 +35,7 @@ Backend into repo as `backend/`; replace prototype lifecycle with SRS event ledg
 - `backend/include/admin.func.php` still holds about 200 lines of unused tourism functions; `backend/dashboard.php` an old menu-highlight block. Remove when touched.
 
 ## Next task
-Phase 3 slice 3: Apiary (FR-04): polygon geofence + validation, capacity, establishment date, image upload (secure), warn/override outside boundary, v1 + Flutter incl. map. Then hive (QR). Open: logo, keystore, repo privacy, official subcounty/ward data.
+Phase 3 slice 4: Hive (FR-05): unique number, type, install/arrival/settlement/excluder/chamber dates, optional GPS/image, status, opaque QR identifier + scan-to-open authorized detail, relocation and colony history. Deploy note: `backend/storage/` must be writable and deny web access (.htaccess created automatically). Open: logo, keystore, repo privacy, official subcounty/ward data, tile provider for production maps (OSM tiles are for development only).
 
 ## Requirement IDs touched so far
 FR-02..05 (basic), FR-08/12 (prototype only, to be reworked), FR-21 (basic).

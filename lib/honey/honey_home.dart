@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../api/api_client.dart';
 import '../auth/login_screen.dart';
 import '../config.dart';
+import '../apiaries/apiary_screens.dart';
 import '../farmers/farmer_screens.dart';
 import '../farms/farm_screens.dart';
 import 'crud_screen.dart';
@@ -63,8 +64,11 @@ class _HoneyHomeState extends State<HoneyHome> {
             if (_can('farm', 'read'))
               _card('Farms', Icons.landscape,
                   () => _push(const FarmListScreen())),
+            if (_can('apiary', 'read'))
+              _card('Apiaries', Icons.home_work,
+                  () => _push(const ApiaryListScreen())),
             for (final e in honeyEntities)
-              if (e.name != 'farmer' && e.name != 'farm' && _can(e.name, 'read'))
+              if (e.name != 'farmer' && e.name != 'farm' && e.name != 'apiary' && _can(e.name, 'read'))
                 _card(e.title, _icons[e.icon] ?? Icons.circle,
                     () => _push(CrudListScreen(entity: e))),
             if (_can('lifecycle', 'read'))
