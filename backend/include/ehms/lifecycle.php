@@ -151,7 +151,15 @@ function ehms_lc_correct($actor, $hiveUuid, $eventUuid, $in, $ip)
 	$hive = ehms_hive_get($actor, $hiveUuid);
 	$db = honey_db();
 	$db->begin_transaction();
-	try {
+	try { $res = ehms_lc_correct_in_tx($actor, $hive, $eventUuid, $in, $ip); $db->commit(); }
+	catch (Throwable $e) { $db->rollback(); throw $e; }
+	return $res;
+}
+
+/* Runs inside the caller's transaction (harvest reversal reuses it). */
+function ehms_lc_correct_in_tx($actor, $hive, $eventUuid, $in, $ip)
+{
+	{
 		hone("select id from beehive where id=? for update", array((int)$hive['id']));
 		$rows = ehms_lc_rows($hive['id']);
 		$orig = null;
@@ -171,7 +179,7 @@ function ehms_lc_correct($actor, $hiveUuid, $eventUuid, $in, $ip)
 		$hash = ehms_lc_event_hash($hive['id'], 'CORRECTION', $on, array('t' => $orig['uuid'], 'c' => $cpayload, 'r' => $reason));
 		$dup = hone("select * from hive_event where uuid=?", array($uuid));
 		if ($dup) {
-			if ((int)$dup['hive_id'] === (int)$hive['id'] && $dup['request_hash'] === $hash) { $db->commit(); return array(ehms_lc_decode($dup), true); }
+			if ((int)$dup['hive_id'] === (int)$hive['id'] && $dup['request_hash'] === $hash) { return array(ehms_lc_decode($dup), true); }
 			throw new ApiError(409, 'uuid_conflict', 'An event with this UUID already exists with different content.');
 		}
 		if ($data !== null && $orig['type'] === 'HARVEST' && !empty($data['maturity_exception_reason']) && !ehms_can_role($actor['role'], 'lifecycle', 'maturity_exception')) {
@@ -187,8 +195,7 @@ function ehms_lc_correct($actor, $hiveUuid, $eventUuid, $in, $ip)
 			array($uuid, (int)$hive['id'], $p['colony_cycle_no'], $p['production_cycle_no'], $on, ehms_utc_now(), (int)$actor['id'], json_encode($cpayload), $reason, (int)$orig['id'], $hash));
 		ehms_lc_save_projection($hive['id'], $p, $rules);
 		ehms_audit($actor, 'lifecycle.correct', 'hive', $hive['uuid'], array('event' => $orig['uuid'], 'correction' => $uuid, 'void' => $void, 'reason' => $reason), $ip);
-		$db->commit();
-	} catch (Throwable $e) { $db->rollback(); throw $e; }
+	}
 	return array(ehms_lc_decode(hone("select * from hive_event where id=?", array((int)$r[1]))), false);
 }
 

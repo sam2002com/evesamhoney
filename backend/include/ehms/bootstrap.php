@@ -19,4 +19,6 @@ require_once __DIR__ . '/lifecycle_rules.php';
 require_once __DIR__ . '/lifecycle.php';
 require_once __DIR__ . '/tasks.php';
 require_once __DIR__ . '/forecast.php';
+require_once __DIR__ . '/fieldwork.php';
+require_once __DIR__ . '/sync.php';
 require_once __DIR__ . '/router.php';

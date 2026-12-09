@@ -33,7 +33,7 @@ function reset_honey()
 {
 	$db = honey_db();
 	$db->query("SET FOREIGN_KEY_CHECKS=0");
-	foreach (array('honey_harvest', 'beehive_stage_log', 'hive_relocation', 'hive_event', 'hive_lifecycle', 'hive_task', 'hive_forecast', 'hive_harvest_fact', 'ehms_notification', 'scheduler_run', 'beehive', 'apiary', 'farm', 'farmer', 'assignment', 'api_token', 'api_idempotency', 'audit_log', 'rate_limit') as $t) { $db->query("TRUNCATE TABLE `$t`"); }
+	foreach (array('honey_harvest', 'beehive_stage_log', 'hive_relocation', 'hive_event', 'hive_lifecycle', 'hive_task', 'hive_forecast', 'hive_harvest_fact', 'stock_movement', 'harvest', 'inspection', 'record_image', 'sync_op', 'ehms_notification', 'scheduler_run', 'beehive', 'apiary', 'farm', 'farmer', 'assignment', 'api_token', 'api_idempotency', 'audit_log', 'rate_limit') as $t) { $db->query("TRUNCATE TABLE `$t`"); }
 	$db->query("DELETE FROM loc_ward"); $db->query("DELETE FROM loc_subcounty");
 	$db->query("UPDATE forecast_setting SET provisional=1, value=CASE name WHEN 'fallback_honey_kg' THEN 8 WHEN 'fallback_wax_kg' THEN 1 WHEN 'min_samples_hive' THEN 2 WHEN 'min_samples_group' THEN 3 ELSE 1 END");
 	$db->query("DELETE FROM lifecycle_rule WHERE author_client_id IS NOT NULL OR reason='forced overlap'");
