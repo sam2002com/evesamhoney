@@ -24,6 +24,7 @@ require_once __DIR__ . '/stock.php';
 require_once __DIR__ . '/quality.php';
 require_once __DIR__ . '/procurement.php';
 require_once __DIR__ . '/processing.php';
+require_once __DIR__ . '/packaging.php';
 require_once __DIR__ . '/sync.php';
 require_once __DIR__ . '/reports.php';
 require_once __DIR__ . '/report_export.php';

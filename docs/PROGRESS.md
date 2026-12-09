@@ -51,6 +51,10 @@ Next: 7B processing/genealogy (FR-15), 7C packaging/QR (FR-16), 7D sales+finance
 FR-15. Migration 011: work_order, work_order_input/output/step, processing_setting. processing.php; routes /v1/processing/*; resource 'processing' (production_officer manages and completes; admin configures). Inputs must be released lots, one family (honey or wax); stock issued at start (ledger 'issue'), outputs are quarantined bulk lots at PROD (ledger 'production'); cancel restores via 'issue_undo'. Mass balance: |input - output - loss| <= tolerance.
 Assumption (reversible): tolerance 2% provisional until owner confirms with reason. Tests: tests/commercial_processing_test.php.
 
+## Phase 7C (packaging, finished stock, QR verification) - 2026-12-09
+FR-16. Migration 012: stock_lot.unit, sku, packaging_run, pack_serial. packaging.php; routes /v1/skus, /v1/packaging/*, public GET /v1/public/verify/{token}. A run consumes one released bulk-honey lot and packaging material (units), reconciles bulk = packed + waste within the processing tolerance, creates released finished stock (unit 'pack') with a serial and random 24-hex QR token per pack. Public lookup returns counties only (no farmer/GPS), counts scans, flags at 5 scans, rate limited 60/15min per IP.
+Assumptions (reversible): finished lots start released because the bulk lot was already released; max 5000 packs per run; scan flag threshold 5; best-before = packing date + SKU shelf life unless given. Tests: tests/commercial_packaging_test.php.
+
 ## Next task
 Run docs/DEVICE_TEST_PHASE5.md on a device (Phase 5 gate), run Release 1 acceptance AC-01..04,06,07 with evidence, obtain approval before commercial release; then Phase 7.
 Assumptions to confirm: supervisors = administrator accounts; escalation after 3 days overdue; SMS/push providers undecided (email is opt-in via EHMS_NOTIFY_EMAIL=1); the template sendSMS has legacy hard-coded credentials and is deliberately NOT used.

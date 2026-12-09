@@ -104,6 +104,13 @@ paths:
   /v1/processing/orders/{uuid}/steps: {post: {summary: "Record extraction/filtering/settling/blending", responses: {"201": {description: created}}}}
   /v1/processing/orders/{uuid}/complete: {post: {summary: "Record outputs and loss; creates quarantined bulk lots", responses: {"200": {description: ok}, "422": {description: mass_balance_failed}}}}
   /v1/processing/orders/{uuid}/cancel: {post: {summary: "Cancel; issued stock is restored by compensating rows", responses: {"200": {description: ok}}}}
+  /v1/skus: {get: {summary: "List SKUs", responses: {"200": {description: ok}}}, post: {summary: "Create a SKU (code, name, pack_size_g, shelf_life_days)", responses: {"201": {description: created}}}}
+  /v1/skus/{uuid}: {get: {summary: "SKU", responses: {"200": {description: ok}}}, patch: {summary: "Update a SKU; pack size is locked once packed", responses: {"200": {description: ok}}}}
+  /v1/packaging/materials: {post: {summary: "Receive packaging material (units) into stock (Idempotent by uuid)", responses: {"201": {description: created}}}}
+  /v1/packaging/runs: {get: {summary: "List packaging runs", responses: {"200": {description: ok}}}, post: {summary: "Package released bulk honey; consumes bulk and material, reconciles weight, creates released finished stock and QR serials (Idempotent by uuid)", responses: {"201": {description: created}, "422": {description: weight_reconciliation_failed / insufficient_stock / lot not released}}}}
+  /v1/packaging/runs/{uuid}: {get: {summary: "Run with weight reconciliation", responses: {"200": {description: ok}}}}
+  /v1/packaging/runs/{uuid}/serials: {get: {summary: "Serials and QR tokens for label printing", responses: {"200": {description: ok}}}}
+  /v1/public/verify/{token}: {get: {summary: "PUBLIC, no auth, rate limited. Approved origin (counties only), batch, product, quality status; counts scans and flags repeats. Does not prove physical authenticity.", security: [], responses: {"200": {description: ok}, "404": {description: unknown code}, "429": {description: rate limited}}}}
   /v1/quality/limits: {get: {summary: "Quality limits (moisture limit provisional until confirmed)", responses: {"200": {description: ok}}}, put: {summary: "Confirm or change limits; reason required; audited", responses: {"200": {description: ok}}}}
   /v1/suppliers: {get: {summary: "List suppliers", responses: {"200": {description: ok}}}, post: {summary: "Create supplier", responses: {"201": {description: created}}}}
   /v1/suppliers/{uuid}: {get: {summary: "Supplier", responses: {"200": {description: ok}}}, patch: {summary: "Update supplier", responses: {"200": {description: ok}}}}

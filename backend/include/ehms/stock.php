@@ -12,11 +12,11 @@ function ehms_stock_loc($code)
 	return (int)$r['id'];
 }
 
-function ehms_stock_lot_create_in_tx($item, $sourceType, $sourceUuid, $batchNo, $status = 'quarantine', $expiry = null)
+function ehms_stock_lot_create_in_tx($item, $sourceType, $sourceUuid, $batchNo, $status = 'quarantine', $expiry = null, $unit = 'kg')
 {
 	$uuid = ehms_new_uuid();
-	$r = hq("insert into stock_lot (uuid,lot_no,batch_no,item,source_type,source_uuid,status,expiry_on,created_at) values (?,?,?,?,?,?,?,?,?)",
-		array($uuid, 'TMP' . substr($uuid, 0, 12), $batchNo, $item, $sourceType, $sourceUuid, $status, $expiry, ehms_utc_now()));
+	$r = hq("insert into stock_lot (uuid,lot_no,batch_no,item,source_type,source_uuid,status,expiry_on,unit,created_at) values (?,?,?,?,?,?,?,?,?,?)",
+		array($uuid, 'TMP' . substr($uuid, 0, 12), $batchNo, $item, $sourceType, $sourceUuid, $status, $expiry, $unit, ehms_utc_now()));
 	$id = (int)$r[1];
 	hq("update stock_lot set lot_no=? where id=?", array(sprintf('L%s-%06d', gmdate('Y'), $id), $id));
 	return $id;
@@ -84,7 +84,7 @@ function ehms_lot_view($r)
 	$bal = array();
 	foreach (hq("select l.code,round(sum(g.qty_kg),2) q from stock_ledger g join stock_location l on l.id=g.location_id where g.lot_id=? group by l.code having q<>0 order by l.code", array((int)$r['id'])) as $b) { $bal[$b['code']] = (float)$b['q']; }
 	return array('uuid' => $r['uuid'], 'lot_no' => $r['lot_no'], 'batch_no' => $r['batch_no'], 'item' => $r['item'], 'status' => $r['status'], 'source_type' => $r['source_type'], 'source_uuid' => $r['source_uuid'],
-		'qty_kg' => round(array_sum($bal), 2), 'locations' => $bal, 'expiry_on' => $r['expiry_on'], 'created_at' => $r['created_at']);
+		'unit' => $r['unit'], 'qty_kg' => round(array_sum($bal), 2), 'locations' => $bal, 'expiry_on' => $r['expiry_on'], 'created_at' => $r['created_at']);
 }
 
 function ehms_lot_get($uuid)

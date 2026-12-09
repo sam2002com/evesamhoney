@@ -29,6 +29,8 @@ function ehms_api_handle($req)
 			return ehms_resp(200, array('data' => $d));
 		}
 
+		if ($method === 'GET' && preg_match('#^/v1/public/verify/([A-Za-z0-9]+)$#', $path, $pm)) { return ehms_resp(200, array('data' => ehms_public_verify($pm[1], $ip))); }
+
 		/* everything below needs a valid token */
 		$actor = ehms_authenticate($headers);
 
@@ -59,7 +61,7 @@ function ehms_api_handle($req)
 			return ehms_resp(200, array('data' => hq("select id,name from loc_ward where subcounty_id=? order by name", array((int)$m[1]))));
 		}
 		if (in_array($res, array('inspections', 'harvests', 'sync'), true) || ($res === 'hives' && count($parts) === 3 && in_array($parts[2], array('inspections', 'harvests'), true))) { return ehms_route_fieldwork($actor, $method, $parts, $headers, $query, $body, $path, $ip); }
-		if (in_array($res, array('stock', 'quality', 'suppliers', 'procurement', 'payables', 'processing'), true)) { return ehms_route_commercial($actor, $method, $parts, $headers, $query, $body, $path, $ip); }
+		if (in_array($res, array('stock', 'quality', 'suppliers', 'procurement', 'payables', 'processing', 'skus', 'packaging'), true)) { return ehms_route_commercial($actor, $method, $parts, $headers, $query, $body, $path, $ip); }
 		if ($res === 'reports') { return ehms_route_reports($actor, $method, $parts, $query, $ip); }
 		if ($res === 'forecast') { return ehms_route_forecast($actor, $method, $parts, $headers, $query, $body, $path, $ip); }
 		if (in_array($res, array('tasks', 'dashboard', 'notifications', 'scheduler'), true)) { return ehms_route_tasks($actor, $method, $parts, $headers, $query, $body, $path, $ip); }
@@ -618,6 +620,31 @@ function ehms_route_commercial($actor, $method, $parts, $headers, $query, $body,
 			if ($a === 'steps') { ehms_require($actor, 'processing', 'manage', $ip); $need(); return $created(function () use ($actor, $u, $body, $ip) { return ehms_wo_step($actor, $u, $body, $ip); }); }
 			if ($a === 'complete') { ehms_require($actor, 'processing', 'complete', $ip); $need(); return $idem(function () use ($actor, $u, $body, $ip) { list($v, $rep) = ehms_wo_complete($actor, $u, $body, $ip); return array(200, array('data' => $v)); }); }
 		}
+		$nf();
+	}
+	if ($res === 'skus') {
+		if ($n === 1) {
+			if ($method === 'GET') { ehms_require($actor, 'packaging', 'read', $ip); return $list('ehms_sku_list'); }
+			if ($method === 'POST') { ehms_require($actor, 'packaging', 'manage', $ip); $need(); return $idem(function () use ($actor, $body, $ip) { return array(201, array('data' => ehms_sku_save($actor, $body, $ip))); }); }
+			$bad();
+		}
+		if ($n === 2) {
+			if ($method === 'GET') { ehms_require($actor, 'packaging', 'read', $ip); return ehms_resp(200, array('data' => ehms_sku_view(ehms_sku_get($parts[1])))); }
+			if ($method === 'PATCH' || $method === 'PUT') { ehms_require($actor, 'packaging', 'manage', $ip); $need(); return ehms_resp(200, array('data' => ehms_sku_save($actor, $body, $ip, ehms_sku_get($parts[1])))); }
+			$bad();
+		}
+		$nf();
+	}
+	if ($res === 'packaging') {
+		if ($n === 2 && $parts[1] === 'materials' && $method === 'POST') { ehms_require($actor, 'packaging', 'receive', $ip); $need(); return $created(function () use ($actor, $body, $ip) { return ehms_packaging_receive($actor, $body, $ip); }); }
+		if ($n < 2 || $parts[1] !== 'runs') { $nf(); }
+		if ($n === 2) {
+			if ($method === 'GET') { ehms_require($actor, 'packaging', 'read', $ip); return $list('ehms_run_list'); }
+			if ($method === 'POST') { ehms_require($actor, 'packaging', 'run', $ip); $need(); return $created(function () use ($actor, $body, $ip) { return ehms_run_create($actor, $body, $ip); }); }
+			$bad();
+		}
+		if ($n === 3) { if ($method !== 'GET') { $bad(); } ehms_require($actor, 'packaging', 'read', $ip); return ehms_resp(200, array('data' => ehms_run_view(ehms_run_get($u)))); }
+		if ($n === 4 && $parts[3] === 'serials' && $method === 'GET') { ehms_require($actor, 'packaging', 'read', $ip); list($p, $pp) = $pg(); list($rows, $meta) = ehms_run_serials($u, $p, $pp); return ehms_resp(200, array('data' => $rows, 'meta' => $meta)); }
 		$nf();
 	}
 	if ($res === 'payables') {
