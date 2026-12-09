@@ -108,6 +108,9 @@ function ehms_hive_validate($in, $actor, $polygonJson)
 			$prev = $k;
 		}
 	}
+	if (!empty($out['settled_on']) && empty($out['first_arrival_on'])) { $err['settled_on'] = 'Record the first bee arrival before settlement.'; }
+	if (!empty($out['honey_chamber_on']) && empty($out['settled_on'])) { $err['honey_chamber_on'] = 'Record settlement before the honey chamber.'; }
+	if (!empty($out['queen_excluder_on']) && empty($out['honey_chamber_on']) && !isset($err['queen_excluder_on'])) { $err['queen_excluder_on'] = 'The queen excluder is recorded with the honey chamber.'; }
 	if (!empty($out['queen_excluder_on']) && !empty($out['installed_on']) && !isset($err['queen_excluder_on']) && $out['queen_excluder_on'] < $out['installed_on']) {
 		$err['queen_excluder_on'] = 'Cannot be before the installation date.';
 	}
@@ -162,6 +165,11 @@ function ehms_hive_create($actor, $in, $ip)
 		$id = (int)$r[1];
 		hq("update beehive set no=? where id=?", array(sprintf('H%06d', $id), $id));
 		hq("insert into beehive_stage_log (beehiveid,stage_no,started) values (?,1,?)", array($id, $v['installed_on']));
+		$chain = array(array('INSTALL', $v['installed_on'], array()));
+		if ($v['first_arrival_on']) { $chain[] = array('ARRIVAL', $v['first_arrival_on'], array('bees_observed' => true)); }
+		if ($v['settled_on']) { $chain[] = array('SETTLED', $v['settled_on'], array()); }
+		if ($v['honey_chamber_on']) { $chain[] = array('CHAMBER_INSTALLED', $v['honey_chamber_on'], array('queen_excluder_on' => $v['queen_excluder_on'])); }
+		foreach ($chain as $c) { ehms_lc_append_in_tx($actor, $id, array('type' => $c[0], 'occurred_on' => $c[1], 'payload' => $c[2]), $ip, true); }
 		ehms_audit($actor, 'hive.create', 'hive', $uuid, array('apiary' => $apiary['uuid']), $ip);
 		if ($v['override'] !== null) { ehms_audit($actor, 'hive.geofence_override', 'hive', $uuid, array('reason' => $v['override']), $ip); }
 		$db->commit();
@@ -177,6 +185,11 @@ function ehms_hive_create($actor, $in, $ip)
 function ehms_hive_update($actor, $uuid, $in, $ip)
 {
 	$cur = ehms_hive_get($actor, $uuid);
+	$locked = array();
+	foreach (array('installed_on', 'first_arrival_on', 'settled_on', 'queen_excluder_on', 'honey_chamber_on') as $k) {
+		if (array_key_exists($k, $in)) { $locked[$k] = 'Dates come from lifecycle events. Record a new event or correct an existing one.'; }
+	}
+	if ($locked) { throw new ApiError(422, 'use_lifecycle_events', 'Some fields are invalid.', $locked); }
 	$base = array('type_id' => $cur['type_id'], 'installed_on' => $cur['date_installed'], 'first_arrival_on' => $cur['first_arrival_on'], 'settled_on' => $cur['date_bees_settled'],
 		'queen_excluder_on' => $cur['queen_excluder_on'], 'honey_chamber_on' => $cur['honey_chamber_on'], 'latitude' => $cur['gps_lat'], 'longitude' => $cur['gps_lng'],
 		'gps_accuracy_m' => $cur['gps_accuracy_m']);

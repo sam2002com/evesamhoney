@@ -132,13 +132,16 @@ function test_hive_patch_keeps_untouched_fields_and_status_rules()
 {
 	$a = login_token(mk_client('administrator'));
 	$h = create_hive($a, hive_body(apiary_for($a)))['body']['data'];
-	$r = api('PATCH', "/v1/hives/{$h['uuid']}", $a, array('honey_chamber_on' => '2025-03-15', 'number' => 'HACK', 'apiary_uuid' => new_uuid()));
+	$other = type_id('log');
+	$r = api('PATCH', "/v1/hives/{$h['uuid']}", $a, array('type_id' => $other, 'number' => 'HACK', 'apiary_uuid' => new_uuid()));
 	assert_eq(200, $r['status']);
-	assert_eq('2025-03-15', $r['body']['data']['honey_chamber_on']);
+	assert_eq('Log hive', $r['body']['data']['type']['name']);
 	assert_eq($h['number'], $r['body']['data']['number'], 'number immutable');
 	assert_eq($h['apiary']['uuid'], $r['body']['data']['apiary']['uuid'], 'apiary changes only through relocate');
 	assert_eq('2025-01-10', $r['body']['data']['installed_on']);
-	assert_eq(422, api('PATCH', "/v1/hives/{$h['uuid']}", $a, array('settled_on' => '2025-01-01'))['status'], 'chronology re-checked on edit');
+	$d = api('PATCH', "/v1/hives/{$h['uuid']}", $a, array('honey_chamber_on' => '2025-03-15'));
+	assert_eq(422, $d['status'], 'dates are owned by the lifecycle ledger');
+	assert_eq('use_lifecycle_events', $d['body']['error']['code']);
 	assert_eq('inactive', api('POST', "/v1/hives/{$h['uuid']}/deactivate", $a)['body']['data']['status']);
 	assert_eq('active', api('POST', "/v1/hives/{$h['uuid']}/reactivate", $a)['body']['data']['status']);
 	hq("update beehive set status='retired' where uuid=?", array($h['uuid']));

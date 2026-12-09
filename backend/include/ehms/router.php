@@ -58,6 +58,8 @@ function ehms_api_handle($req)
 			ehms_require($actor, 'location', 'read', $ip);
 			return ehms_resp(200, array('data' => hq("select id,name from loc_ward where subcounty_id=? order by name", array((int)$m[1]))));
 		}
+		if ($res === 'lifecycle') { return ehms_route_lifecycle_rules($actor, $method, $parts, $headers, $query, $body, $path, $ip); }
+		if ($res === 'hives' && count($parts) >= 3 && in_array($parts[2], array('lifecycle', 'events'), true)) { return ehms_route_hive_lifecycle($actor, $method, $parts, $headers, $body, $path, $ip); }
 		if ($res === 'hives' || $path === '/v1/hive-types') { return ehms_route_hives($actor, $method, $parts, $headers, $query, $body, $path, $ip); }
 		if ($res === 'apiaries') { return ehms_route_apiaries($actor, $method, $parts, $headers, $query, $body, $path, $ip); }
 		if ($res === 'farms') { return ehms_route_farms($actor, $method, $parts, $headers, $query, $body, $path, $ip); }
@@ -279,6 +281,82 @@ function ehms_route_hives($actor, $method, $parts, $headers, $query, $body, $pat
 			ehms_require($actor, 'hive', 'regenerate_qr', $ip);
 			return ehms_resp(200, array('data' => ehms_hive_detail(ehms_hive_regenerate_qr($actor, $parts[1], $ip))));
 		}
+	}
+	throw new ApiError(404, 'not_found', 'Unknown endpoint.');
+}
+
+function ehms_route_hive_lifecycle($actor, $method, $parts, $headers, $body, $path, $ip)
+{
+	$needBody = function () use ($body) { if (!is_array($body)) { throw new ApiError(400, 'invalid_body', 'The request body must be a JSON object.'); } };
+	$idem = function ($fn) use ($actor, $headers, $method, $path, $body) {
+		$key = isset($headers['idempotency-key']) ? trim($headers['idempotency-key']) : '';
+		list($status, $resp, $replayed) = ehms_idempotent($actor, $key, $method, $path, $body, $fn);
+		return ehms_resp($status, $resp, $replayed ? array('Idempotent-Replay' => 'true') : array());
+	};
+	$sub = $parts[2];
+	if ($sub === 'lifecycle' && count($parts) === 3) {                  // GET /v1/hives/{uuid}/lifecycle
+		if ($method !== 'GET') { throw new ApiError(405, 'method_not_allowed', 'Use GET.'); }
+		ehms_require($actor, 'lifecycle', 'read', $ip);
+		return ehms_resp(200, array('data' => ehms_lc_timeline($actor, $parts[1])));
+	}
+	if ($sub === 'lifecycle' && count($parts) === 4 && $parts[3] === 'recalculate') {
+		if ($method !== 'POST') { throw new ApiError(405, 'method_not_allowed', 'Use POST.'); }
+		ehms_require($actor, 'lifecycle', 'recalculate', $ip);
+		$needBody();
+		return $idem(function () use ($actor, $parts, $body, $ip) {
+			list($row, ) = ehms_lc_record($actor, $parts[1], array('type' => 'RECALCULATE', 'reason' => @$body['reason'], 'uuid' => @$body['uuid']), $ip);
+			return array(201, array('data' => ehms_lc_timeline($actor, $parts[1])));
+		});
+	}
+	if ($sub === 'events' && count($parts) === 3) {                     // POST /v1/hives/{uuid}/events
+		if ($method !== 'POST') { throw new ApiError(405, 'method_not_allowed', 'Use POST.'); }
+		ehms_require($actor, 'lifecycle', 'record', $ip);
+		$needBody();
+		if (isset($body['type']) && $body['type'] === 'RECALCULATE') { throw new ApiError(422, 'validation_failed', 'Some fields are invalid.', array('type' => 'Use the recalculate endpoint.')); }
+		return $idem(function () use ($actor, $parts, $body, $ip) {
+			list($row, ) = ehms_lc_record($actor, $parts[1], $body, $ip);
+			return array(201, array('data' => array('event_uuid' => $row['uuid'], 'timeline' => ehms_lc_timeline($actor, $parts[1]))));
+		});
+	}
+	if ($sub === 'events' && count($parts) === 5 && $parts[4] === 'correct') {
+		if ($method !== 'POST') { throw new ApiError(405, 'method_not_allowed', 'Use POST.'); }
+		ehms_require($actor, 'lifecycle', 'correct', $ip);
+		$needBody();
+		return $idem(function () use ($actor, $parts, $body, $ip) {
+			list($row, ) = ehms_lc_correct($actor, $parts[1], $parts[3], $body, $ip);
+			return array(201, array('data' => array('correction_uuid' => $row['uuid'], 'timeline' => ehms_lc_timeline($actor, $parts[1]))));
+		});
+	}
+	throw new ApiError(404, 'not_found', 'Unknown endpoint.');
+}
+
+function ehms_route_lifecycle_rules($actor, $method, $parts, $headers, $query, $body, $path, $ip)
+{
+	if (count($parts) === 2 && $parts[1] === 'rules') {                 // /v1/lifecycle/rules
+		if ($method === 'GET') { ehms_require($actor, 'lifecycle', 'read', $ip); return ehms_resp(200, array('data' => ehms_rule_list())); }
+		if ($method === 'POST') {
+			ehms_require($actor, 'lifecycle', 'manage_rules', $ip);
+			if (!is_array($body)) { throw new ApiError(400, 'invalid_body', 'The request body must be a JSON object.'); }
+			$key = isset($headers['idempotency-key']) ? trim($headers['idempotency-key']) : '';
+			list($status, $resp, $replayed) = ehms_idempotent($actor, $key, $method, $path, $body, function () use ($actor, $body, $ip) {
+				return array(201, array('data' => ehms_rule_create($actor, $body, $ip)));
+			});
+			return ehms_resp($status, $resp, $replayed ? array('Idempotent-Replay' => 'true') : array());
+		}
+		throw new ApiError(405, 'method_not_allowed', 'Use GET or POST.');
+	}
+	if (count($parts) === 3 && $parts[1] === 'rules' && $parts[2] === 'resolve') {      // GET ?hive_uuid=&date=
+		if ($method !== 'GET') { throw new ApiError(405, 'method_not_allowed', 'Use GET.'); }
+		ehms_require($actor, 'lifecycle', 'read', $ip);
+		$hive = ehms_hive_get($actor, (string)@$query['hive_uuid']);
+		$date = isset($query['date']) && $query['date'] !== '' ? $query['date'] : ehms_today_nairobi();
+		if (!ehms_lc_valid_date($date)) { throw new ApiError(422, 'validation_failed', 'Some fields are invalid.', array('date' => 'Enter a valid date (YYYY-MM-DD).')); }
+		return ehms_resp(200, array('data' => ehms_rule_view(ehms_rule_resolve(ehms_hive_rule_context($hive['id']), $date))));
+	}
+	if (count($parts) === 4 && $parts[1] === 'rules' && $parts[3] === 'approve') {
+		if ($method !== 'POST') { throw new ApiError(405, 'method_not_allowed', 'Use POST.'); }
+		ehms_require($actor, 'lifecycle', 'manage_rules', $ip);
+		return ehms_resp(200, array('data' => ehms_rule_approve($actor, (int)$parts[2], $ip)));
 	}
 	throw new ApiError(404, 'not_found', 'Unknown endpoint.');
 }

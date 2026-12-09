@@ -33,8 +33,11 @@ function reset_honey()
 {
 	$db = honey_db();
 	$db->query("SET FOREIGN_KEY_CHECKS=0");
-	foreach (array('honey_harvest', 'beehive_stage_log', 'hive_relocation', 'beehive', 'apiary', 'farm', 'farmer', 'assignment', 'api_token', 'api_idempotency', 'audit_log', 'rate_limit') as $t) { $db->query("TRUNCATE TABLE `$t`"); }
+	foreach (array('honey_harvest', 'beehive_stage_log', 'hive_relocation', 'hive_event', 'hive_lifecycle', 'beehive', 'apiary', 'farm', 'farmer', 'assignment', 'api_token', 'api_idempotency', 'audit_log', 'rate_limit') as $t) { $db->query("TRUNCATE TABLE `$t`"); }
 	$db->query("DELETE FROM loc_ward"); $db->query("DELETE FROM loc_subcounty");
+	$db->query("DELETE FROM lifecycle_rule WHERE author_client_id IS NOT NULL OR reason='forced overlap'");
+	$db->query("UPDATE lifecycle_rule SET provisional=1, approved_by=NULL, approved_at=NULL WHERE scope='global' AND version=1");
+	unset($GLOBALS['EHMS_TODAY']);
 	$db->query("DELETE FROM client WHERE email LIKE '%@test.ehms'");
 	$db->query("SET FOREIGN_KEY_CHECKS=1");
 }
