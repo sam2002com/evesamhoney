@@ -5,16 +5,16 @@ function ehms_permission_matrix()
 {
 	return array(
 		/* farm..report are legacy get_honey.php resources until they move to v1 in Phase 3 */
-		'administrator' => array('farmer' => array('read', 'create', 'update', 'deactivate'), 'location' => array('read'),
+		'administrator' => array('farmer' => array('read', 'create', 'update', 'deactivate'), 'reports' => array('read', 'export'), 'location' => array('read'),
 			'farm' => array('read', 'create', 'update', 'deactivate', 'delete'), 'apiary' => array('read', 'create', 'update', 'deactivate', 'override_geofence', 'delete'),
 			'hive' => array('read', 'create', 'update', 'deactivate', 'relocate', 'override_geofence', 'regenerate_qr'),
 			'forecast' => array('read', 'configure'), 'inspection' => array('read', 'create'), 'harvest' => array('read', 'create', 'reverse'), 'stock' => array('read'), 'sync' => array('use'),
 			'beehive' => array('read', 'create', 'update', 'delete'), 'honey_harvest' => array('read', 'create', 'update', 'delete'),
 			'lifecycle' => array('read', 'record', 'correct', 'recalculate', 'manage_rules', 'override_hive', 'maturity_exception', 'run_scheduler'), 'report' => array('read')),
-		'management' => array('farmer' => array('read'), 'farm' => array('read'), 'apiary' => array('read'), 'hive' => array('read'), 'lifecycle' => array('read'), 'forecast' => array('read'), 'inspection' => array('read'), 'harvest' => array('read'), 'stock' => array('read'), 'location' => array('read')),
-		'field_officer' => array('farmer' => array('read', 'create', 'update'), 'farm' => array('read', 'create', 'update'), 'apiary' => array('read', 'create', 'update'), 'hive' => array('read', 'create', 'update', 'relocate'), 'lifecycle' => array('read', 'record'), 'forecast' => array('read'), 'inspection' => array('read', 'create'), 'harvest' => array('read', 'create'), 'sync' => array('use'), 'location' => array('read')),
-		'beekeeper' => array('farmer' => array('read'), 'farm' => array('read'), 'apiary' => array('read'), 'hive' => array('read'), 'lifecycle' => array('read', 'record'), 'forecast' => array('read'), 'inspection' => array('read', 'create'), 'harvest' => array('read', 'create'), 'sync' => array('use'), 'location' => array('read')),
-		'farmer' => array('farmer' => array('read'), 'farm' => array('read'), 'apiary' => array('read'), 'hive' => array('read'), 'lifecycle' => array('read'), 'forecast' => array('read'), 'inspection' => array('read'), 'harvest' => array('read'), 'location' => array('read')),
+		'management' => array('farmer' => array('read'), 'farm' => array('read'), 'apiary' => array('read'), 'hive' => array('read'), 'lifecycle' => array('read'), 'forecast' => array('read'), 'inspection' => array('read'), 'harvest' => array('read'), 'stock' => array('read'), 'reports' => array('read', 'export'), 'location' => array('read')),
+		'field_officer' => array('farmer' => array('read', 'create', 'update'), 'farm' => array('read', 'create', 'update'), 'apiary' => array('read', 'create', 'update'), 'hive' => array('read', 'create', 'update', 'relocate'), 'lifecycle' => array('read', 'record'), 'forecast' => array('read'), 'inspection' => array('read', 'create'), 'harvest' => array('read', 'create'), 'sync' => array('use'), 'reports' => array('read', 'export'), 'location' => array('read')),
+		'beekeeper' => array('farmer' => array('read'), 'farm' => array('read'), 'apiary' => array('read'), 'hive' => array('read'), 'lifecycle' => array('read', 'record'), 'forecast' => array('read'), 'inspection' => array('read', 'create'), 'harvest' => array('read', 'create'), 'sync' => array('use'), 'reports' => array('read'), 'location' => array('read')),
+		'farmer' => array('farmer' => array('read'), 'farm' => array('read'), 'apiary' => array('read'), 'hive' => array('read'), 'lifecycle' => array('read'), 'forecast' => array('read'), 'inspection' => array('read'), 'harvest' => array('read'), 'reports' => array('read'), 'location' => array('read')),
 		'quality_officer' => array('location' => array('read')),
 		'production_officer' => array('location' => array('read')),
 		'storekeeper' => array('location' => array('read'), 'stock' => array('read'), 'harvest' => array('read')),

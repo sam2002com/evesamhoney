@@ -67,6 +67,7 @@ dependencies:
   # Vehicle-to-vehicle walkie-talkie over the Ant Media server
   # already running on supersoko.co.ke.
   connectivity_plus: ^6.1.4
+  share_plus: ^10.1.4
 
 dev_dependencies:
   flutter_test:

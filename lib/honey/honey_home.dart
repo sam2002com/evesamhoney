@@ -12,7 +12,7 @@ import 'honey_entities.dart';
 import '../lifecycle/lifecycle_screens.dart';
 import '../sync/outbox.dart';
 import '../sync/sync_screens.dart';
-import 'reports_screen.dart';
+import '../reports/report_screens.dart';
 
 const _icons = <String, IconData>{
   'person': Icons.person,
@@ -110,9 +110,9 @@ class _HoneyHomeState extends State<HoneyHome> {
             if (_can('sync', 'use'))
               _card(_unsynced > 0 ? 'Sync status ($_unsynced waiting)' : 'Sync status', _unsynced > 0 ? Icons.sync_problem : Icons.sync,
                   () => _push(const SyncStatusScreen())),
-            if (_can('report', 'read'))
+            if (_can('reports', 'read'))
               _card('Reports', Icons.bar_chart,
-                  () => _push(const ReportsScreen())),
+                  () => _push(const ReportListScreen())),
           ],
         ),
       );

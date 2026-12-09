@@ -51,9 +51,6 @@ try {
 			honey_delete($entity, @$req['id']);
 			honey_out("Ok", array());
 
-		case 'report':
-			honey_out("Ok", honey_report((string)@$req['from'], (string)@$req['to']));
-
 		default:
 			honey_out("Error", array(), "Unknown action");
 	}

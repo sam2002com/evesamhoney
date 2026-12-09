@@ -21,4 +21,6 @@ require_once __DIR__ . '/tasks.php';
 require_once __DIR__ . '/forecast.php';
 require_once __DIR__ . '/fieldwork.php';
 require_once __DIR__ . '/sync.php';
+require_once __DIR__ . '/reports.php';
+require_once __DIR__ . '/report_export.php';
 require_once __DIR__ . '/router.php';

@@ -59,6 +59,7 @@ function ehms_api_handle($req)
 			return ehms_resp(200, array('data' => hq("select id,name from loc_ward where subcounty_id=? order by name", array((int)$m[1]))));
 		}
 		if (in_array($res, array('inspections', 'harvests', 'stock', 'sync'), true) || ($res === 'hives' && count($parts) === 3 && in_array($parts[2], array('inspections', 'harvests'), true))) { return ehms_route_fieldwork($actor, $method, $parts, $headers, $query, $body, $path, $ip); }
+		if ($res === 'reports') { return ehms_route_reports($actor, $method, $parts, $query, $ip); }
 		if ($res === 'forecast') { return ehms_route_forecast($actor, $method, $parts, $headers, $query, $body, $path, $ip); }
 		if (in_array($res, array('tasks', 'dashboard', 'notifications', 'scheduler'), true)) { return ehms_route_tasks($actor, $method, $parts, $headers, $query, $body, $path, $ip); }
 		if ($res === 'lifecycle') { return ehms_route_lifecycle_rules($actor, $method, $parts, $headers, $query, $body, $path, $ip); }
@@ -496,4 +497,31 @@ function ehms_route_fieldwork($actor, $method, $parts, $headers, $query, $body, 
 		return array('status' => 200, 'body' => null, 'raw' => $bytes, 'headers' => array('Content-Type' => $mime, 'Cache-Control' => 'private, max-age=300'));
 	}
 	throw new ApiError(404, 'not_found', 'Unknown endpoint.');
+}
+
+function ehms_route_reports($actor, $method, $parts, $query, $ip)
+{
+	if ($method !== 'GET') { throw new ApiError(405, 'method_not_allowed', 'Use GET.'); }
+	ehms_require($actor, 'reports', 'read', $ip);
+	if (count($parts) === 1) {
+		$out = array();
+		foreach (ehms_report_catalogue() as $k => $v) { $out[] = array('name' => $k, 'title' => $v[0], 'description' => $v[1]); }
+		return ehms_resp(200, array('data' => $out));
+	}
+	if (count($parts) !== 2) { throw new ApiError(404, 'not_found', 'Unknown endpoint.'); }
+	$rep = ehms_report_run($actor, $parts[1], $query);
+	$fmt = isset($query['format']) ? strtolower((string)$query['format']) : 'json';
+	if ($fmt === 'json') {
+		$page = ehms_page(@$query['page']); $per = ehms_per_page(@$query['per_page']);
+		$total = count($rep['rows']);
+		$rep['rows'] = array_slice($rep['rows'], ($page - 1) * $per, $per);
+		$meta = array('page' => $page, 'per_page' => $per, 'total' => $total);
+		unset($rep['generated_at']);
+		return ehms_resp(200, array('data' => $rep, 'meta' => $meta));
+	}
+	if (!in_array($fmt, array('csv', 'xlsx', 'pdf'), true)) { throw new ApiError(422, 'validation_failed', 'Some fields are invalid.', array('format' => 'Use json, csv, xlsx or pdf.')); }
+	ehms_require($actor, 'reports', 'export', $ip);
+	list($bytes, $mime, $ext) = call_user_func('ehms_export_' . $fmt, $rep);
+	ehms_audit($actor, 'report.export', 'report', null, array('report' => $parts[1], 'format' => $fmt, 'rows' => count($rep['rows']), 'filters' => $rep['filters']), $ip);
+	return array('status' => 200, 'body' => null, 'raw' => $bytes, 'headers' => array('Content-Type' => $mime, 'Content-Disposition' => 'attachment; filename="evesam_' . $parts[1] . '_' . ehms_today_nairobi() . '.' . $ext . '"', 'Cache-Control' => 'private, no-store'));
 }

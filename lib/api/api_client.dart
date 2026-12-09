@@ -113,6 +113,24 @@ class ApiClient {
         err is Map ? err["details"] : null);
   }
 
+  /// Authenticated file download (report exports). Throws ApiException with the server's message.
+  Future<List<int>> download(String path, Map<String, String> query) async {
+    final t = await token();
+    if (t == null) throw ApiException(401, "unauthenticated", "Please log in");
+    final http.Response r;
+    try {
+      r = await _http.get(Uri.parse("$base$path").replace(queryParameters: query), headers: {"Authorization": "Bearer $t"});
+    } catch (_) {
+      throw ApiException(0, "network", "Cannot reach the server");
+    }
+    if (r.statusCode == 200) return r.bodyBytes;
+    String m = "Download failed (${r.statusCode})";
+    try {
+      m = "${jsonDecode(r.body)["error"]["message"]}";
+    } catch (_) {}
+    throw ApiException(r.statusCode, "download", m);
+  }
+
   /// Authenticated binary GET (images). Returns null when there is none.
   Future<List<int>?> bytes(String path) async {
     final t = await token();
