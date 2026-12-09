@@ -3,7 +3,8 @@
 ## Scope and preservation
 - Onboarded 2026-09-12. Read `CLAUDE.md`, `.github/copilot-instructions.md`, and `.github/instructions/*.md` before development. Make focused changes; reuse existing code and preserve business rules.
 - The onboarding request authorized understanding/documentation only. Wait for the next user instruction before implementation, refactoring, dependency/configuration changes, or fixes.
-- Root Git is an unborn `master`: no commits or tracked files. All existing application work is untracked. `git/.git` is another empty repository. Never reset, clean, discard, or infer that an empty diff means no work exists.
+- Root Git is on branch `main` with commits; the PHP backend (C:
+mpphtdocsaquete_tours) has no version control. Do not infer from an empty diff that no work exists. `git/.git` is another empty repository.
 - Another process changed `lib/client/custom_booking_screen.dart` and added `lib/itinerary_planner.dart` and `test/itinerary_planner_test.dart` during onboarding. Re-read relevant files before later edits; these changes are not onboarding edits.
 - Never expose credentials, upload local database configuration, run deployment/probe/migration scripts casually, or alter production data. Preserve `.secrets.ini`, signing material, `.bak*`, and `.remote.php` files.
 

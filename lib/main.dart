@@ -1,4 +1,4 @@
-
+﻿
 import 'dart:async';
 import 'log.dart';
 import 'dart:convert';
@@ -8,14 +8,12 @@ import 'package:flutter/services.dart';
 
 import 'component/loading.dart';
 import 'config.dart';
+import 'theme/app_theme.dart';
 import 'component/motion_logo.dart';
 import 'httpclient.dart';
-import 'age_groups.dart';
 import 'localization/app_language_controller.dart';
 import 'login.dart';
-import 'client/homepage_client.dart';
-import 'client/operations_home_screen.dart';
-import 'driver/driver_home_screen.dart';
+import 'honey/honey_home.dart';
 String deviceid="";
 String APP_VERSION="1.0.0";
 String NEW_APP_VERSION="";
@@ -42,9 +40,7 @@ class MyApp extends StatelessWidget {
              on a tablet that produced a 900dp-wide dialog. Those sites are now
              bounded individually (see appBoundedWidth), so the cap has nothing
              left to protect and the app fills the screen it is given. */
-          theme:ThemeData(
-            primarySwatch: createMaterialColor( Globals.swatchColor),
-          ),
+          theme: AppTheme.light(),
           locale: AppLanguageController.instance.locale,
           supportedLocales: AppLanguageController.supportedLanguages
               .map((item) => Locale(item.localeCode))
@@ -89,12 +85,6 @@ class SplashScreenState extends State<splash> {
     (() async {await getOption("currency" );await getOption("currencydetails" );})();
 
     await AppLanguageController.instance.load();
-    /* The operator's age bands, fetched once on the way in. They decide which
-       group a traveller's age puts them in, and the rate cards are priced
-       against those groups - so the app asks rather than assuming. A failure
-       here is not fatal: the manifest falls back to choosing a group by hand,
-       which is what it always did. */
-    await AgeGroups.load();
     if (!mounted) {
       return;
     }
@@ -121,16 +111,7 @@ class SplashScreenState extends State<splash> {
              }
              if(Globals.loggedin==true) {
                Timer(Duration(milliseconds: 100), () {
-                 if(Globals.client_type=="client" || Globals.client_type=="tourist"){
-                   Navigator.of(context).pushReplacement(MaterialPageRoute(
-                     builder: (context) => ClientHomePage(),));
-                 }else if(Globals.client_type=="driver" || Globals.client_type=="guide" || Globals.client_type=="host"){
-                     Navigator.of(context).pushReplacement(MaterialPageRoute(
-                       builder: (context) => DriverHomeScreen(role: Globals.client_type),));
-                 }else{
-                   Navigator.of(context).pushReplacement(MaterialPageRoute(
-                     builder: (context) => OperationsHomeScreen(role: Globals.client_type),));
-                 }
+                 Navigator.of(context).pushReplacement(MaterialPageRoute(builder: (context) => HoneyHome(),));
                });
              }else{
                Timer(Duration(milliseconds: 100), () =>
@@ -501,3 +482,5 @@ class SplashScreenState extends State<splash> {
     }
   }
 }
+
+

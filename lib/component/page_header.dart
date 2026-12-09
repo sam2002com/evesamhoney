@@ -1,18 +1,17 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 
 import '../config.dart';
 import 'app_background.dart';
-import 'compass_dial.dart';
 
 /// The banner from the traveller homepage, as a header any page can wear.
 ///
-/// Same construction as DashboardHeader() there — swatch ground, wildlife wash
+/// Same construction as DashboardHeader() there â€” swatch ground, wildlife wash
 /// at low opacity, and the curved lip that hands over to the page background so
 /// the header and the content below read as one surface.
 ///
 /// It carries the page title itself, which means the AppBar above it should be
-/// transparent with `extendBodyBehindAppBar: true`. Two titles — one in the bar
-/// and one in the banner — is the thing to avoid.
+/// transparent with `extendBodyBehindAppBar: true`. Two titles â€” one in the bar
+/// and one in the banner â€” is the thing to avoid.
 class PageHeader extends StatelessWidget {
   final String title;
   final String? subtitle;
@@ -126,7 +125,6 @@ class PageHeaderAvatar extends StatelessWidget {
       child: Stack(
         alignment: Alignment.center,
         children: [
-          const CompassDial(size: 88),
           Card(
             color: Colors.white,
             shape: RoundedRectangleBorder(
@@ -165,3 +163,4 @@ class PageHeaderAvatar extends StatelessWidget {
     );
   }
 }
+

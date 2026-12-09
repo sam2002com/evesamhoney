@@ -1,4 +1,4 @@
-import 'dart:convert';
+﻿import 'dart:convert';
 import 'log.dart';
 import 'dart:math';
 import 'package:flutter/cupertino.dart';
@@ -13,9 +13,8 @@ import 'sign_up.dart';
 import 'component/loading.dart';
 import 'config.dart';
 import 'httpclient.dart';
-import 'client/operations_home_screen.dart';
-import 'client/homepage_client.dart';
-import 'driver/driver_home_screen.dart';
+import 'honey/honey_home.dart';
+import 'theme/app_theme.dart';
 import 'localization/language_picker.dart';
 import 'localization/app_language_controller.dart';
 
@@ -173,22 +172,24 @@ class _MyStatefulWidgetState extends State<MyStatefulWidget> {
                       padding: const EdgeInsets.all(10),
                       child: Text(
                         AppLanguageController.instance.translateDerivedText('Sign in'),
-                        style: TextStyle(
-                            fontWeight: FontWeight.w500,
-                            fontSize: 30),
+                        style: TextStyle(fontWeight: FontWeight.w700, fontSize: 28, color: AppColors.textPrimary, letterSpacing: -0.3),
                       )),
                   Container(
                       alignment: Alignment.centerLeft,
                       padding: const EdgeInsets.all(10),
                       child: Text(
                         AppLanguageController.instance.translateDerivedText('Hi there! welcome to LaQuete Safaris'),
+                        style: TextStyle(fontSize: 15, color: AppColors.textSecondary, height: 1.4),
                       )),
                   Container(
                     padding: const EdgeInsets.all(10),
                     child: TextField(
                       controller: txtUsername,
+                      keyboardType: TextInputType.emailAddress,
+                      textInputAction: TextInputAction.next,
+                      autofillHints: const [AutofillHints.email],
                       decoration: InputDecoration(
-                        border: OutlineInputBorder(),
+                        
                         labelText: AppLanguageController.instance.translateDerivedText('Email'),
                       ),
                       onChanged: (value){setState(() {
@@ -206,7 +207,7 @@ class _MyStatefulWidgetState extends State<MyStatefulWidget> {
                       enableSuggestions: false,
                       autocorrect: false,
                       decoration:  InputDecoration(
-                        border: OutlineInputBorder(),
+                        
                         labelText: AppLanguageController.instance.translateDerivedText('Password'),
                         hintText: AppLanguageController.instance.translateDerivedText('Enter your password'),
                         // Here is key idea
@@ -247,7 +248,7 @@ class _MyStatefulWidgetState extends State<MyStatefulWidget> {
                                 ),
                               );
                             },);
-                        },child: Text(AppLanguageController.instance.translateDerivedText('Forgot password?'), style: TextStyle(color: Colors.blue),),
+                        },child: Text(AppLanguageController.instance.translateDerivedText('Forgot password?'), style: TextStyle(color: AppColors.brand, fontWeight: FontWeight.w600),),
 
                         ),
 
@@ -288,7 +289,7 @@ class _MyStatefulWidgetState extends State<MyStatefulWidget> {
                         TextButton(onPressed: () {
                           Navigator.of(context).push(MaterialPageRoute(
                             builder: (context) => SignUp(),));
-                        },child: Text(AppLanguageController.instance.translateDerivedText('New User? Create Account'), style: TextStyle(color: Colors.blue),),
+                        },child: Text(AppLanguageController.instance.translateDerivedText('New User? Create Account'), style: TextStyle(color: AppColors.brand, fontWeight: FontWeight.w600),),
 
                         ),
 
@@ -594,7 +595,7 @@ class _MyStatefulWidgetState extends State<MyStatefulWidget> {
               child: TextField(
                 controller: txtUsername,
                 decoration: InputDecoration(
-                  border: OutlineInputBorder(),
+                  
                   labelText: AppLanguageController.instance.translateDerivedText('Email'),
                 ),
               ),
@@ -793,7 +794,7 @@ class _MyStatefulWidgetState extends State<MyStatefulWidget> {
                       enableSuggestions: false,
                       autocorrect: false,
                       decoration:  InputDecoration(
-                        border: OutlineInputBorder(),
+                        
                         labelText: AppLanguageController.instance.translateDerivedText('Password'),
                         hintText: AppLanguageController.instance.translateDerivedText('Enter your password'),
                         // Here is key idea
@@ -846,7 +847,7 @@ class _MyStatefulWidgetState extends State<MyStatefulWidget> {
                     enableSuggestions: false,
                     autocorrect: false,
                     decoration:  InputDecoration(
-                      border: OutlineInputBorder(),
+                      
                       labelText: AppLanguageController.instance.translateDerivedText('Password Confirmation'),
                       hintText: AppLanguageController.instance.translateDerivedText('Confirm password'),
                       // Here is key idea
@@ -1015,16 +1016,7 @@ class _MyStatefulWidgetState extends State<MyStatefulWidget> {
         }
 
 
-         if(Globals.client_type=="client" || Globals.client_type=="tourist"){
-           Navigator.of(context).pushReplacement(MaterialPageRoute(
-             builder: (context) => ClientHomePage(),));
-         }else if(Globals.client_type=="driver" || Globals.client_type=="guide" || Globals.client_type=="host"){
-             Navigator.of(context).pushReplacement(MaterialPageRoute(
-               builder: (context) => DriverHomeScreen(role: Globals.client_type),));
-         }else{
-           Navigator.of(context).pushReplacement(MaterialPageRoute(
-             builder: (context) => OperationsHomeScreen(role: Globals.client_type),));
-         }
+         Navigator.of(context).pushReplacement(MaterialPageRoute(builder: (context) => HoneyHome(),));
 
 
 
@@ -1172,3 +1164,5 @@ class _MyStatefulWidgetState extends State<MyStatefulWidget> {
 
   }
 }
+
+

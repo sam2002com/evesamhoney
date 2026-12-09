@@ -3,7 +3,7 @@
 Four surfaces: **CA** client app · **CP** client portal (web) · **BE** backend portal · **GA** tour guide app.
 `✅ done · ◐ partial · ⬜ missing · ⏸ deferred · –  not applicable`
 
-Updated 2026-08-26.
+Updated 2026-12-05. Retry exists in the app (PayPal "Try again", M-Pesa reset). Partial payment works for PayPal/card; M-Pesa always settles the full amount due.
 
 ## Feature coverage
 
@@ -13,8 +13,8 @@ Updated 2026-08-26.
 | Reschedule / request changes | ✅ | ✅ | ✅ | – |
 | Payment history | ✅ | ✅ | ✅ | – |
 | Receipts (downloadable) | ✅ | ✅ | ✅ | – |
-| Retry payment | ⬜ | ⬜ | – | – |
-| Partial payment | ⬜ | ⬜ | ✅ | – |
+| Retry payment | ✅ | ⬜ | – | – |
+| Partial payment | ◐ | ⬜ | ✅ | – |
 | Pay from surface | ✅ | ⬜ | – | – |
 | Notifications | ✅ | ✅ | ✅ | ⬜ |
 | Invoice reminders | ⏸ | ⏸ | ⏸ | – |
@@ -43,9 +43,9 @@ favourites, FAQ, language and documents code was live against tables that did
 not exist, so those features were returning 500s rather than merely missing.
 The 37 legacy production/stock files were archived and removed from the server.
 
-Two files stay different from local by design and must never be uploaded:
-`include/dbinfo.inc.php` (different credentials) and `test.php` (a scratch
-translator probe still sitting on production — it should be deleted).
+One file stays different from local by design:
+`include/dbinfo.inc.php` (different credentials) must never be uploaded. `test.php` was deleted from production on 2026-12-05 (a scratch
+translator probe) after a backup.
 
 ### Fixed along the way
 
@@ -96,12 +96,12 @@ translator probe still sitting on production — it should be deleted).
 
 These stop a production release regardless of features.
 
-- [ ] **Migrations 010–013 unrun in production.** 012 in particular: without it the live Process and Resolved complaint queues hide every forwarded complaint.
+- [x] ~~Migrations 010–013 unrun in production~~ — verified applied 2026-12-05 (all migrations 001–028 present).
 - [ ] **M-Pesa credentials belong to another merchant** (`business_code 534560`, `till 538092`). No real payment can be taken until replaced.
 - [ ] **PayPal capture never exercised against sandbox.**
 - [ ] **Email delivery unverified** — `SMTP=localhost:25`, no MTA confirmed. Affects notifications, receipts, reminders, password reset.
 - [ ] **Translations are machine-written**, not reviewed by a native speaker. Swahili and Chinese especially.
-- [ ] **Nothing deployed.** All work to date is local.
+- [x] ~~Nothing deployed~~ — production is the working baseline as of 2026-12-05.
 
 ## Security
 

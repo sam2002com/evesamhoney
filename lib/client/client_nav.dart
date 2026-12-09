@@ -1,13 +1,11 @@
-import 'package:flutter/material.dart';
-import 'homepage_client.dart';
+﻿import 'package:flutter/material.dart';
+import '../honey/honey_home.dart';
 import '../config.dart';
-import '../localization/app_language_controller.dart';
 
 BottomNavigationBar buildClientBottomNavigationBar({
   required BuildContext context,
   required int activeIndex,
 }) {
-  final appLanguage = AppLanguageController.instance;
   return BottomNavigationBar(
     type: BottomNavigationBarType.fixed,
     backgroundColor: Globals.swatchColor,
@@ -15,38 +13,19 @@ BottomNavigationBar buildClientBottomNavigationBar({
     selectedItemColor: Globals.swatchColor2,
     currentIndex: activeIndex,
     onTap: (index) {
-      if (index == activeIndex) {
-        return;
-      }
-      Navigator.of(context).pushAndRemoveUntil(
-        MaterialPageRoute(builder: (context) => ClientHomePage(initialTab: index)),
-        (route) => false,
-      );
+      if (index != activeIndex) goHomePage(context, tabIndex: index);
     },
-    items: [
-      BottomNavigationBarItem(
-        icon: Icon(Icons.home),
-        label: appLanguage.tr('home'),
-      ),
-      BottomNavigationBarItem(
-        icon: Icon(Icons.bookmark),
-        label: appLanguage.tr('my_bookings'),
-      ),
-      BottomNavigationBarItem(
-        icon: Icon(Icons.person),
-        label: appLanguage.tr('profile'),
-      ),
-      BottomNavigationBarItem(
-        icon: Icon(Icons.settings),
-        label: appLanguage.tr('settings'),
-      ),
+    items: const [
+      BottomNavigationBarItem(icon: Icon(Icons.home), label: 'Home'),
+      BottomNavigationBarItem(icon: Icon(Icons.person), label: 'Profile'),
+      BottomNavigationBarItem(icon: Icon(Icons.more_horiz), label: 'More'),
     ],
   );
 }
 
 void goHomePage(BuildContext context, {int tabIndex = 0}) {
   Navigator.of(context).pushAndRemoveUntil(
-    MaterialPageRoute(builder: (context) => ClientHomePage(initialTab: tabIndex)),
+    MaterialPageRoute(builder: (context) => HoneyHome(initialTab: tabIndex)),
     (route) => false,
   );
 }
@@ -145,3 +124,4 @@ Widget buildReservationDetailsDashboardHeader({
     ),
   );
 }
+

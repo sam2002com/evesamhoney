@@ -72,10 +72,10 @@ EdgeInsets appListPadding(BuildContext context,
 }
 
 class Globals {
-  static DBHelper dbcon = DBHelper("laquete_safaris.db");
+  static DBHelper dbcon = DBHelper("evesamhoney.db");
   static String deviceid = "";
-  static String htdocs = "laquete_tours/appi";
-  static String htdocs_live = "laquete_tours/appi";
+  static String htdocs = "evesamhoney/appi";
+  static String htdocs_live = "evesamhoney/appi";
   static String http_proto = "http";
   static String https_proto = "https";
 
@@ -322,7 +322,6 @@ Future<String> fetchSettings(String settings) async {
   appLog(strData);
   return strData;
 }
-
 
 Future<String> fetchValue_query(String strTable, List<String> idColumn,
     List<String> strIdValue, String strField) async {

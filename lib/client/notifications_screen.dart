@@ -1,4 +1,4 @@
-import 'dart:convert';
+﻿import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -7,7 +7,6 @@ import '../component/loading.dart';
 import '../config.dart';
 import '../httpclient.dart';
 import '../localization/app_language_controller.dart';
-import 'booking_detail_screen.dart';
 
 final HttpClient _defaultHttpClient = HttpClient();
 
@@ -448,14 +447,6 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
       }
     }
 
-    // Tapping a notification about a booking should land on that booking.
-    if (item.reservationId.trim().isNotEmpty && mounted) {
-      Navigator.of(context).push(
-        MaterialPageRoute(
-          builder: (context) => BookingDetailScreen(bookingId: item.reservationId),
-        ),
-      );
-    }
   }
 
   @override
@@ -644,3 +635,4 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
     );
   }
 }
+
