@@ -58,6 +58,7 @@ function ehms_api_handle($req)
 			ehms_require($actor, 'location', 'read', $ip);
 			return ehms_resp(200, array('data' => hq("select id,name from loc_ward where subcounty_id=? order by name", array((int)$m[1]))));
 		}
+		if ($res === 'forecast') { return ehms_route_forecast($actor, $method, $parts, $headers, $query, $body, $path, $ip); }
 		if (in_array($res, array('tasks', 'dashboard', 'notifications', 'scheduler'), true)) { return ehms_route_tasks($actor, $method, $parts, $headers, $query, $body, $path, $ip); }
 		if ($res === 'lifecycle') { return ehms_route_lifecycle_rules($actor, $method, $parts, $headers, $query, $body, $path, $ip); }
 		if ($res === 'hives' && count($parts) >= 3 && in_array($parts[2], array('lifecycle', 'events'), true)) { return ehms_route_hive_lifecycle($actor, $method, $parts, $headers, $body, $path, $ip); }
@@ -396,6 +397,30 @@ function ehms_route_tasks($actor, $method, $parts, $headers, $query, $body, $pat
 			return ehms_resp(200, array('data' => hq("select id,run_date,started_at,finished_at,status,summary from scheduler_run order by id desc limit 30")));
 		}
 		throw new ApiError(405, 'method_not_allowed', 'Use POST /v1/scheduler/run or GET /v1/scheduler/runs.');
+	}
+	throw new ApiError(404, 'not_found', 'Unknown endpoint.');
+}
+
+function ehms_route_forecast($actor, $method, $parts, $headers, $query, $body, $path, $ip)
+{
+	if (count($parts) !== 2) { throw new ApiError(404, 'not_found', 'Unknown endpoint.'); }
+	$sub = $parts[1];
+	if ($sub === 'settings') {
+		if ($method === 'GET') { ehms_require($actor, 'forecast', 'read', $ip); return ehms_resp(200, array('data' => ehms_forecast_settings())); }
+		if ($method === 'PUT') {
+			ehms_require($actor, 'forecast', 'configure', $ip);
+			if (!is_array($body)) { throw new ApiError(400, 'invalid_body', 'The request body must be a JSON object.'); }
+			return ehms_resp(200, array('data' => ehms_forecast_settings_update($actor, $body, $ip)));
+		}
+		throw new ApiError(405, 'method_not_allowed', 'Use GET or PUT.');
+	}
+	if ($method !== 'GET') { throw new ApiError(405, 'method_not_allowed', 'Use GET.'); }
+	ehms_require($actor, 'forecast', 'read', $ip);
+	if ($sub === 'summary') { return ehms_resp(200, array('data' => ehms_forecast_summary($actor, $query))); }
+	if ($sub === 'accuracy') { return ehms_resp(200, array('data' => ehms_forecast_accuracy($actor, $query))); }
+	if ($sub === 'hives') {
+		list($rows, $meta) = ehms_forecast_list($actor, $query, ehms_page(@$query['page']), ehms_per_page(@$query['per_page']));
+		return ehms_resp(200, array('data' => $rows, 'meta' => $meta));
 	}
 	throw new ApiError(404, 'not_found', 'Unknown endpoint.');
 }
