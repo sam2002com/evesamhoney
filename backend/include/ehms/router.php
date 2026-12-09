@@ -59,7 +59,7 @@ function ehms_api_handle($req)
 			return ehms_resp(200, array('data' => hq("select id,name from loc_ward where subcounty_id=? order by name", array((int)$m[1]))));
 		}
 		if (in_array($res, array('inspections', 'harvests', 'sync'), true) || ($res === 'hives' && count($parts) === 3 && in_array($parts[2], array('inspections', 'harvests'), true))) { return ehms_route_fieldwork($actor, $method, $parts, $headers, $query, $body, $path, $ip); }
-		if (in_array($res, array('stock', 'quality', 'suppliers', 'procurement', 'payables'), true)) { return ehms_route_commercial($actor, $method, $parts, $headers, $query, $body, $path, $ip); }
+		if (in_array($res, array('stock', 'quality', 'suppliers', 'procurement', 'payables', 'processing'), true)) { return ehms_route_commercial($actor, $method, $parts, $headers, $query, $body, $path, $ip); }
 		if ($res === 'reports') { return ehms_route_reports($actor, $method, $parts, $query, $ip); }
 		if ($res === 'forecast') { return ehms_route_forecast($actor, $method, $parts, $headers, $query, $body, $path, $ip); }
 		if (in_array($res, array('tasks', 'dashboard', 'notifications', 'scheduler'), true)) { return ehms_route_tasks($actor, $method, $parts, $headers, $query, $body, $path, $ip); }
@@ -596,6 +596,28 @@ function ehms_route_commercial($actor, $method, $parts, $headers, $query, $body,
 		if ($n === 3) { if ($method !== 'GET') { $bad(); } ehms_require($actor, 'procurement', 'read', $ip); return ehms_resp(200, array('data' => ehms_delivery_view(ehms_delivery_get($u)))); }
 		if ($n === 4 && $method === 'POST' && $parts[3] === 'accept') { ehms_require($actor, 'procurement', 'decide', $ip); list($v, $rep) = ehms_delivery_accept($actor, $u, $ip); return ehms_resp(200, array('data' => $v)); }
 		if ($n === 4 && $method === 'POST' && $parts[3] === 'reject') { ehms_require($actor, 'procurement', 'decide', $ip); $need(); return ehms_resp(200, array('data' => ehms_delivery_reject($actor, $u, $body, $ip))); }
+		$nf();
+	}
+	if ($res === 'processing') {
+		if ($n === 2 && $parts[1] === 'settings') {
+			if ($method === 'GET') { ehms_require($actor, 'processing', 'read', $ip); return ehms_resp(200, array('data' => ehms_processing_settings())); }
+			if ($method === 'PUT') { ehms_require($actor, 'processing', 'configure', $ip); $need(); return ehms_resp(200, array('data' => ehms_processing_settings_update($actor, $body, $ip))); }
+			$bad();
+		}
+		if ($n < 2 || $parts[1] !== 'orders') { $nf(); }
+		if ($n === 2) {
+			if ($method === 'GET') { ehms_require($actor, 'processing', 'read', $ip); return $list('ehms_wo_list'); }
+			if ($method === 'POST') { ehms_require($actor, 'processing', 'manage', $ip); $need(); return $created(function () use ($actor, $body, $ip) { return ehms_wo_create($actor, $body, $ip); }); }
+			$bad();
+		}
+		if ($n === 3) { if ($method !== 'GET') { $bad(); } ehms_require($actor, 'processing', 'read', $ip); return ehms_resp(200, array('data' => ehms_wo_view(ehms_wo_get($u)))); }
+		if ($n === 4 && $method === 'POST') {
+			$a = $parts[3];
+			if ($a === 'start') { ehms_require($actor, 'processing', 'manage', $ip); return ehms_resp(200, array('data' => ehms_wo_start($actor, $u, $ip))); }
+			if ($a === 'cancel') { ehms_require($actor, 'processing', 'manage', $ip); $need(); return ehms_resp(200, array('data' => ehms_wo_cancel($actor, $u, $body, $ip))); }
+			if ($a === 'steps') { ehms_require($actor, 'processing', 'manage', $ip); $need(); return $created(function () use ($actor, $u, $body, $ip) { return ehms_wo_step($actor, $u, $body, $ip); }); }
+			if ($a === 'complete') { ehms_require($actor, 'processing', 'complete', $ip); $need(); return $idem(function () use ($actor, $u, $body, $ip) { list($v, $rep) = ehms_wo_complete($actor, $u, $body, $ip); return array(200, array('data' => $v)); }); }
+		}
 		$nf();
 	}
 	if ($res === 'payables') {

@@ -47,6 +47,10 @@ FR-13, FR-14, FR-17. Migration 010: stock_location/stock_lot/stock_ledger (immut
 Assumptions: moisture limit 20% provisional until owner confirms with reason; payment is recorded only (no M-Pesa integration); amounts KES 2dp; own harvest batches cannot be bought.
 Next: 7B processing/genealogy (FR-15), 7C packaging/QR (FR-16), 7D sales+finance (FR-18/19), 7E traceability/recall (FR-20).
 
+## Phase 7B (processing, genealogy, mass balance) - 2026-12-09
+FR-15. Migration 011: work_order, work_order_input/output/step, processing_setting. processing.php; routes /v1/processing/*; resource 'processing' (production_officer manages and completes; admin configures). Inputs must be released lots, one family (honey or wax); stock issued at start (ledger 'issue'), outputs are quarantined bulk lots at PROD (ledger 'production'); cancel restores via 'issue_undo'. Mass balance: |input - output - loss| <= tolerance.
+Assumption (reversible): tolerance 2% provisional until owner confirms with reason. Tests: tests/commercial_processing_test.php.
+
 ## Next task
 Run docs/DEVICE_TEST_PHASE5.md on a device (Phase 5 gate), run Release 1 acceptance AC-01..04,06,07 with evidence, obtain approval before commercial release; then Phase 7.
 Assumptions to confirm: supervisors = administrator accounts; escalation after 3 days overdue; SMS/push providers undecided (email is opt-in via EHMS_NOTIFY_EMAIL=1); the template sendSMS has legacy hard-coded credentials and is deliberately NOT used.

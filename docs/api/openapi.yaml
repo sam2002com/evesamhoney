@@ -97,6 +97,13 @@ paths:
   /v1/stock/lots/{uuid}/dispose: {post: {summary: "Dispose or return a rejected lot", responses: {"200": {description: ok}}}}
   /v1/stock/transfers: {post: {summary: "Move quantity between locations; negative stock refused (422 insufficient_stock)", responses: {"201": {description: created}}}}
   /v1/stock/adjustments: {post: {summary: "Signed stock correction with reason", responses: {"201": {description: created}}}}
+  /v1/processing/settings: {get: {summary: "Mass-balance tolerance (provisional until confirmed)", responses: {"200": {description: ok}}}, put: {summary: "Confirm or change tolerance; reason required; audited", responses: {"200": {description: ok}}}}
+  /v1/processing/orders: {get: {summary: "List work orders", responses: {"200": {description: ok}}}, post: {summary: "Create a work order from released input lots (Idempotent by uuid)", responses: {"201": {description: created}, "422": {description: lot not released / insufficient stock / mixed family}}}}
+  /v1/processing/orders/{uuid}: {get: {summary: "Work order with inputs, outputs and steps (genealogy)", responses: {"200": {description: ok}}}}
+  /v1/processing/orders/{uuid}/start: {post: {summary: "Issue inputs from stock", responses: {"200": {description: ok}, "422": {description: insufficient_stock}}}}
+  /v1/processing/orders/{uuid}/steps: {post: {summary: "Record extraction/filtering/settling/blending", responses: {"201": {description: created}}}}
+  /v1/processing/orders/{uuid}/complete: {post: {summary: "Record outputs and loss; creates quarantined bulk lots", responses: {"200": {description: ok}, "422": {description: mass_balance_failed}}}}
+  /v1/processing/orders/{uuid}/cancel: {post: {summary: "Cancel; issued stock is restored by compensating rows", responses: {"200": {description: ok}}}}
   /v1/quality/limits: {get: {summary: "Quality limits (moisture limit provisional until confirmed)", responses: {"200": {description: ok}}}, put: {summary: "Confirm or change limits; reason required; audited", responses: {"200": {description: ok}}}}
   /v1/suppliers: {get: {summary: "List suppliers", responses: {"200": {description: ok}}}, post: {summary: "Create supplier", responses: {"201": {description: created}}}}
   /v1/suppliers/{uuid}: {get: {summary: "Supplier", responses: {"200": {description: ok}}}, patch: {summary: "Update supplier", responses: {"200": {description: ok}}}}
