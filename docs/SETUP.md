@@ -16,7 +16,7 @@
 
 ## Flutter
 - Flutter SDK: `D:\flutter_windows_3.32.8-stable\flutter\bin\flutter.bat` (add to PATH or call directly).
-- API URL: `lib/config.dart` -> `Globals.useLiveServer=false`, `host_ip="10.0.2.2"` (emulator -> host). On a real device set `host_ip` to the PC's LAN IP. HTTPS required for any non-local host; cleartext is allowed in debug builds only.
+- API URL: `lib/config.dart` -> `Globals.useLiveServer=false`; the host defaults to `10.0.2.2` (emulator -> host XAMPP). On a real device run `flutter run --dart-define=EHMS_HOST=<PC LAN IP>` (no code edit). HTTPS required for any non-local host; cleartext is allowed in debug builds only.
 - `flutter pub get` · `flutter analyze --no-pub` · `flutter test --no-pub` · `flutter build apk --debug --no-pub`.
 
 ## Known baseline state (2026-12-09)
