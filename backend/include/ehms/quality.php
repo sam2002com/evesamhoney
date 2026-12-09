@@ -137,7 +137,7 @@ function ehms_quality_dispose($actor, $lotUuid, $in, $ip)
 	$db = honey_db(); $db->begin_transaction();
 	try {
 		$cur = hone("select id,status from stock_lot where id=? for update", array((int)$lot['id']));
-		if ($cur['status'] !== 'rejected') { throw new ApiError(422, 'invalid_lot_status', 'Only a rejected lot can be disposed of or returned.'); }
+		if (!in_array($cur['status'], array('rejected', 'recalled'), true)) { throw new ApiError(422, 'invalid_lot_status', 'Only a rejected or recalled lot can be disposed of or returned.'); }
 		ehms_stock_post_in_tx($actor, (int)$lot['id'], $loc, $action === 'dispose' ? 'disposal' : 'return', -$qty, 'disposition', $uuid, $reason);
 		if (ehms_stock_balance($lot['id']) <= 0.004) { ehms_lot_set_status_in_tx($actor, (int)$lot['id'], 'closed', $action, $reason, null); }
 		ehms_audit($actor, 'quality.' . $action, 'lot', $lot['uuid'], array('qty_kg' => $qty, 'reason' => $reason), $ip);

@@ -127,6 +127,14 @@ paths:
   /v1/finance/expenses: {get: {summary: "Expenses with total", responses: {"200": {description: ok}}}, post: {summary: "Record an expense, optionally allocated to farm, apiary or batch (Idempotent by uuid)", responses: {"201": {description: created}}}}
   /v1/finance/summary: {get: {summary: "Revenue, cost of goods, gross margin, expenses, operating profit, receivables, payables; filters from/to; states the costing rule", responses: {"200": {description: ok}}}}
   /v1/finance/margins: {get: {summary: "Gross margin per finished batch and expenses allocated by farm, apiary and batch", responses: {"200": {description: ok}}}}
+  /v1/trace/serial/{serial}: {get: {summary: "Internal. Serial to packaging run, blend inputs, harvest or delivery, hive/farm/supplier, and customers who received the lot", responses: {"200": {description: ok}, "404": {description: unknown serial}}}}
+  /v1/trace/lots/{uuid}/up: {get: {summary: "Upward genealogy tree of a lot", responses: {"200": {description: ok}}}}
+  /v1/trace/{lots|harvests|deliveries}/{uuid}/down: {get: {summary: "Reverse lookup: every lot made from the root, packs on hand and customers affected (recall scope)", responses: {"200": {description: ok}}}}
+  /v1/recalls: {get: {summary: "List recalls", responses: {"200": {description: ok}}}, post: {summary: "Open a recall on a lot: it and every lot made from it become recalled; dispatch and reservation are blocked (Idempotent by uuid)", responses: {"201": {description: created}}}}
+  /v1/recalls/{uuid}: {get: {summary: "Affected lots, distribution, blocked orders, actions", responses: {"200": {description: ok}}}}
+  /v1/recalls/{uuid}/actions: {post: {summary: "Record customer_notified, stock_retrieved, stock_disposed or note", responses: {"201": {description: created}}}}
+  /v1/recalls/{uuid}/close: {post: {summary: "Close; refused while an affected lot still holds stock with no retrieval or disposal recorded", responses: {"200": {description: ok}, "422": {description: recall_open_items}}}}
+  /v1/commercial-reports/{name}: {get: {summary: "stock_on_hand, expiring_stock, production_yield, sales_by_sku, receivables; format json|csv|xlsx|pdf; exports need export permission", responses: {"200": {description: ok}}}}
   /v1/quality/limits: {get: {summary: "Quality limits (moisture limit provisional until confirmed)", responses: {"200": {description: ok}}}, put: {summary: "Confirm or change limits; reason required; audited", responses: {"200": {description: ok}}}}
   /v1/suppliers: {get: {summary: "List suppliers", responses: {"200": {description: ok}}}, post: {summary: "Create supplier", responses: {"201": {description: created}}}}
   /v1/suppliers/{uuid}: {get: {summary: "Supplier", responses: {"200": {description: ok}}}, patch: {summary: "Update supplier", responses: {"200": {description: ok}}}}

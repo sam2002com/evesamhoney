@@ -61,7 +61,7 @@ function ehms_api_handle($req)
 			return ehms_resp(200, array('data' => hq("select id,name from loc_ward where subcounty_id=? order by name", array((int)$m[1]))));
 		}
 		if (in_array($res, array('inspections', 'harvests', 'sync'), true) || ($res === 'hives' && count($parts) === 3 && in_array($parts[2], array('inspections', 'harvests'), true))) { return ehms_route_fieldwork($actor, $method, $parts, $headers, $query, $body, $path, $ip); }
-		if (in_array($res, array('stock', 'quality', 'suppliers', 'procurement', 'payables', 'processing', 'skus', 'packaging', 'customers', 'sales', 'finance'), true)) { return ehms_route_commercial($actor, $method, $parts, $headers, $query, $body, $path, $ip); }
+		if (in_array($res, array('stock', 'quality', 'suppliers', 'procurement', 'payables', 'processing', 'skus', 'packaging', 'customers', 'sales', 'finance', 'trace', 'recalls', 'commercial-reports'), true)) { return ehms_route_commercial($actor, $method, $parts, $headers, $query, $body, $path, $ip); }
 		if ($res === 'reports') { return ehms_route_reports($actor, $method, $parts, $query, $ip); }
 		if ($res === 'forecast') { return ehms_route_forecast($actor, $method, $parts, $headers, $query, $body, $path, $ip); }
 		if (in_array($res, array('tasks', 'dashboard', 'notifications', 'scheduler'), true)) { return ehms_route_tasks($actor, $method, $parts, $headers, $query, $body, $path, $ip); }
@@ -707,6 +707,41 @@ function ehms_route_commercial($actor, $method, $parts, $headers, $query, $body,
 		if ($n === 2 && $method === 'GET' && $sub === 'summary') { ehms_require($actor, 'finance', 'read', $ip); return ehms_resp(200, array('data' => ehms_finance_summary($query))); }
 		if ($n === 2 && $method === 'GET' && $sub === 'margins') { ehms_require($actor, 'finance', 'read', $ip); return ehms_resp(200, array('data' => ehms_finance_margins($query))); }
 		$nf();
+	}
+	if ($res === 'trace') {
+		if ($method !== 'GET') { $bad(); }
+		ehms_require($actor, 'trace', 'read', $ip);
+		if ($n === 3 && $parts[1] === 'serial') { return ehms_resp(200, array('data' => ehms_trace_serial($parts[2]))); }
+		if ($n === 4 && $parts[1] === 'lots' && $parts[3] === 'up') { return ehms_resp(200, array('data' => ehms_trace_up_node(ehms_lot_get($parts[2])['id']))); }
+		if ($n === 4 && $parts[3] === 'down') { return ehms_resp(200, array('data' => ehms_trace_down($parts[1], $parts[2]))); }
+		$nf();
+	}
+	if ($res === 'recalls') {
+		if ($n === 1) {
+			if ($method === 'GET') { ehms_require($actor, 'recall', 'read', $ip); return $list('ehms_recall_list'); }
+			if ($method === 'POST') { ehms_require($actor, 'recall', 'manage', $ip); $need(); return $created(function () use ($actor, $body, $ip) { return ehms_recall_create($actor, $body, $ip); }); }
+			$bad();
+		}
+		if ($n === 2) { if ($method !== 'GET') { $bad(); } ehms_require($actor, 'recall', 'read', $ip); return ehms_resp(200, array('data' => ehms_recall_view(ehms_recall_get($parts[1])))); }
+		if ($n === 3 && $method === 'POST' && $parts[2] === 'actions') { ehms_require($actor, 'recall', 'manage', $ip); $need(); return $created(function () use ($actor, $parts, $body, $ip) { return ehms_recall_action($actor, $parts[1], $body, $ip); }); }
+		if ($n === 3 && $method === 'POST' && $parts[2] === 'close') { ehms_require($actor, 'recall', 'manage', $ip); $need(); return ehms_resp(200, array('data' => ehms_recall_close($actor, $parts[1], $body, $ip))); }
+		$nf();
+	}
+	if ($res === 'commercial-reports') {
+		if ($n !== 2 || $method !== 'GET') { $nf(); }
+		ehms_require($actor, 'creports', 'read', $ip);
+		$rep = ehms_commercial_report($parts[1], $query);
+		$fmt = isset($query['format']) ? strtolower((string)$query['format']) : 'json';
+		if ($fmt === 'json') {
+			list($p, $pp) = $pg(); $total = count($rep['rows']);
+			$rep['rows'] = array_slice($rep['rows'], ($p - 1) * $pp, $pp);
+			return ehms_resp(200, array('data' => $rep, 'meta' => array('page' => $p, 'per_page' => $pp, 'total' => $total)));
+		}
+		if (!in_array($fmt, array('csv', 'xlsx', 'pdf'), true)) { throw new ApiError(422, 'validation_failed', 'Some fields are invalid.', array('format' => 'Use json, csv, xlsx or pdf.')); }
+		ehms_require($actor, 'creports', 'export', $ip);
+		list($bytes, $mime, $ext) = call_user_func('ehms_export_' . $fmt, $rep);
+		ehms_audit($actor, 'report.export', 'report', null, array('report' => $parts[1], 'format' => $fmt, 'rows' => count($rep['rows'])), $ip);
+		return array('status' => 200, 'body' => null, 'raw' => $bytes, 'headers' => array('Content-Type' => $mime, 'Content-Disposition' => 'attachment; filename="evesam_' . $parts[1] . '_' . ehms_today_nairobi() . '.' . $ext . '"', 'Cache-Control' => 'private, no-store'));
 	}
 	if ($res === 'payables') {
 		if ($n === 1) { if ($method !== 'GET') { $bad(); } ehms_require($actor, 'payable', 'read', $ip); return $list('ehms_payable_list'); }

@@ -27,6 +27,8 @@ require_once __DIR__ . '/processing.php';
 require_once __DIR__ . '/packaging.php';
 require_once __DIR__ . '/sales.php';
 require_once __DIR__ . '/finance.php';
+require_once __DIR__ . '/trace.php';
+require_once __DIR__ . '/commercial_reports.php';
 require_once __DIR__ . '/sync.php';
 require_once __DIR__ . '/reports.php';
 require_once __DIR__ . '/report_export.php';

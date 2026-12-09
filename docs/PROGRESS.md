@@ -61,6 +61,10 @@ Costing rule (PROVISIONAL, owner to approve): purchased honey at agreed price, o
 Assumptions (reversible): VAT default 0% and max discount 10% both provisional (confirm tax status of honey with the accountant); payments are recorded, not collected (no payment integration); optional public shop not built (needs owner approval); farmer payables are the Phase 7A supplier payables linked to farmers.
 Tests: tests/commercial_sales_test.php. Next: 7E traceability/recall (FR-20), commercial reports, role screens, AC-05.
 
+## Phase 7E (traceability, recall, commercial reports, AC-05) - 2026-12-10
+FR-20. Migration 014: recall, recall_lot, recall_action. trace.php, commercial_reports.php; routes /v1/trace/*, /v1/recalls*, /v1/commercial-reports/{name}. Recall marks the root lot and all descendants recalled (blocks reserve/dispatch/process/package; public verify shows recalled); closing needs a retrieval or disposal action for every lot still holding stock. Disposal of recalled lots reuses the quality dispose endpoint. AC-05 end-to-end automated test (receive, approve, blend two lots, package, sell, trace both sources, reject quarantined/insufficient stock, ledger and payable balances) in tests/commercial_trace_test.php.
+NOT DONE in Phase 7: Flutter screens for commercial roles (stock, quality, processing, packaging, sales, recall) and real-device verification; owner decisions on provisional settings (moisture limit, tolerance, VAT, max discount, costing rule); optional public shop; payment integration.
+
 ## Next task
 Run docs/DEVICE_TEST_PHASE5.md on a device (Phase 5 gate), run Release 1 acceptance AC-01..04,06,07 with evidence, obtain approval before commercial release; then Phase 7.
 Assumptions to confirm: supervisors = administrator accounts; escalation after 3 days overdue; SMS/push providers undecided (email is opt-in via EHMS_NOTIFY_EMAIL=1); the template sendSMS has legacy hard-coded credentials and is deliberately NOT used.
