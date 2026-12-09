@@ -8,6 +8,7 @@ import 'package:latlong2/latlong.dart';
 
 import '../api/api_client.dart';
 import '../config.dart';
+import '../hives/hive_screens.dart';
 
 bool _can(String a) => ApiClient.instance.session?.can('apiary.$a') ?? false;
 
@@ -224,8 +225,15 @@ class _ApiaryDetailScreenState extends State<ApiaryDetailScreen> {
                     ),
                   if (_img != null) Image.memory(_img!, height: 180, fit: BoxFit.cover),
                   ListTile(title: Text("${a['name']}"), subtitle: Text("${a['number']} · ${a['farm']['name']} · ${a['farmer']['name']}")),
-                  if (a['capacity'] != null) ListTile(leading: const Icon(Icons.hive), title: Text("${a['hive_count']} of ${a['capacity']} hives")),
-                  if (a['capacity'] == null) ListTile(leading: const Icon(Icons.hive), title: Text("${a['hive_count']} hives")),
+                  ListTile(
+                      leading: const Icon(Icons.hive),
+                      title: Text(a['capacity'] != null ? "${a['hive_count']} of ${a['capacity']} hives" : "${a['hive_count']} hives"),
+                      trailing: const Icon(Icons.chevron_right),
+                      onTap: () async {
+                        await Navigator.of(context).push(MaterialPageRoute(
+                            builder: (_) => HiveListScreen(apiaryUuid: widget.uuid)));
+                        _load();
+                      }),
                   if (a['established_on'] != null) ListTile(leading: const Icon(Icons.event), title: Text("Established ${a['established_on']}")),
                   if (a['geofence_override_reason'] != null)
                     ListTile(

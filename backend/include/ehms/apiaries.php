@@ -175,31 +175,51 @@ function ehms_apiary_set_status($actor, $uuid, $status, $ip)
 }
 
 /* Image upload (base64 JSON). Bytes are verified, decoded and re-encoded with GD, which drops metadata and any
-   embedded payload, then stored outside the web root and served only through the authenticated endpoint. */
-function ehms_apiary_set_image($actor, $uuid, $in, $ip)
+   embedded payload, then stored outside the web root and served only through an authenticated endpoint.
+   Returns [clean bytes, mime, extension]; shared by apiary and hive. */
+function ehms_image_prepare($in)
 {
-	$cur = ehms_apiary_get($actor, $uuid);
+	$bad = function ($m) { throw new ApiError(422, 'validation_failed', 'Some fields are invalid.', array('image_base64' => $m)); };
 	$b64 = isset($in['image_base64']) ? (string)$in['image_base64'] : '';
-	if ($b64 === '' || strlen($b64) > EHMS_IMAGE_MAX_BYTES * 1.4) { throw new ApiError(422, 'validation_failed', 'Some fields are invalid.', array('image_base64' => 'Provide a JPEG or PNG up to 5 MB.')); }
+	if ($b64 === '' || strlen($b64) > EHMS_IMAGE_MAX_BYTES * 1.4) { $bad('Provide a JPEG or PNG up to 5 MB.'); }
 	$bin = base64_decode($b64, true);
 	$info = $bin === false || strlen($bin) > EHMS_IMAGE_MAX_BYTES ? false : @getimagesizefromstring($bin);
-	if (!$info || !in_array($info[2], array(IMAGETYPE_JPEG, IMAGETYPE_PNG), true) || $info[0] * $info[1] > 40000000) {
-		throw new ApiError(422, 'validation_failed', 'Some fields are invalid.', array('image_base64' => 'Provide a JPEG or PNG up to 5 MB.'));
-	}
+	if (!$info || !in_array($info[2], array(IMAGETYPE_JPEG, IMAGETYPE_PNG), true) || $info[0] * $info[1] > 40000000) { $bad('Provide a JPEG or PNG up to 5 MB.'); }
 	$img = @imagecreatefromstring($bin);
-	if (!$img) { throw new ApiError(422, 'validation_failed', 'Some fields are invalid.', array('image_base64' => 'The image could not be read.')); }
+	if (!$img) { $bad('The image could not be read.'); }
 	$isJpeg = $info[2] === IMAGETYPE_JPEG;
 	ob_start();
 	if ($isJpeg) { imagejpeg($img, null, 85); } else { imagepng($img); }
 	$clean = ob_get_clean();
 	imagedestroy($img);
-	$dir = ehms_storage_dir('apiary');
-	$name = $cur['uuid'] . '_' . bin2hex(random_bytes(4)) . ($isJpeg ? '.jpg' : '.png');
+	return array($clean, $isJpeg ? 'image/jpeg' : 'image/png', $isJpeg ? '.jpg' : '.png');
+}
+
+/* Writes the file and returns the stored reference; removes the previous file when $old is a storage reference. */
+function ehms_image_write($sub, $uuid, $clean, $ext, $old)
+{
+	$dir = ehms_storage_dir($sub);
+	$name = $uuid . '_' . bin2hex(random_bytes(4)) . $ext;
 	file_put_contents("$dir/$name", $clean);
-	$old = $cur['image'];
+	if ($old && strpos($old, 'storage:') === 0 && is_file("$dir/" . basename(substr($old, 8)))) { @unlink("$dir/" . basename(substr($old, 8))); }
+	return 'storage:' . $name;
+}
+
+function ehms_image_read($sub, $ref, $mime)
+{
+	if (empty($ref) || strpos($ref, 'storage:') !== 0) { throw new ApiError(404, 'not_found', 'No image.'); }
+	$path = ehms_storage_dir($sub) . '/' . basename(substr($ref, 8));
+	if (!is_file($path)) { throw new ApiError(404, 'not_found', 'No image.'); }
+	return array(file_get_contents($path), $mime);
+}
+
+function ehms_apiary_set_image($actor, $uuid, $in, $ip)
+{
+	$cur = ehms_apiary_get($actor, $uuid);
+	list($clean, $mime, $ext) = ehms_image_prepare($in);
+	$ref = ehms_image_write('apiary', $cur['uuid'], $clean, $ext, $cur['image']);
 	hq("update apiary set image=?,image_mime=?,image_bytes=?,image_sha256=?,image_uploaded_at=?,image_uploaded_by=? where id=?",
-		array('storage:' . $name, $isJpeg ? 'image/jpeg' : 'image/png', strlen($clean), hash('sha256', $clean), ehms_utc_now(), (int)$actor['id'], (int)$cur['id']));
-	if ($old && strpos($old, 'storage:') === 0 && is_file("$dir/" . substr($old, 8))) { @unlink("$dir/" . substr($old, 8)); }
+		array($ref, $mime, strlen($clean), hash('sha256', $clean), ehms_utc_now(), (int)$actor['id'], (int)$cur['id']));
 	ehms_audit($actor, 'apiary.image', 'apiary', $cur['uuid'], array('bytes' => strlen($clean)), $ip);
 	return ehms_apiary_get($actor, $cur['uuid']);
 }
@@ -208,8 +228,5 @@ function ehms_apiary_set_image($actor, $uuid, $in, $ip)
 function ehms_apiary_image($actor, $uuid)
 {
 	$cur = ehms_apiary_get($actor, $uuid);
-	if (empty($cur['image']) || strpos($cur['image'], 'storage:') !== 0) { throw new ApiError(404, 'not_found', 'No image.'); }
-	$path = ehms_storage_dir('apiary') . '/' . basename(substr($cur['image'], 8));
-	if (!is_file($path)) { throw new ApiError(404, 'not_found', 'No image.'); }
-	return array(file_get_contents($path), $cur['image_mime']);
+	return ehms_image_read('apiary', $cur['image'], $cur['image_mime']);
 }

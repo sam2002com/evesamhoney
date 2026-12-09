@@ -45,3 +45,15 @@ paths:
     get: {summary: "Authenticated image bytes", responses: {"200": {description: image/jpeg or image/png}, "404": {$ref: "#/components/responses/Error"}}}
   /v1/apiaries/{uuid}/deactivate: {post: {summary: Soft deactivate (administrator), responses: {"200": {description: ok}}}}
   /v1/apiaries/{uuid}/reactivate: {post: {summary: Reactivate, responses: {"200": {description: ok}}}}
+  /v1/hive-types: {get: {summary: "Hive types (provisional list: Langstroth, Kenya Top Bar, Log, Other)", responses: {"200": {description: ok}}}}
+  /v1/hives:
+    get: {summary: "List hives in scope; q, status, apiary_uuid, type_id", responses: {"200": {description: ok}}}
+    post: {summary: "Create hive under apiary_uuid (idempotent). type_id and installed_on required; chronology installed <= first_arrival <= settled <= honey_chamber; dates not in the future. Number H000001 and opaque QR are server-generated. Respects apiary capacity (422 apiary_full) and geofence (422 outside_geofence, override_reason by hive.override_geofence).", parameters: [{$ref: "#/components/parameters/IdemKey"}], responses: {"201": {description: created}, "422": {$ref: "#/components/responses/Error"}}}
+  /v1/hives/{uuid}: {get: {summary: Hive detail with qr and relocation_count, responses: {"200": {description: ok}}}, patch: {summary: "Edit type, dates, GPS (number and apiary immutable; use relocate)", responses: {"200": {description: ok}}}}
+  /v1/hives/by-qr/{token}: {get: {summary: "Resolve a scanned QR (payload evesam:hive:<token>); out-of-scope or unknown = 404", responses: {"200": {description: ok}, "404": {$ref: "#/components/responses/Error"}}}}
+  /v1/hives/{uuid}/relocate: {post: {summary: "Move to another active apiary with reason; appends history; clears old GPS (idempotent)", parameters: [{$ref: "#/components/parameters/IdemKey"}], responses: {"201": {description: moved}, "422": {$ref: "#/components/responses/Error"}}}}
+  /v1/hives/{uuid}/history: {get: {summary: Relocation history oldest first, responses: {"200": {description: ok}}}}
+  /v1/hives/{uuid}/image: {put: {summary: "Upload image (same pipeline as apiary)", responses: {"200": {description: ok}}}, get: {summary: Authenticated image bytes, responses: {"200": {description: image}}}}
+  /v1/hives/{uuid}/deactivate: {post: {summary: "Active -> inactive (administrator)", responses: {"200": {description: ok}}}}
+  /v1/hives/{uuid}/reactivate: {post: {summary: "Inactive -> active if apiary has room", responses: {"200": {description: ok}}}}
+  /v1/hives/{uuid}/qr-regenerate: {post: {summary: "Issue a new QR identifier; the old code stops resolving (administrator)", responses: {"200": {description: ok}}}}

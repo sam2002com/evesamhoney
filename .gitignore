@@ -90,3 +90,7 @@ backend/appi/uploads/
 backend/error_log
 _secrets.py
 build/
+
+# Uploaded files (generated at runtime)
+backend/storage/*
+!backend/storage/.htaccess

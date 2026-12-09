@@ -52,7 +52,9 @@
 	<key>NSSpeechRecognitionUsageDescription</key>
 	<string>This app needs speech recognition to translate your speech.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
-	<string>This app uses your location for the homepage compass and to check trip eligibility.</string>
+	<string>Evesam Honey uses your location to record the position of farms, apiaries and hives.</string>
+	<key>NSCameraUsageDescription</key>
+	<string>Evesam Honey uses the camera to scan hive QR codes and take photos of apiaries and hives.</string>
 </dict>
 </plist>
 

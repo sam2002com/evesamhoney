@@ -58,6 +58,7 @@ function ehms_api_handle($req)
 			ehms_require($actor, 'location', 'read', $ip);
 			return ehms_resp(200, array('data' => hq("select id,name from loc_ward where subcounty_id=? order by name", array((int)$m[1]))));
 		}
+		if ($res === 'hives' || $path === '/v1/hive-types') { return ehms_route_hives($actor, $method, $parts, $headers, $query, $body, $path, $ip); }
 		if ($res === 'apiaries') { return ehms_route_apiaries($actor, $method, $parts, $headers, $query, $body, $path, $ip); }
 		if ($res === 'farms') { return ehms_route_farms($actor, $method, $parts, $headers, $query, $body, $path, $ip); }
 		if ($res === 'farmers') { return ehms_route_farmers($actor, $method, $parts, $headers, $query, $body, $path, $ip); }
@@ -201,6 +202,83 @@ function ehms_route_apiaries($actor, $method, $parts, $headers, $query, $body, $
 		if ($method !== 'POST') { throw new ApiError(405, 'method_not_allowed', 'Use POST.'); }
 		ehms_require($actor, 'apiary', 'deactivate', $ip);
 		return ehms_resp(200, array('data' => ehms_apiary_detail(ehms_apiary_set_status($actor, $parts[1], $parts[2] === 'deactivate' ? 'inactive' : 'active', $ip))));
+	}
+	throw new ApiError(404, 'not_found', 'Unknown endpoint.');
+}
+
+function ehms_route_hives($actor, $method, $parts, $headers, $query, $body, $path, $ip)
+{
+	$needBody = function () use ($body) { if (!is_array($body)) { throw new ApiError(400, 'invalid_body', 'The request body must be a JSON object.'); } };
+	$idem = function ($fn) use ($actor, $headers, $method, $path, $body) {
+		$key = isset($headers['idempotency-key']) ? trim($headers['idempotency-key']) : '';
+		list($status, $resp, $replayed) = ehms_idempotent($actor, $key, $method, $path, $body, $fn);
+		return ehms_resp($status, $resp, $replayed ? array('Idempotent-Replay' => 'true') : array());
+	};
+	if ($path === '/v1/hive-types') {
+		if ($method !== 'GET') { throw new ApiError(405, 'method_not_allowed', 'Use GET.'); }
+		ehms_require($actor, 'hive', 'read', $ip);
+		return ehms_resp(200, array('data' => ehms_hive_types()));
+	}
+	if (count($parts) === 1) {                                          // /v1/hives
+		if ($method === 'GET') {
+			ehms_require($actor, 'hive', 'read', $ip);
+			list($rows, $meta) = ehms_hive_list($actor, ehms_page(@$query['page']), ehms_per_page(@$query['per_page']), @$query['q'], @$query['status'], @$query['apiary_uuid'], @$query['type_id']);
+			return ehms_resp(200, array('data' => $rows, 'meta' => $meta));
+		}
+		if ($method === 'POST') {
+			ehms_require($actor, 'hive', 'create', $ip);
+			$needBody();
+			return $idem(function () use ($actor, $body, $ip) { return array(201, array('data' => ehms_hive_detail(ehms_hive_create($actor, $body, $ip)))); });
+		}
+		throw new ApiError(405, 'method_not_allowed', 'Use GET or POST.');
+	}
+	if (count($parts) === 3 && $parts[1] === 'by-qr') {                 // /v1/hives/by-qr/{token}
+		if ($method !== 'GET') { throw new ApiError(405, 'method_not_allowed', 'Use GET.'); }
+		ehms_require($actor, 'hive', 'read', $ip);
+		return ehms_resp(200, array('data' => ehms_hive_detail(ehms_hive_get_by_qr($actor, $parts[2]))));
+	}
+	if (count($parts) === 2) {                                          // /v1/hives/{uuid}
+		if ($method === 'GET') {
+			ehms_require($actor, 'hive', 'read', $ip);
+			return ehms_resp(200, array('data' => ehms_hive_detail(ehms_hive_get($actor, $parts[1]))));
+		}
+		if ($method === 'PATCH') {
+			ehms_require($actor, 'hive', 'update', $ip);
+			$needBody();
+			return ehms_resp(200, array('data' => ehms_hive_detail(ehms_hive_update($actor, $parts[1], $body, $ip))));
+		}
+		throw new ApiError(405, 'method_not_allowed', 'Use GET or PATCH.');
+	}
+	if (count($parts) === 3) {
+		$sub = $parts[2];
+		if ($sub === 'history') {
+			if ($method !== 'GET') { throw new ApiError(405, 'method_not_allowed', 'Use GET.'); }
+			ehms_require($actor, 'hive', 'read', $ip);
+			return ehms_resp(200, array('data' => ehms_hive_history($actor, $parts[1])));
+		}
+		if ($sub === 'image') {
+			if ($method === 'PUT') { ehms_require($actor, 'hive', 'update', $ip); $needBody(); return ehms_resp(200, array('data' => ehms_hive_detail(ehms_hive_set_image($actor, $parts[1], $body, $ip)))); }
+			if ($method === 'GET') {
+				ehms_require($actor, 'hive', 'read', $ip);
+				list($bytes, $mime) = ehms_hive_image($actor, $parts[1]);
+				return array('status' => 200, 'body' => null, 'raw' => $bytes, 'headers' => array('Content-Type' => $mime, 'Cache-Control' => 'private, max-age=300'));
+			}
+			throw new ApiError(405, 'method_not_allowed', 'Use GET or PUT.');
+		}
+		if ($method !== 'POST') { throw new ApiError(405, 'method_not_allowed', 'Use POST.'); }
+		if ($sub === 'relocate') {
+			ehms_require($actor, 'hive', 'relocate', $ip);
+			$needBody();
+			return $idem(function () use ($actor, $parts, $body, $ip) { return array(201, array('data' => ehms_hive_detail(ehms_hive_relocate($actor, $parts[1], $body, $ip)))); });
+		}
+		if ($sub === 'deactivate' || $sub === 'reactivate') {
+			ehms_require($actor, 'hive', 'deactivate', $ip);
+			return ehms_resp(200, array('data' => ehms_hive_detail(ehms_hive_set_status($actor, $parts[1], $sub === 'deactivate' ? 'inactive' : 'active', $ip))));
+		}
+		if ($sub === 'qr-regenerate') {
+			ehms_require($actor, 'hive', 'regenerate_qr', $ip);
+			return ehms_resp(200, array('data' => ehms_hive_detail(ehms_hive_regenerate_qr($actor, $parts[1], $ip))));
+		}
 	}
 	throw new ApiError(404, 'not_found', 'Unknown endpoint.');
 }
