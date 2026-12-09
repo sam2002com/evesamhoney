@@ -67,3 +67,9 @@ paths:
     post: {summary: "New rule version (append-only). scope global|match|hive; durations in whole days 0..3650; effective_from not in the past; reason required; overlapping match rules of equal specificity are rejected (ambiguous_rule). hive scope needs lifecycle.override_hive.", parameters: [{$ref: "#/components/parameters/IdemKey"}], responses: {"201": {description: created}}}
   /v1/lifecycle/rules/resolve: {get: {summary: "Which rule applies to hive_uuid on date (hive override > type/county/season match > global default)", responses: {"200": {description: ok}}}}
   /v1/lifecycle/rules/{id}/approve: {post: {summary: "Clear the provisional flag on a rule (administrator)", responses: {"200": {description: ok}}}}
+  /v1/tasks: {get: {summary: "Open tasks in scope with clock status (scheduled|upcoming|due|overdue) and days_overdue; filters farmer_uuid, farm_uuid, apiary_uuid, hive_uuid, state, code, status, from, to; paginated", responses: {"200": {description: ok}}}}
+  /v1/dashboard/lifecycle: {get: {summary: "Open-task counts by status grouped by group_by=farmer|farm|apiary|hive|stage|date; pass a row key as the matching *_uuid filter to drill down", responses: {"200": {description: ok}, "422": {$ref: "#/components/responses/Error"}}}}
+  /v1/notifications: {get: {summary: "Own in-app notifications; unread=1 filter; meta.unread count", responses: {"200": {description: ok}}}}
+  /v1/notifications/{uuid}/read: {post: {summary: Mark own notification read, responses: {"200": {description: ok}}}}
+  /v1/scheduler/run: {post: {summary: "Administrator: run the daily job now (same code as tools/run_scheduler.php). Deduplicated, locked against overlap, never records lifecycle events.", responses: {"200": {description: "summary; status ok or skipped_locked"}}}}
+  /v1/scheduler/runs: {get: {summary: Last 30 scheduler runs, responses: {"200": {description: ok}}}}

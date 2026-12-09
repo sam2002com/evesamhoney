@@ -60,6 +60,7 @@ function ehms_lc_save_projection($hiveId, $p, $rules)
 		forecast_active=values(forecast_active),last_event_uuid=values(last_event_uuid),projection=values(projection),updated_at=values(updated_at)",
 		array((int)$hiveId, $p['state'], $p['colony_cycle_no'], $p['production_cycle_no'], $p['rule_id'], $p['maturity_confirmed'] ? 1 : 0, $t ? $t['code'] : null, $t ? $t['due_on'] : null,
 			$exp, $p['forecast_active'] ? 1 : 0, $p['last_event_uuid'], json_encode($p), ehms_utc_now()));
+	ehms_task_reconcile($hiveId, $p, $rules);
 	$d = $p['dates'];
 	$cur = hone("select status,date_installed from beehive where id=?", array((int)$hiveId));
 	$status = $p['state'] === 'abandoned' ? 'abandoned' : ($p['state'] === 'retired' ? 'retired' : ($cur['status'] === 'inactive' ? 'inactive' : 'active'));

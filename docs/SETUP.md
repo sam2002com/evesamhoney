@@ -22,3 +22,6 @@
 ## Known baseline state (2026-12-09)
 - `flutter analyze`: 0 errors, legacy warnings only. `flutter test`: 2 pass. Debug APK builds. Backend tests: 7 pass.
 - App not yet run on an emulator/device. Release signing not configured (release build still uses the debug keystore — do not ship).
+
+## Daily lifecycle scheduler (FR-10)
+Run once a day (also safe to run hourly so failed deliveries retry): `C:\xampp\php\php.exe C:\xampp\htdocs\evesamhoney\tools\run_scheduler.php` (Windows Task Scheduler) or `5 6 * * * php /path/to/tools/run_scheduler.php` (cron). Deploy `backend/tools/` with `deploy_local.ps1`. In-app notices are always on; set env `EHMS_NOTIFY_EMAIL=1` to also email through the template mailer. SMS and push stay off until a provider is chosen. Escalation to administrators after 3 days overdue. Admins can also trigger `POST /v1/scheduler/run`.

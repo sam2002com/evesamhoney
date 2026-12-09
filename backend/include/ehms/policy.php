@@ -9,7 +9,7 @@ function ehms_permission_matrix()
 			'farm' => array('read', 'create', 'update', 'deactivate', 'delete'), 'apiary' => array('read', 'create', 'update', 'deactivate', 'override_geofence', 'delete'),
 			'hive' => array('read', 'create', 'update', 'deactivate', 'relocate', 'override_geofence', 'regenerate_qr'),
 			'beehive' => array('read', 'create', 'update', 'delete'), 'honey_harvest' => array('read', 'create', 'update', 'delete'),
-			'lifecycle' => array('read', 'record', 'correct', 'recalculate', 'manage_rules', 'override_hive', 'maturity_exception'), 'report' => array('read')),
+			'lifecycle' => array('read', 'record', 'correct', 'recalculate', 'manage_rules', 'override_hive', 'maturity_exception', 'run_scheduler'), 'report' => array('read')),
 		'management' => array('farmer' => array('read'), 'farm' => array('read'), 'apiary' => array('read'), 'hive' => array('read'), 'lifecycle' => array('read'), 'location' => array('read')),
 		'field_officer' => array('farmer' => array('read', 'create', 'update'), 'farm' => array('read', 'create', 'update'), 'apiary' => array('read', 'create', 'update'), 'hive' => array('read', 'create', 'update', 'relocate'), 'lifecycle' => array('read', 'record'), 'location' => array('read')),
 		'beekeeper' => array('farmer' => array('read'), 'farm' => array('read'), 'apiary' => array('read'), 'hive' => array('read'), 'lifecycle' => array('read', 'record'), 'location' => array('read')),
@@ -28,7 +28,9 @@ function ehms_roles() { return array_keys(ehms_permission_matrix()); }
 function ehms_permissions_for($role)
 {
 	$m = ehms_permission_matrix();
-	return isset($m[$role]) ? $m[$role] : array();
+	$p = isset($m[$role]) ? $m[$role] : array();
+	if (isset($m[$role]) && $role !== 'customer') { $p['notification'] = array('read'); }     // everyone but customers reads their own notifications
+	return $p;
 }
 
 function ehms_can_role($role, $resource, $action)

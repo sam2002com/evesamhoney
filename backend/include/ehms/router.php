@@ -58,6 +58,7 @@ function ehms_api_handle($req)
 			ehms_require($actor, 'location', 'read', $ip);
 			return ehms_resp(200, array('data' => hq("select id,name from loc_ward where subcounty_id=? order by name", array((int)$m[1]))));
 		}
+		if (in_array($res, array('tasks', 'dashboard', 'notifications', 'scheduler'), true)) { return ehms_route_tasks($actor, $method, $parts, $headers, $query, $body, $path, $ip); }
 		if ($res === 'lifecycle') { return ehms_route_lifecycle_rules($actor, $method, $parts, $headers, $query, $body, $path, $ip); }
 		if ($res === 'hives' && count($parts) >= 3 && in_array($parts[2], array('lifecycle', 'events'), true)) { return ehms_route_hive_lifecycle($actor, $method, $parts, $headers, $body, $path, $ip); }
 		if ($res === 'hives' || $path === '/v1/hive-types') { return ehms_route_hives($actor, $method, $parts, $headers, $query, $body, $path, $ip); }
@@ -357,6 +358,44 @@ function ehms_route_lifecycle_rules($actor, $method, $parts, $headers, $query, $
 		if ($method !== 'POST') { throw new ApiError(405, 'method_not_allowed', 'Use POST.'); }
 		ehms_require($actor, 'lifecycle', 'manage_rules', $ip);
 		return ehms_resp(200, array('data' => ehms_rule_approve($actor, (int)$parts[2], $ip)));
+	}
+	throw new ApiError(404, 'not_found', 'Unknown endpoint.');
+}
+
+function ehms_route_tasks($actor, $method, $parts, $headers, $query, $body, $path, $ip)
+{
+	if ($method !== 'GET' && !($parts[0] === 'scheduler' || $parts[0] === 'notifications')) { throw new ApiError(405, 'method_not_allowed', 'Use GET.'); }
+	if ($parts[0] === 'tasks' && count($parts) === 1) {                 // GET /v1/tasks
+		ehms_require($actor, 'lifecycle', 'read', $ip);
+		list($rows, $meta) = ehms_task_list($actor, $query, ehms_page(@$query['page']), ehms_per_page(@$query['per_page']));
+		return ehms_resp(200, array('data' => $rows, 'meta' => $meta));
+	}
+	if ($parts[0] === 'dashboard' && count($parts) === 2 && $parts[1] === 'lifecycle') {
+		ehms_require($actor, 'lifecycle', 'read', $ip);
+		return ehms_resp(200, array('data' => ehms_task_dashboard($actor, $query)));
+	}
+	if ($parts[0] === 'notifications') {
+		ehms_require($actor, 'notification', 'read', $ip);
+		if (count($parts) === 1) {
+			if ($method !== 'GET') { throw new ApiError(405, 'method_not_allowed', 'Use GET.'); }
+			list($rows, $meta) = ehms_notification_list($actor, ehms_page(@$query['page']), ehms_per_page(@$query['per_page']), !empty($query['unread']));
+			return ehms_resp(200, array('data' => $rows, 'meta' => $meta));
+		}
+		if (count($parts) === 3 && $parts[2] === 'read') {
+			if ($method !== 'POST') { throw new ApiError(405, 'method_not_allowed', 'Use POST.'); }
+			return ehms_resp(200, array('data' => ehms_notification_read($actor, $parts[1])));
+		}
+	}
+	if ($parts[0] === 'scheduler') {
+		if (count($parts) === 2 && $parts[1] === 'run' && $method === 'POST') {
+			ehms_require($actor, 'lifecycle', 'run_scheduler', $ip);
+			return ehms_resp(200, array('data' => ehms_scheduler_run($actor)));
+		}
+		if (count($parts) === 2 && $parts[1] === 'runs' && $method === 'GET') {
+			ehms_require($actor, 'lifecycle', 'run_scheduler', $ip);
+			return ehms_resp(200, array('data' => hq("select id,run_date,started_at,finished_at,status,summary from scheduler_run order by id desc limit 30")));
+		}
+		throw new ApiError(405, 'method_not_allowed', 'Use POST /v1/scheduler/run or GET /v1/scheduler/runs.');
 	}
 	throw new ApiError(404, 'not_found', 'Unknown endpoint.');
 }

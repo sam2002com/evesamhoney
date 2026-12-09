@@ -17,4 +17,5 @@ require_once __DIR__ . '/hives.php';
 require_once __DIR__ . '/lifecycle_engine.php';
 require_once __DIR__ . '/lifecycle_rules.php';
 require_once __DIR__ . '/lifecycle.php';
+require_once __DIR__ . '/tasks.php';
 require_once __DIR__ . '/router.php';

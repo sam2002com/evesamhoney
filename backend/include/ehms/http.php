@@ -14,7 +14,8 @@ class ApiError extends Exception
 function ehms_per_page($v) { $n = (int)$v; if ($n < 1) { $n = 25; } return min($n, 100); }
 function ehms_page($v) { $n = (int)$v; return $n < 1 ? 1 : $n; }
 
-function ehms_utc_now() { return gmdate('Y-m-d H:i:s'); }
+/* $GLOBALS['EHMS_NOW'] is a test-only clock override (UTC 'Y-m-d H:i:s'); production code never sets it. */
+function ehms_utc_now() { return !empty($GLOBALS['EHMS_NOW']) ? $GLOBALS['EHMS_NOW'] : gmdate('Y-m-d H:i:s'); }
 /* $GLOBALS['EHMS_TODAY'] is a test-only clock override; production code never sets it. */
 function ehms_today_nairobi()
 {
