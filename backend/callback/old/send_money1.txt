@@ -1,0 +1,80 @@
+
+
+
+ {
+						"MerchantTransactionReference":"64",
+						"Amount":10,
+						"ReceiverNumber":"624648",
+						"Channel":"63902",
+						"CallBackURL":"https://pettycashmaster.co.ke/callback/paymentconfirm.php?sessid=ATTMAS55c3e945dc5e4b6aa03bba7c335db88a",
+						"bill_type":"TILL",
+						"destination_account_number":"" 
+					} ---> {"status":false,"ResponseCode":"400","detail":"Invalid input","errors":{"ReceiverNumber":["Invalid destination account number specified. Expected between 9 and 16 digits"]}}
+
+
+ {
+						"MerchantTransactionReference":"65",
+						"Amount":10,
+						"ReceiverNumber":"4098733",
+						"Channel":"63902",
+						"CallBackURL":"https://pettycashmaster.co.ke/callback/paymentconfirm.php?sessid=ATTMAS55c3e945dc5e4b6aa03bba7c335db88a",
+						"bill_type":"PAYBILL",
+						"destination_account_number":"test" 
+					} ---> {"status":false,"ResponseCode":"400","detail":"Invalid input","errors":{"ReceiverNumber":["Invalid destination account number specified. Expected between 9 and 16 digits"]}}
+
+
+ { "MerchantTransactionReference":"66", "Amount":100, "ReceiverNumber":"0718976077", "Channel":"63902", "CallBackURL":"https://pettycashmaster.co.ke/callback/paymentconfirm.php?sessid=ATTMAS55c3e945dc5e4b6aa03bba7c335db88a" } ---> {"status":true,"MerchantRequestID":"66","TransactionReference":718,"detail":"Transaction is being processed","CheckoutRequestID":"222422-cad6ab73-ff06-441d-95cd-8a4d8eaa4bb2"}
+
+
+ { "MerchantTransactionReference":"67", "Amount":10, "ReceiverNumber":"0742311709", "Channel":"63902", "CallBackURL":"https://pettycashmaster.co.ke/callback/paymentconfirm.php?sessid=ATTMAS55c3e945dc5e4b6aa03bba7c335db88a" } ---> {"status":true,"MerchantRequestID":"67","TransactionReference":719,"detail":"Transaction is being processed","CheckoutRequestID":"222422-ecf88314-35ad-4fa9-a3c8-f6007b6445f0"}
+
+
+ {
+						"MerchantTransactionReference":"68",
+						"Amount":15,
+						"ReceiverNumber":"624648",
+						"Channel":"63902",
+						"CallBackURL":"https://pettycashmaster.co.ke/callback/paymentconfirm.php?sessid=ATTMAS55c3e945dc5e4b6aa03bba7c335db88a",
+						"bill_type":"TILL",
+						"destination_account_number":"" 
+					} ---> {"status":false,"ResponseCode":"400","detail":"Invalid input","errors":{"ReceiverNumber":["Invalid destination account number specified. Expected between 9 and 16 digits"]}}
+
+
+ { "MerchantTransactionReference":"69", "Amount":27000, "ReceiverNumber":"0113068055", "Channel":"63902", "CallBackURL":"https://pettycashmaster.co.ke/callback/paymentconfirm.php?sessid=ATTMAS55c3e945dc5e4b6aa03bba7c335db88a" } ---> {"status":true,"MerchantRequestID":"69","TransactionReference":725,"detail":"Transaction is being processed","CheckoutRequestID":"222422-7879fd41-5911-47d2-bd5f-cac670f7f9cd"}
+
+
+ {
+						"MerchantTransactionReference":"70",
+						"Amount":15,
+						"ReceiverNumber":"624648",
+						"Channel":"63902",
+						"CallBackURL":"https://pettycashmaster.co.ke/callback/paymentconfirm.php?sessid=ATTMAS55c3e945dc5e4b6aa03bba7c335db88a",
+						"bill_type":"TILL",
+						"destination_account_number":"" 
+					} ---> {"status":true,"MerchantRequestID":"70","TransactionReference":"726","detail":"Transaction is being processed","CheckoutRequestID":"222422-4b3ec1e8-30f0-4c98-b7eb-4571af087ba3"}
+
+
+ { "MerchantTransactionReference":"71", "Amount":1000, "ReceiverNumber":"0714011528", "Channel":"63902", "CallBackURL":"https://pettycashmaster.co.ke/callback/paymentconfirm.php?sessid=ATTMAS55c3e945dc5e4b6aa03bba7c335db88a" } ---> {"status":true,"MerchantRequestID":"71","TransactionReference":727,"detail":"Transaction is being processed","CheckoutRequestID":"222422-069a3577-ef8c-4ba4-8b5d-d805772eb129"}
+
+
+ {
+						"MerchantTransactionReference":"72",
+						"Amount":10,
+						"ReceiverNumber":"4098733",
+						"Channel":"63902",
+						"CallBackURL":"https://pettycashmaster.co.ke/callback/paymentconfirm.php?sessid=ATTMAS55c3e945dc5e4b6aa03bba7c335db88a",
+						"bill_type":"PAYBILL",
+						"destination_account_number":"test" 
+					} ---> {"status":true,"MerchantRequestID":"72","TransactionReference":"728","detail":"Transaction is being processed","CheckoutRequestID":"222422-bb893654-83d1-4503-ae26-c9cd6f80e80d"}
+
+
+ { "MerchantTransactionReference":"73", "Amount":1800, "ReceiverNumber":"0727711504", "Channel":"63902", "CallBackURL":"https://pettycashmaster.co.ke/callback/paymentconfirm.php?sessid=ATTMAS55c3e945dc5e4b6aa03bba7c335db88a" } ---> {"status":true,"MerchantRequestID":"73","TransactionReference":732,"detail":"Transaction is being processed","CheckoutRequestID":"222422-1adc6507-2e91-42f6-aacf-65d9382946d9"}
+
+
+ { "MerchantTransactionReference":"74", "Amount":300, "ReceiverNumber":"", "Channel":"63902", "CallBackURL":"https://pettycashmaster.co.ke/callback/paymentconfirm.php?sessid=ATTMAS55c3e945dc5e4b6aa03bba7c335db88a" } ---> {"status":false,"message":"Invalida date provided","details":{"ReceiverNumber":["The receiver number field is required."]}}
+
+
+ { "MerchantTransactionReference":"75", "Amount":4500, "ReceiverNumber":"", "Channel":"63902", "CallBackURL":"https://pettycashmaster.co.ke/callback/paymentconfirm.php?sessid=ATTMAS55c3e945dc5e4b6aa03bba7c335db88a" } ---> {"status":false,"message":"Invalida date provided","details":{"ReceiverNumber":["The receiver number field is required."]}}
+
+
+ { "MerchantTransactionReference":"76", "Amount":2000, "ReceiverNumber":"", "Channel":"63902", "CallBackURL":"https://pettycashmaster.co.ke/callback/paymentconfirm.php?sessid=ATTMAS55c3e945dc5e4b6aa03bba7c335db88a" } ---> {"status":false,"message":"Invalida date provided","details":{"ReceiverNumber":["The receiver number field is required."]}}

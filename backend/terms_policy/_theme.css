@@ -1,0 +1,221 @@
+:root {
+  --main-bg-color: #FFD9A1;
+  --title-bg-color: #824E00;
+}
+
+.header_div0{
+	position: relative;
+	width:1200px;
+	height:20px;
+	}
+ 	.header_div{
+	background:var(--main-bg-color);
+	border-bottom:var(--title-bg-color) thin solid;
+	position: absolute;
+	min-width:1200px;
+    right: 0;
+    left: 0;
+    top: 0;
+    z-index:0;
+	height:200px; 
+		
+	}
+ 
+.header_div1{
+ 
+	position: relative;
+	width:1200px;
+	height:200px;
+	}
+
+ 	.body_div{
+	background:#FFFFFF;
+	position: relative;
+    top: 0px;
+	height:100%;
+	width:80%;
+	padding:10px;
+	margin-top:150px;
+	margin-bottom:120px;
+	margin-left:230px;
+	max-width:900px;
+	min-width:900px;
+	min-height:700px;
+	 
+	 
+	}
+	
+ 
+	 	.footer_div{
+	background:#273443;
+	position: absolute;
+	min-width:1200px;
+    right: 0;
+    left: 0;
+    bottom: 0;
+    z-index:0;
+	padding-top:15px;
+	height:90px;	
+	}
+	.shadow {
+	  -webkit-box-shadow: 0px 1px 10px 1px #000000;  /* Safari 3-4, iOS 4.0.2 - 4.2, Android 2.3+ */
+	  -moz-box-shadow:    0px 1px 10px 1px #000000;  /* Firefox 3.5 - 3.6 */
+	  box-shadow:         0px 1px 10px 1px #000000;  /* Opera 10.5, IE 9, Firefox 4+, Chrome 6+, iOS 5 */
+	}
+ 	
+	.product_shadow {
+	  -webkit-box-shadow: 0px 1px 10px 1px var(--title-bg-color);  /* Safari 3-4, iOS 4.0.2 - 4.2, Android 2.3+ */
+	  -moz-box-shadow:    0px 1px 10px 1px var(--title-bg-color);  /* Firefox 3.5 - 3.6 */
+	  box-shadow:         0px 1px 10px 1px var(--title-bg-color);  /* Opera 10.5, IE 9, Firefox 4+, Chrome 6+, iOS 5 */
+	  border-radius: 10px 10px 10px 10px;
+	  overflow:hidden;
+	  cursor:pointer;	  
+	}
+	.product_shadow_dis {
+	  -webkit-box-shadow: 0px 1px 10px 1px var(--title-bg-color);  /* Safari 3-4, iOS 4.0.2 - 4.2, Android 2.3+ */
+	  -moz-box-shadow:    0px 1px 10px 1px var(--title-bg-color);  /* Firefox 3.5 - 3.6 */
+	  box-shadow:         0px 1px 10px 1px var(--title-bg-color);  /* Opera 10.5, IE 9, Firefox 4+, Chrome 6+, iOS 5 */
+	  border-radius: 10px 10px 10px 10px;
+	  overflow:hidden;
+	  cursor:pointer;
+	  background:#E0E0E0;	
+	  border:thin dotted #FF0000;  
+	}
+	.product_shadow:hover {	 
+	background:var(--main-bg-color); 
+	}
+	.product_shadow_dis:hover {	 
+	background:#D0D0D0; 
+	}
+ 
+ 	.form_box {
+	  background:var(--main-bg-color);
+	  -webkit-box-shadow: 0px 1px 10px 1px var(--title-bg-color);  /* Safari 3-4, iOS 4.0.2 - 4.2, Android 2.3+ */
+	  -moz-box-shadow:    0px 1px 10px 1px var(--title-bg-color);  /* Firefox 3.5 - 3.6 */
+	  box-shadow:         0px 1px 10px 1px var(--title-bg-color);  /* Opera 10.5, IE 9, Firefox 4+, Chrome 6+, iOS 5 */
+	  border-radius: 10px 10px 10px 10px;
+	  overflow:hidden;
+	}
+	.menu_back{
+	position:absolute;
+	top:60px;
+	left:-230px;
+	width:210px;
+	background:var(--main-bg-color);
+	min-height:300px;
+	font-size:12px;
+ 
+	-webkit-box-shadow: 0px 1px 3px 1px #000000;  /* Safari 3-4, iOS 4.0.2 - 4.2, Android 2.3+ */
+	-moz-box-shadow:    0px 1px 3px 1px #000000;  /* Firefox 3.5 - 3.6 */
+	box-shadow:         0px 1px 3px 1px #000000;  /* Opera 10.5, IE 9, Firefox 4+, Chrome 6+, iOS 5 */
+	}
+	
+	.menu_title{
+	background:var(--main-bg-color);
+	position: relative;
+	height:30px;
+	width:200px;
+	font-size:12px;
+	padding-top:5px;
+	border-bottom:var(--title-bg-color) thin solid;
+	cursor:pointer;
+	}
+	.submenu_container{
+ 
+	}
+	
+	div.menu_title:hover{
+	 	
+	}
+	.menu_button0{
+	height:30px;
+	width:37px;
+	float:left;
+	padding-top:5px;
+	background:#FFF0D9;	
+	border-bottom:var(--title-bg-color) thin dotted;
+	}
+	.menu_button1{
+	height:30px;
+	width:160px;
+	float:left;
+	padding-top:5px;
+	border-bottom:var(--title-bg-color) thin dotted;
+	background:#FFF0D9;	
+	}
+	.menu_button{
+	position: relative;
+	height:35px;
+	width:200px;
+	font-size:12px;
+	cursor:pointer;
+	
+	}
+	div.menu_button1:hover  {
+	background-color:#CBB594;	
+	}
+	html, 
+	body{
+	margin:0;
+   padding:0;
+   height:100%;
+	font-family:  Verdana , Arial, Helvetica, sans-serif;
+	}
+	 
+ 	#content_box{ 
+	background:var(--main-bg-color);
+	min-height:60px; 
+	border: thin  solid #F0F0F0;
+	margin-top:5px;
+	margin-bottom:5px;
+	}
+ 	#content_box_title{
+	color:#FFFFFF; 
+	font-weight:bold; 
+	height: 30px; 
+	vertical-align:middle; 
+	background:var(--title-bg-color); 
+	padding:5px;
+	}
+	
+	.theme_title1{
+	color:var(--title-bg-color); 
+	font-size:24px;}
+ 
+.myButton {
+		  -webkit-box-shadow: 0px 1px 3px 1px #000000;  /* Safari 3-4, iOS 4.0.2 - 4.2, Android 2.3+ */
+	  -moz-box-shadow:    0px 1px 3px 1px #000000;  /* Firefox 3.5 - 3.6 */
+	  box-shadow:         0px 1px 3px 1px #000000; /* Opera 10.5, IE 9, Firefox 4+, Chrome 6+, iOS 5 */
+	background-color:#824E00;
+	-moz-border-radius:4px;
+	-webkit-border-radius:4px;
+	border-radius:4px;
+	border:1px solid #824E00;
+	display:inline-block;
+	cursor:pointer;
+	color:#ffffff;
+	font-family:Arial;
+	font-size:19px;
+	min-width:100px;
+	padding:5px; 
+	padding-left:10px; 
+	padding-right:10px;	 
+	text-decoration:none;
+	font-size:12px;
+	margin-bottom:10px;
+}
+.myButton:hover {
+	background-color:#8D5E17;
+}
+.myButton:active {
+	position:relative;
+	top:1px;
+}
+
+
+ 
+ 
+
+
+
+

@@ -1,0 +1,55 @@
+
+
+
+ {"status":true,"statusCode":"0","message":"Account Balances","data":{"CurrencyCode":"KES","OrgAccountBalance":4965,"Accounts":[{"account_label":"Bulk Payment","account_balance":0},{"account_label":"Utility Account","account_balance":4465},{"account_label":"Working Account","account_balance":500}]}} --> {"Amount":500,"MerchantCode": "222422"} -->{"status":true,"detail":"KES 500.00 moved from Working to Utility control account."}
+
+
+ {"status":true,"statusCode":"0","message":"Account Balances","data":{"CurrencyCode":"KES","OrgAccountBalance":4808,"Accounts":[{"account_label":"Bulk Payment","account_balance":0},{"account_label":"Utility Account","account_balance":4708},{"account_label":"Working Account","account_balance":100}]}} --> {"Amount":100,"MerchantCode": "222422"} -->{"status":true,"detail":"KES 100.00 moved from Working to Utility control account."}
+
+
+ {"status":true,"statusCode":"0","message":"Account Balances","data":{"CurrencyCode":"KES","OrgAccountBalance":5908,"Accounts":[{"account_label":"Bulk Payment","account_balance":0},{"account_label":"Utility Account","account_balance":4808},{"account_label":"Working Account","account_balance":1100}]}} --> {"Amount":1100,"MerchantCode": "222422"} -->{"status":true,"detail":"KES 1100.00 moved from Working to Utility control account."}
+
+
+ {"status":true,"statusCode":"0","message":"Account Balances","data":{"CurrencyCode":"KES","OrgAccountBalance":3917,"Accounts":[{"account_label":"Bulk Payment","account_balance":0},{"account_label":"Utility Account","account_balance":3817},{"account_label":"Working Account","account_balance":100}]}} --> {"Amount":100,"MerchantCode": "222422"} -->{"status":true,"detail":"KES 100.00 moved from Working to Utility control account."}
+
+
+ {"status":true,"statusCode":"0","message":"Account Balances","data":{"CurrencyCode":"KES","OrgAccountBalance":4067,"Accounts":[{"account_label":"Bulk Payment","account_balance":0},{"account_label":"Utility Account","account_balance":3947},{"account_label":"Working Account","account_balance":120}]}} --> {"Amount":10,"MerchantCode": "222422"} -->{"status":true,"detail":"KES 10.00 moved from Working to Utility control account."}
+
+
+ {"status":true,"statusCode":"0","message":"Account Balances","data":{"CurrencyCode":"KES","OrgAccountBalance":4067,"Accounts":[{"account_label":"Bulk Payment","account_balance":0},{"account_label":"Utility Account","account_balance":3957},{"account_label":"Working Account","account_balance":110}]}} --> {"Amount":100,"MerchantCode": "222422"} -->{"status":true,"detail":"KES 100.00 moved from Working to Utility control account."}
+
+
+ {"status":true,"statusCode":"0","message":"Account Balances","data":{"CurrencyCode":"KES","OrgAccountBalance":13067,"Accounts":[{"account_label":"Bulk Payment","account_balance":0},{"account_label":"Utility Account","account_balance":4057},{"account_label":"Working Account","account_balance":9010}]}} --> {"Amount":9000,"MerchantCode": "222422"} -->{"status":true,"detail":"KES 9000.00 moved from Working to Utility control account."}
+
+
+ {"Amount":10,"MerchantCode": "222422"} -->{"status":true,"detail":"KES 10.00 moved from Working to Utility control account."}
+
+
+ {"status":true,"statusCode":"0","message":"Account Balances","data":{"CurrencyCode":"KES","OrgAccountBalance":4009,"Accounts":[{"account_label":"Bulk Payment","account_balance":0},{"account_label":"Utility Account","account_balance":3999},{"account_label":"Working Account","account_balance":10}]}} --> {"Amount":10,"MerchantCode": "222422"} -->{"status":true,"detail":"KES 10.00 moved from Working to Utility control account."}
+
+
+ {"status":true,"statusCode":"0","message":"Account Balances","data":{"CurrencyCode":"KES","OrgAccountBalance":18499,"Accounts":[{"account_label":"Bulk Payment","account_balance":0},{"account_label":"Utility Account","account_balance":3999},{"account_label":"Working Account","account_balance":14500}]}} --> {"Amount":14500,"MerchantCode": "222422"} -->{"status":true,"detail":"KES 14500.00 moved from Working to Utility control account."}
+
+
+ {"status":true,"statusCode":"0","message":"Account Balances","data":{"CurrencyCode":"KES","OrgAccountBalance":4139,"Accounts":[{"account_label":"Bulk Payment","account_balance":0},{"account_label":"Utility Account","account_balance":4129},{"account_label":"Working Account","account_balance":10}]}} --> {"Amount":10,"MerchantCode": "222422"} -->{"status":true,"detail":"KES 10.00 moved from Working to Utility control account."}
+
+
+ {"status":true,"statusCode":"0","message":"Account Balances","data":{"CurrencyCode":"KES","OrgAccountBalance":4329,"Accounts":[{"account_label":"Bulk Payment","account_balance":0},{"account_label":"Utility Account","account_balance":4129},{"account_label":"Working Account","account_balance":200}]}} --> {"Amount":200,"MerchantCode": "222422"} -->{"status":true,"detail":"KES 200.00 moved from Working to Utility control account."}
+
+
+ {"status":true,"statusCode":"0","message":"Account Balances","data":{"CurrencyCode":"KES","OrgAccountBalance":4729,"Accounts":[{"account_label":"Bulk Payment","account_balance":0},{"account_label":"Utility Account","account_balance":4229},{"account_label":"Working Account","account_balance":500}]}} --> {"Amount":500,"MerchantCode": "222422"} -->{"status":true,"detail":"KES 500.00 moved from Working to Utility control account."}
+
+
+ {"Amount":179500,"MerchantCode": "222422"} -->{"status":true,"detail":"KES 179500.00 moved from Working to Utility control account."}
+
+
+ {"status":true,"statusCode":"0","message":"Account Balances","data":{"CurrencyCode":"KES","OrgAccountBalance":5570,"Accounts":[{"account_label":"Bulk Payment","account_balance":0},{"account_label":"Utility Account","account_balance":4570},{"account_label":"Working Account","account_balance":1000}]}} --> {"Amount":1000,"MerchantCode": "222422"} -->{"status":false,"detail":"Insufficient balance to move KES1000.00, Available balance is KES 0.000000"}
+
+
+ {"status":true,"statusCode":"0","message":"Account Balances","data":{"CurrencyCode":"KES","OrgAccountBalance":64459,"Accounts":[{"account_label":"Bulk Payment","account_balance":0},{"account_label":"Utility Account","account_balance":4459},{"account_label":"Working Account","account_balance":60000}]}} --> {"Amount":60000,"MerchantCode": "222422"} -->{"status":true,"detail":"KES 60000.00 moved from Working to Utility control account."}
+
+
+ {"Amount":37308,"MerchantCode": "222422"} -->{"status":true,"detail":"KES 37308.00 moved from Working to Utility control account."}
+
+
+ {"Amount":22000,"MerchantCode": "222422"} -->{"status":true,"detail":"KES 22000.00 moved from Working to Utility control account."}

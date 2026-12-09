@@ -1,0 +1,10 @@
+
+
+
+ Balance --> { "MerchantCode": "222422" } --> {"status":true,"statusCode":"0","message":"Account Balances","data":{"CurrencyCode":"KES","OrgAccountBalance":530,"Accounts":[{"account_label":"Bulk Payment","account_balance":0},{"account_label":"Utility Account","account_balance":520},{"account_label":"Working Account","account_balance":10}]}}
+
+
+ Move money --> {"Amount":10,"MerchantCode": "222422"} --> {"status":true,"detail":"KES 10.00 moved from Working to Utility control account."}
+
+
+ Move money --> {"Amount":30,"MerchantCode": "222422"} --> {"status":true,"detail":"KES 30.00 moved from Working to Utility control account."}

@@ -1,20 +1,37 @@
 # Progress
-Resume here: read docs/PROJECT_MAP.md, then this file.
+Resume here: read docs/PROJECT_MAP.md, docs/SETUP.md, then this file.
 
 ## Done
-- **Prototype (pre-SRS)** — farmer/farm/apiary/beehive/harvest CRUD, 7-stage lifecycle monitor, reports in app (`lib/honey/`) and web admin (`settings/honey_*.php`), shared core `include/honey.php`, API `appi/get_honey.php`. Tourism code stripped from app, backend and DB. Tested via CLI against API and admin pages; app not yet run on a device. (Superseded in part by SRS; see PROJECT_MAP section 4.)
-- **Phase 0 (discovery)** — SRS.md, BUILD_INSTRUCTIONS.md, merged CLAUDE.md added; PROJECT_MAP.md written. 2026-12-09.
+- **Prototype (pre-SRS)**: farmer/farm/apiary/beehive/harvest CRUD, 7-stage lifecycle monitor, reports in the app (`lib/honey/`) and web admin (`backend/settings/honey_*.php`), shared core `backend/include/honey.php`, API `backend/appi/get_honey.php`. Tourism code stripped from app, backend and DB. Superseded in part by the SRS (see PROJECT_MAP section 4).
+- **Phase 0 (discovery)**: SRS.md, BUILD_INSTRUCTIONS.md, merged CLAUDE.md; PROJECT_MAP.md. 2026-12-09.
+- **Phase 1 (bootstrap)**: 2026-12-09.
+  - Backend copied into `backend/` (secrets, media, legacy paypal config excluded). Env-aware `include/dbinfo.inc.php`, `config/config.example.php`.
+  - Migrations: `000_baseline_schema.sql` (core template tables), `001_honey_prototype.sql`. Test DB `evesamhoney_test` via `tools/make_test_db.ps1`; local deploy via `tools/deploy_local.ps1`.
+  - In-repo test runner `backend/tests/run.php` (refuses non-`_test` DBs) + 7 baseline tests; Flutter test (2).
+  - App id `ke.co.evesam.honey` (provisional), label "Evesam Honey". Android tracking service, walkie/PTT code, audio/Bluetooth/background-location permissions and the payment deep link removed. 14 unused tourism plugins removed. Cleartext HTTP only in debug builds. App now defaults to the local API (`10.0.2.2`), not the old live server.
+  - Tourism leftovers removed from the repo root (old docs, deploy scripts, duplicate settings/appi/migrations, .github instructions); `.claude/` untracked.
+  - Found and fixed: PowerShell 5.1 `-Encoding utf8` had added BOMs to edited PHP/Gradle/XML files (breaks headers and Gradle); all stripped, 0 remaining.
+
+## Owner decisions (2026-12-09, "yes to all")
+Backend into repo as `backend/`; replace prototype lifecycle with SRS event ledger (Phase 4); add scoped-token API auth (Phase 2). Assumptions made for unspecified answers (reversible): minimal in-repo PHP test runner (not PHPUnit); provisional app id `ke.co.evesam.honey`; SRS default durations and hive types treated as confirmed for now.
 
 ## Decisions / assumptions (reversible)
 - FR-03 "ward" adopted for the duplicated subcounty field (matches SRS).
-- Geofence currently a radius in metres; SRS requires polygon (Phase 3).
-- Backups of pre-strip state: `C:\Users\Admin\evesamhoney_backup\` (db .sql, php zip, flutter zip).
+- Geofence is currently a radius in metres; SRS requires a polygon (Phase 3).
+- Brand colours: existing dark green `0xFF062C05` and gold `0xFFD09E5F` already match the SRS; dark cyan accent to be added with Phase 3 UI. Logo and branding assets not yet supplied; tourism imagery still in `assets/images/`.
+- Backups of the pre-strip state: `C:\Users\Admin\evesamhoney_backup\` (db .sql, php zip, flutter zip).
 
-## Tests
-- None automated yet. `flutter analyze`: 0 errors (legacy warnings). Manual CLI checks only; not accepted as phase evidence.
+## Tests (Phase 1 baseline, run 2026-12-09)
+- `php backend/tests/run.php`: 7 pass (test DB). `flutter test`: 2 pass. `flutter analyze`: 0 errors (legacy warnings). `flutter build apk --debug`: OK.
+- Not yet done: run on emulator/device; web admin viewed in a browser (pages render via CLI harness only).
+
+## Blockers / risks
+- Old tourism server hostname and username are in git history (deploy scripts, now deleted from the tree). Confirm the GitHub repo is private; no passwords were in git.
+- Release build still signs with the debug keystore. Do not ship until a release keystore is supplied.
+- `backend/include/admin.func.php` still holds about 200 lines of unused tourism functions; `backend/dashboard.php` an old menu-highlight block. Remove when touched.
 
 ## Next task
-Owner approval of PROJECT_MAP section 6 (6 questions). Then Phase 1: bootstrap (test DB, test runner, branding, env examples, baseline run).
+Owner review of the Phase 1 gate. Then Phase 2 (foundation and contracts): UUID/idempotency, roles and ownership policies, audit trail, location reference data, token auth, API contract, Flutter login and role-aware navigation (FR-01, FR-23).
 
 ## Requirement IDs touched so far
 FR-02..05 (basic), FR-08/12 (prototype only, to be reworked), FR-21 (basic).

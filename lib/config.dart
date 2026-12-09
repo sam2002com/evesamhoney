@@ -80,12 +80,12 @@ class Globals {
   static String https_proto = "https";
 
   //static String host_ip = "10.229.4.129";
-  static String host_ip = "192.168.137.1";
+  static String host_ip = "10.0.2.2"; // Android emulator -> host XAMPP; use the PC LAN IP on a real device
 
   static String host_url = "supersoko.co.ke";
   //static String host_url="laquetesafaris.supersoko.co.ke";
 
-  static bool useLiveServer = true;
+  static bool useLiveServer = false;
   static String server = useLiveServer
       ? "$https_proto://$host_url/$htdocs_live/"
       : "$http_proto://$host_ip/$htdocs/";
@@ -125,7 +125,7 @@ class Globals {
   static String swap_employeeid = "";
   static int? myPoints;
   static double? wallet;
-  static String title = "LaQuete";
+  static String title = "Evesam Honey";
   static bool vehicle_moved = false;
   static SubcriptionLicense? subcriptionLicense;
   static HttpClient? httpClientOverride;
@@ -451,3 +451,4 @@ Image IndexedImage(String assetimage, int imagescount, int index) {
     scale: 1.0,
   );
 }
+

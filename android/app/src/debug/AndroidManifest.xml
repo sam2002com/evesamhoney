@@ -1,9 +1,8 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
-    package="com.laquetesafaris.safarisapp">
-    <!-- The INTERNET permission is required for development. Specifically,
-         the Flutter tool needs it to communicate with the running application
-         to allow setting breakpoints, to provide hot reload, etc.
-    -->
+    xmlns:tools="http://schemas.android.com/tools"
+    package="ke.co.evesam.honey">
+    <!-- INTERNET is needed for hot reload and debugging. Cleartext HTTP is allowed in
+         debug builds only, so the emulator can reach the local API at http://10.0.2.2/ -->
     <uses-permission android:name="android.permission.INTERNET"/>
-    <application android:usesCleartextTraffic="false" />
+    <application android:usesCleartextTraffic="true" tools:replace="android:usesCleartextTraffic" />
 </manifest>

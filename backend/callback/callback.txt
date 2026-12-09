@@ -1,0 +1,208 @@
+
+
+
+{"PaymentMethod":"SasaPay","TransactionType":"C2B","TransID":"SPEJ2DBGCS4KXZY","TransTime":"20240801070840","TransAmount":"10.00","MerchantCode":"777111","MerchantName":"PropelFin","AccountName":"PLAY360 SOLUTIONS LIMITED","BusinessShortCode":"777111","BillRefNumber":"PR6490270","InvoiceNumber":"","OrgAccountBalance":"387.00","ThirdPartyTransID":"SH15JGM9XV","MSISDN":"993ec332cf4cfa45d42ec0674258910a2f84ff0ab572c4e77a9754f735836c21","CustomerMobile":"993ec332cf4cfa45d42ec0674258910a2f84ff0ab572c4e77a9754f735836c21","FirstName":"SAMUEL","MiddleName":"","LastName":"","FullName":"SAMUEL  ","Narration":"219","MerchantRequestID":"122"}
+
+
+{"PaymentMethod":"SasaPay","TransactionType":"C2B","TransID":"SPEJ2DBGCWHSEYB","TransTime":"20240801071043","TransAmount":"10.00","MerchantCode":"777111","MerchantName":"PropelFin","AccountName":"PLAY360 SOLUTIONS LIMITED","BusinessShortCode":"777111","BillRefNumber":"PR6490309","InvoiceNumber":"","OrgAccountBalance":"397.00","ThirdPartyTransID":"SH13JGVSGN","MSISDN":"993ec332cf4cfa45d42ec0674258910a2f84ff0ab572c4e77a9754f735836c21","CustomerMobile":"993ec332cf4cfa45d42ec0674258910a2f84ff0ab572c4e77a9754f735836c21","FirstName":"SAMUEL","MiddleName":"","LastName":"","FullName":"SAMUEL  ","Narration":"220","MerchantRequestID":"123"}
+
+
+{"PaymentMethod":"SasaPay","TransactionType":"C2B","TransID":"SPEJ2DBGC9BXEGR","TransTime":"20240801071819","TransAmount":"10.00","MerchantCode":"777111","MerchantName":"PropelFin","AccountName":"PLAY360 SOLUTIONS LIMITED","BusinessShortCode":"777111","BillRefNumber":"PR6490429","InvoiceNumber":"","OrgAccountBalance":"407.00","ThirdPartyTransID":"SH15JHUXB5","MSISDN":"993ec332cf4cfa45d42ec0674258910a2f84ff0ab572c4e77a9754f735836c21","CustomerMobile":"993ec332cf4cfa45d42ec0674258910a2f84ff0ab572c4e77a9754f735836c21","FirstName":"SAMUEL","MiddleName":"","LastName":"","FullName":"SAMUEL  ","Narration":"221","MerchantRequestID":"124"}
+
+
+{"PaymentMethod":"SasaPay","TransactionType":"C2B","TransID":"SPEJ2DBGD9IYUJP","TransTime":"20240801074008","TransAmount":"10.00","MerchantCode":"777111","MerchantName":"PropelFin","AccountName":"PLAY360 SOLUTIONS LIMITED","BusinessShortCode":"777111","BillRefNumber":"PR6490867","InvoiceNumber":"","OrgAccountBalance":"316.00","ThirdPartyTransID":"SH15JKOL97","MSISDN":"993ec332cf4cfa45d42ec0674258910a2f84ff0ab572c4e77a9754f735836c21","CustomerMobile":"993ec332cf4cfa45d42ec0674258910a2f84ff0ab572c4e77a9754f735836c21","FirstName":"SAMUEL","MiddleName":"","LastName":"","FullName":"SAMUEL  ","Narration":"223","MerchantRequestID":"125"}
+
+
+{"PaymentMethod":"SasaPay","TransactionType":"C2B","TransID":"SPEJ2DBHJL2I7BF","TransTime":"20240801164014","TransAmount":"10.00","MerchantCode":"777111","MerchantName":"PropelFin","AccountName":"PLAY360 SOLUTIONS LIMITED","BusinessShortCode":"777111","BillRefNumber":"PR6505952","InvoiceNumber":"","OrgAccountBalance":"102.00","ThirdPartyTransID":"SH11LW3NGB","MSISDN":"993ec332cf4cfa45d42ec0674258910a2f84ff0ab572c4e77a9754f735836c21","CustomerMobile":"993ec332cf4cfa45d42ec0674258910a2f84ff0ab572c4e77a9754f735836c21","FirstName":"SAMUEL","MiddleName":"","LastName":"","FullName":"SAMUEL  ","Narration":"233","MerchantRequestID":"126"}
+
+
+{"PaymentMethod":"SasaPay","TransactionType":"C2B","TransID":"SPEJ2DBHJRLD94Y","TransTime":"20240801164348","TransAmount":"10.00","MerchantCode":"777111","MerchantName":"PropelFin","AccountName":"PLAY360 SOLUTIONS LIMITED","BusinessShortCode":"777111","BillRefNumber":"PR6506102","InvoiceNumber":"","OrgAccountBalance":"112.00","ThirdPartyTransID":"SH16LWVQVU","MSISDN":"993ec332cf4cfa45d42ec0674258910a2f84ff0ab572c4e77a9754f735836c21","CustomerMobile":"993ec332cf4cfa45d42ec0674258910a2f84ff0ab572c4e77a9754f735836c21","FirstName":"SAMUEL","MiddleName":"","LastName":"","FullName":"SAMUEL  ","Narration":"234","MerchantRequestID":"127"}
+
+
+{"PaymentMethod":"SasaPay","TransactionType":"C2B","TransID":"SPEJ2DBHJT83VBD","TransTime":"20240801164509","TransAmount":"10.00","MerchantCode":"777111","MerchantName":"PropelFin","AccountName":"PLAY360 SOLUTIONS LIMITED","BusinessShortCode":"777111","BillRefNumber":"PR6506153","InvoiceNumber":"","OrgAccountBalance":"122.00","ThirdPartyTransID":"SH11LX6J89","MSISDN":"993ec332cf4cfa45d42ec0674258910a2f84ff0ab572c4e77a9754f735836c21","CustomerMobile":"993ec332cf4cfa45d42ec0674258910a2f84ff0ab572c4e77a9754f735836c21","FirstName":"SAMUEL","MiddleName":"","LastName":"","FullName":"SAMUEL  ","Narration":"235","MerchantRequestID":"128"}
+
+
+{"PaymentMethod":"SasaPay","TransactionType":"C2B","TransID":"SPEJ2DBHKC5KX9U","TransTime":"20240801165652","TransAmount":"10.00","MerchantCode":"777111","MerchantName":"PropelFin","AccountName":"PLAY360 SOLUTIONS LIMITED","BusinessShortCode":"777111","BillRefNumber":"PR6506680","InvoiceNumber":"","OrgAccountBalance":"132.00","ThirdPartyTransID":"SH13LZOX7N","MSISDN":"993ec332cf4cfa45d42ec0674258910a2f84ff0ab572c4e77a9754f735836c21","CustomerMobile":"993ec332cf4cfa45d42ec0674258910a2f84ff0ab572c4e77a9754f735836c21","FirstName":"SAMUEL","MiddleName":"","LastName":"","FullName":"SAMUEL  ","Narration":"236","MerchantRequestID":"129"}
+
+
+{"PaymentMethod":"SasaPay","TransactionType":"C2B","TransID":"SPEJ2DBTA08EWZV","TransTime":"20240802085710","TransAmount":"53.00","MerchantCode":"777111","MerchantName":"PropelFin","AccountName":"PLAY360 SOLUTIONS LIMITED","BusinessShortCode":"777111","BillRefNumber":"UI5L6Q","InvoiceNumber":"","OrgAccountBalance":"336.00","ThirdPartyTransID":"SH26NYAS1A","MSISDN":"5b041118bc5c0a755c6fbe9d425197f24513ac62af5a587fe2c1cfe58aa7384b","CustomerMobile":"5b041118bc5c0a755c6fbe9d425197f24513ac62af5a587fe2c1cfe58aa7384b","FirstName":"Dennis","MiddleName":"","LastName":"","FullName":"Dennis  ","Narration":"UI5L6Q"}
+
+
+{"PaymentMethod":"SasaPay","TransactionType":"C2B","TransID":"SPEJ2DCVTKU7AAU","TransTime":"20240805103917","TransAmount":"10.00","MerchantCode":"777111","MerchantName":"PropelFin","AccountName":"PLAY360 SOLUTIONS LIMITED","BusinessShortCode":"777111","BillRefNumber":"PR6608879","InvoiceNumber":"","OrgAccountBalance":"346.00","ThirdPartyTransID":"SH591CHSG5","MSISDN":"993ec332cf4cfa45d42ec0674258910a2f84ff0ab572c4e77a9754f735836c21","CustomerMobile":"993ec332cf4cfa45d42ec0674258910a2f84ff0ab572c4e77a9754f735836c21","FirstName":"SAMUEL","MiddleName":"","LastName":"","FullName":"SAMUEL  ","Narration":"238","MerchantRequestID":"130"}
+
+
+{"PaymentMethod":"SasaPay","TransactionType":"C2B","TransID":"SPEJ2DCVW0Q8YF9","TransTime":"20240805111409","TransAmount":"10.00","MerchantCode":"777111","MerchantName":"PropelFin","AccountName":"PLAY360 SOLUTIONS LIMITED","BusinessShortCode":"777111","BillRefNumber":"PR6609615","InvoiceNumber":"","OrgAccountBalance":"356.00","ThirdPartyTransID":"SH521HJ2PS","MSISDN":"993ec332cf4cfa45d42ec0674258910a2f84ff0ab572c4e77a9754f735836c21","CustomerMobile":"993ec332cf4cfa45d42ec0674258910a2f84ff0ab572c4e77a9754f735836c21","FirstName":"SAMUEL","MiddleName":"","LastName":"","FullName":"SAMUEL  ","Narration":"239","MerchantRequestID":"131"}
+
+
+{"PaymentMethod":"SasaPay","TransactionType":"C2B","TransID":"SPEJ2DCVW2L1LPW","TransTime":"20240805111521","TransAmount":"10.00","MerchantCode":"777111","MerchantName":"PropelFin","AccountName":"PLAY360 SOLUTIONS LIMITED","BusinessShortCode":"777111","BillRefNumber":"PR6609646","InvoiceNumber":"","OrgAccountBalance":"366.00","ThirdPartyTransID":"SH591HOZZ7","MSISDN":"993ec332cf4cfa45d42ec0674258910a2f84ff0ab572c4e77a9754f735836c21","CustomerMobile":"993ec332cf4cfa45d42ec0674258910a2f84ff0ab572c4e77a9754f735836c21","FirstName":"SAMUEL","MiddleName":"","LastName":"","FullName":"SAMUEL  ","Narration":"240","MerchantRequestID":"132"}
+
+
+{"PaymentMethod":"SasaPay","TransactionType":"C2B","TransID":"SPEJ2DCVW7BINV4","TransTime":"20240805111805","TransAmount":"10.00","MerchantCode":"777111","MerchantName":"PropelFin","AccountName":"PLAY360 SOLUTIONS LIMITED","BusinessShortCode":"777111","BillRefNumber":"PR6609694","InvoiceNumber":"","OrgAccountBalance":"376.00","ThirdPartyTransID":"SH591I2YV3","MSISDN":"993ec332cf4cfa45d42ec0674258910a2f84ff0ab572c4e77a9754f735836c21","CustomerMobile":"993ec332cf4cfa45d42ec0674258910a2f84ff0ab572c4e77a9754f735836c21","FirstName":"SAMUEL","MiddleName":"","LastName":"","FullName":"SAMUEL  ","Narration":"241","MerchantRequestID":"133"}
+
+
+{"PaymentMethod":"SasaPay","TransactionType":"C2B","TransID":"SPEJ2DCVXFYJQ3Y","TransTime":"20240805112328","TransAmount":"10.00","MerchantCode":"777111","MerchantName":"PropelFin","AccountName":"PLAY360 SOLUTIONS LIMITED","BusinessShortCode":"777111","BillRefNumber":"PR6609800","InvoiceNumber":"","OrgAccountBalance":"386.00","ThirdPartyTransID":"SH511ITVRP","MSISDN":"993ec332cf4cfa45d42ec0674258910a2f84ff0ab572c4e77a9754f735836c21","CustomerMobile":"993ec332cf4cfa45d42ec0674258910a2f84ff0ab572c4e77a9754f735836c21","FirstName":"SAMUEL","MiddleName":"","LastName":"","FullName":"SAMUEL  ","Narration":"242","MerchantRequestID":"134"}
+
+
+{"PaymentMethod":"SasaPay","TransactionType":"C2B","TransID":"SPEJ2DCVXQ6KYCI","TransTime":"20240805113006","TransAmount":"10.00","MerchantCode":"777111","MerchantName":"PropelFin","AccountName":"PLAY360 SOLUTIONS LIMITED","BusinessShortCode":"777111","BillRefNumber":"PR6609955","InvoiceNumber":"","OrgAccountBalance":"396.00","ThirdPartyTransID":"SH531JS4CT","MSISDN":"993ec332cf4cfa45d42ec0674258910a2f84ff0ab572c4e77a9754f735836c21","CustomerMobile":"993ec332cf4cfa45d42ec0674258910a2f84ff0ab572c4e77a9754f735836c21","FirstName":"SAMUEL","MiddleName":"","LastName":"","FullName":"SAMUEL  ","Narration":"243","MerchantRequestID":"135"}
+
+
+{"PaymentMethod":"SasaPay","TransactionType":"C2B","TransID":"SPEJ2DCVX1YRW38","TransTime":"20240805113658","TransAmount":"10.00","MerchantCode":"777111","MerchantName":"PropelFin","AccountName":"PLAY360 SOLUTIONS LIMITED","BusinessShortCode":"777111","BillRefNumber":"PR6610066","InvoiceNumber":"","OrgAccountBalance":"406.00","ThirdPartyTransID":"SH531KQRA9","MSISDN":"993ec332cf4cfa45d42ec0674258910a2f84ff0ab572c4e77a9754f735836c21","CustomerMobile":"993ec332cf4cfa45d42ec0674258910a2f84ff0ab572c4e77a9754f735836c21","FirstName":"SAMUEL","MiddleName":"","LastName":"","FullName":"SAMUEL  ","Narration":"244","MerchantRequestID":"136"}
+
+
+{"PaymentMethod":"SasaPay","TransactionType":"C2B","TransID":"SPEJ2DCVX768KN8","TransTime":"20240805114035","TransAmount":"10.00","MerchantCode":"777111","MerchantName":"PropelFin","AccountName":"PLAY360 SOLUTIONS LIMITED","BusinessShortCode":"777111","BillRefNumber":"PR6610169","InvoiceNumber":"","OrgAccountBalance":"416.00","ThirdPartyTransID":"SH541L8YGO","MSISDN":"993ec332cf4cfa45d42ec0674258910a2f84ff0ab572c4e77a9754f735836c21","CustomerMobile":"993ec332cf4cfa45d42ec0674258910a2f84ff0ab572c4e77a9754f735836c21","FirstName":"SAMUEL","MiddleName":"","LastName":"","FullName":"SAMUEL  ","Narration":"245","MerchantRequestID":"137"}
+
+
+{"PaymentMethod":"SasaPay","TransactionType":"C2B","TransID":"SPEJ2DCV6H0N8CP","TransTime":"20240805132043","TransAmount":"300.00","MerchantCode":"777111","MerchantName":"PropelFin","AccountName":"PLAY360 SOLUTIONS LIMITED","BusinessShortCode":"777111","BillRefNumber":"PR6612451","InvoiceNumber":"","OrgAccountBalance":"604.00","ThirdPartyTransID":"SH551YWNVT","MSISDN":"993ec332cf4cfa45d42ec0674258910a2f84ff0ab572c4e77a9754f735836c21","CustomerMobile":"993ec332cf4cfa45d42ec0674258910a2f84ff0ab572c4e77a9754f735836c21","FirstName":"SAMUEL","MiddleName":"","LastName":"","FullName":"SAMUEL  ","Narration":"248","MerchantRequestID":"138"}
+
+
+{"PaymentMethod":"SasaPay","TransactionType":"C2B","TransID":"SPEJ2DCWE43HTAJ","TransTime":"20240805150853","TransAmount":"100.00","MerchantCode":"777111","MerchantName":"PropelFin","AccountName":"PLAY360 SOLUTIONS LIMITED","BusinessShortCode":"777111","BillRefNumber":"PR6615040","InvoiceNumber":"","OrgAccountBalance":"155.00","ThirdPartyTransID":"SH522G6FSA","MSISDN":"993ec332cf4cfa45d42ec0674258910a2f84ff0ab572c4e77a9754f735836c21","CustomerMobile":"993ec332cf4cfa45d42ec0674258910a2f84ff0ab572c4e77a9754f735836c21","FirstName":"SAMUEL","MiddleName":"","LastName":"","FullName":"SAMUEL  ","Narration":"259","MerchantRequestID":"139"}
+
+
+{"PaymentMethod":"SasaPay","TransactionType":"C2B","TransID":"SPEJ2DC8GDFO360","TransTime":"20240806093904","TransAmount":"100.00","MerchantCode":"777111","MerchantName":"PropelFin","AccountName":"PLAY360 SOLUTIONS LIMITED","BusinessShortCode":"777111","BillRefNumber":"PR6631837","InvoiceNumber":"","OrgAccountBalance":"255.00","ThirdPartyTransID":"SH60560E50","MSISDN":"993ec332cf4cfa45d42ec0674258910a2f84ff0ab572c4e77a9754f735836c21","CustomerMobile":"993ec332cf4cfa45d42ec0674258910a2f84ff0ab572c4e77a9754f735836c21","FirstName":"SAMUEL","MiddleName":"","LastName":"","FullName":"SAMUEL  ","Narration":"260","MerchantRequestID":"140"}
+
+
+{"PaymentMethod":"SasaPay","TransactionType":"C2B","TransID":"SPEJ2DDLUKQN4DF","TransTime":"20240807143555","TransAmount":"100.00","MerchantCode":"777111","MerchantName":"PropelFin","AccountName":"PLAY360 SOLUTIONS LIMITED","BusinessShortCode":"777111","BillRefNumber":"PR6662510","InvoiceNumber":"","OrgAccountBalance":"142.00","ThirdPartyTransID":"SH75ABNW4F","MSISDN":"993ec332cf4cfa45d42ec0674258910a2f84ff0ab572c4e77a9754f735836c21","CustomerMobile":"993ec332cf4cfa45d42ec0674258910a2f84ff0ab572c4e77a9754f735836c21","FirstName":"SAMUEL","MiddleName":"","LastName":"","FullName":"SAMUEL  ","Narration":"265","MerchantRequestID":"142"}
+
+
+{"PaymentMethod":"SasaPay","TransactionType":"C2B","TransID":"SPEJ2DDYP1S6XPU","TransTime":"20240808152437","TransAmount":"200.00","MerchantCode":"777111","MerchantName":"PropelFin","AccountName":"PLAY360 SOLUTIONS LIMITED","BusinessShortCode":"777111","BillRefNumber":"PR6688046","InvoiceNumber":"","OrgAccountBalance":"239.00","ThirdPartyTransID":"SH84EGUMY8","MSISDN":"d40bf57e701769f0a11603b2608455d87b45b59b34411a2c1dcf90dabe3837af","CustomerMobile":"d40bf57e701769f0a11603b2608455d87b45b59b34411a2c1dcf90dabe3837af","FirstName":"kelvin","MiddleName":"","LastName":"","FullName":"kelvin  ","Narration":"273","MerchantRequestID":"000"}
+
+
+{"PaymentMethod":"SasaPay","TransactionType":"C2B","TransID":"SPEJ2DEATLZGRI6","TransTime":"20240809100557","TransAmount":"300.00","MerchantCode":"777111","MerchantName":"PropelFin","AccountName":"PLAY360 SOLUTIONS LIMITED","BusinessShortCode":"777111","BillRefNumber":"PR6705763","InvoiceNumber":"","OrgAccountBalance":"1005.00","ThirdPartyTransID":"SH95H236KH","MSISDN":"993ec332cf4cfa45d42ec0674258910a2f84ff0ab572c4e77a9754f735836c21","CustomerMobile":"993ec332cf4cfa45d42ec0674258910a2f84ff0ab572c4e77a9754f735836c21","FirstName":"SAMUEL","MiddleName":"","LastName":"","FullName":"SAMUEL  ","Narration":"301","MerchantRequestID":"143"}
+
+
+{"MerchantCode":"777111","BusinessShortCode":"63902","InvoiceNumber":"0","PaymentMethod":"KES","TransID":"hjbAHVAXVUAXBuX","ThirdPartyTransID":"UYAvAZVABuABZIUANZ","FullName":"kelvin","FirstName":"Gachiri","MiddleName":"MiddleName","LastName":"LastName","TransactionType":"TransactionType","MSISDN":"0714511655","OrgAccountBalance":"1000.00","TransAmount":"10","TransTime":"828777777","BillRefNumber":"PR6233285"}
+
+
+{"MerchantCode":"777111","BusinessShortCode":"63902","InvoiceNumber":"0","PaymentMethod":"KES","TransID":"hjbAHVAXVUAXBuX","ThirdPartyTransID":"UYAvAZVABuABZIUANZ","FullName":"kelvin","FirstName":"Gachiri","MiddleName":"MiddleName","LastName":"LastName","TransactionType":"TransactionType","MSISDN":"0714511655","OrgAccountBalance":"1000.00","TransAmount":"10","TransTime":"828777777","BillRefNumber":"PR6233285"}
+
+
+{"PaymentMethod":"SasaPay","TransactionType":"C2B","TransID":"SPEJ2DG28VULSSN","TransTime":"20240816210221","TransAmount":"2.00","MerchantCode":"777111","MerchantName":"PropelFin","AccountName":"PLAY360 SOLUTIONS LIMITED","BusinessShortCode":"777111","BillRefNumber":"PR6961167","InvoiceNumber":"","OrgAccountBalance":"963.00","ThirdPartyTransID":"SHH7BUO16Z","MSISDN":"d40bf57e701769f0a11603b2608455d87b45b59b34411a2c1dcf90dabe3837af","CustomerMobile":"d40bf57e701769f0a11603b2608455d87b45b59b34411a2c1dcf90dabe3837af","FirstName":"kelvin","MiddleName":"","LastName":"","FullName":"kelvin  ","Narration":"337","MerchantRequestID":"000"}
+
+
+{"PaymentMethod":"SasaPay","TransactionType":"C2B","TransID":"SPEJ2DG4R5D2VQ0","TransTime":"20240817090521","TransAmount":"2.00","MerchantCode":"777111","MerchantName":"PropelFin","AccountName":"PLAY360 SOLUTIONS LIMITED","BusinessShortCode":"777111","BillRefNumber":"PR6971230","InvoiceNumber":"","OrgAccountBalance":"247.00","ThirdPartyTransID":"SHH9D0W5NL","MSISDN":"d40bf57e701769f0a11603b2608455d87b45b59b34411a2c1dcf90dabe3837af","CustomerMobile":"d40bf57e701769f0a11603b2608455d87b45b59b34411a2c1dcf90dabe3837af","FirstName":"kelvin","MiddleName":"","LastName":"","FullName":"kelvin  ","Narration":"338","MerchantRequestID":"000"}
+
+
+{"PaymentMethod":"SasaPay","TransactionType":"C2B","TransID":"SPEJ2DHHTPDK8MN","TransTime":"20240818112641","TransAmount":"200.00","MerchantCode":"777111","MerchantName":"PropelFin","AccountName":"PLAY360 SOLUTIONS LIMITED","BusinessShortCode":"777111","BillRefNumber":"PR7011841","InvoiceNumber":"","OrgAccountBalance":"447.00","ThirdPartyTransID":"SHI9HASLHL","MSISDN":"993ec332cf4cfa45d42ec0674258910a2f84ff0ab572c4e77a9754f735836c21","CustomerMobile":"993ec332cf4cfa45d42ec0674258910a2f84ff0ab572c4e77a9754f735836c21","FirstName":"SAMUEL","MiddleName":"","LastName":"","FullName":"SAMUEL  ","Narration":"340","MerchantRequestID":"144"}
+
+
+{"PaymentMethod":"SasaPay","TransactionType":"C2B","TransID":"SPEJ2DHIKUYID3O","TransTime":"20240818171751","TransAmount":"200.00","MerchantCode":"777111","MerchantName":"PropelFin","AccountName":"PLAY360 SOLUTIONS LIMITED","BusinessShortCode":"777111","BillRefNumber":"PR7025800","InvoiceNumber":"","OrgAccountBalance":"232.00","ThirdPartyTransID":"SHI3ISHNZR","MSISDN":"993ec332cf4cfa45d42ec0674258910a2f84ff0ab572c4e77a9754f735836c21","CustomerMobile":"993ec332cf4cfa45d42ec0674258910a2f84ff0ab572c4e77a9754f735836c21","FirstName":"SAMUEL","MiddleName":"","LastName":"","FullName":"SAMUEL  ","Narration":"350","MerchantRequestID":"145"}
+
+
+{"PaymentMethod":"SasaPay","TransactionType":"C2B","TransID":"SPEJ2DH7LAPLBGF","TransTime":"20240820131808","TransAmount":"150.00","MerchantCode":"777111","MerchantName":"PropelFin","AccountName":"PLAY360 SOLUTIONS LIMITED","BusinessShortCode":"777111","BillRefNumber":"PR7075387","InvoiceNumber":"","OrgAccountBalance":"158.00","ThirdPartyTransID":"SHK5P7Q3AJ","MSISDN":"993ec332cf4cfa45d42ec0674258910a2f84ff0ab572c4e77a9754f735836c21","CustomerMobile":"993ec332cf4cfa45d42ec0674258910a2f84ff0ab572c4e77a9754f735836c21","FirstName":"SAMUEL","MiddleName":"","LastName":"","FullName":"SAMUEL  ","Narration":"364","MerchantRequestID":"146"}
+
+
+{"PaymentMethod":"SasaPay","TransactionType":"C2B","TransID":"SPEJ2DIJ9UPLQX8","TransTime":"20240821125630","TransAmount":"10.00","MerchantCode":"777111","MerchantName":"PropelFin","AccountName":"PLAY360 SOLUTIONS LIMITED","BusinessShortCode":"777111","BillRefNumber":"PR7121781","InvoiceNumber":"","OrgAccountBalance":"44.00","ThirdPartyTransID":"SHL6SWSGXO","MSISDN":"993ec332cf4cfa45d42ec0674258910a2f84ff0ab572c4e77a9754f735836c21","CustomerMobile":"993ec332cf4cfa45d42ec0674258910a2f84ff0ab572c4e77a9754f735836c21","FirstName":"SAMUEL","MiddleName":"","LastName":"","FullName":"SAMUEL  ","Narration":"370","MerchantRequestID":"148"}
+
+
+{"PaymentMethod":"SasaPay","TransactionType":"C2B","TransID":"SPEJ2DI9NYR84D1","TransTime":"20240823115455","TransAmount":"100.00","MerchantCode":"777111","MerchantName":"PropelFin","AccountName":"PLAY360 SOLUTIONS LIMITED","BusinessShortCode":"777111","BillRefNumber":"PR7227578","InvoiceNumber":"","OrgAccountBalance":"133.00","ThirdPartyTransID":"SHN71BSQLZ","MSISDN":"993ec332cf4cfa45d42ec0674258910a2f84ff0ab572c4e77a9754f735836c21","CustomerMobile":"993ec332cf4cfa45d42ec0674258910a2f84ff0ab572c4e77a9754f735836c21","FirstName":"SAMUEL","MiddleName":"","LastName":"","FullName":"SAMUEL  ","Narration":"417","MerchantRequestID":"149"}
+
+
+{"PaymentMethod":"SasaPay","TransactionType":"C2B","TransID":"SPEJ2DI94Z155AH","TransTime":"20240823152537","TransAmount":"10.00","MerchantCode":"777111","MerchantName":"PropelFin","AccountName":"PLAY360 SOLUTIONS LIMITED","BusinessShortCode":"777111","BillRefNumber":"PR7238456","InvoiceNumber":"","OrgAccountBalance":"110.00","ThirdPartyTransID":"SHN428LVR0","MSISDN":"993ec332cf4cfa45d42ec0674258910a2f84ff0ab572c4e77a9754f735836c21","CustomerMobile":"993ec332cf4cfa45d42ec0674258910a2f84ff0ab572c4e77a9754f735836c21","FirstName":"SAMUEL","MiddleName":"","LastName":"","FullName":"SAMUEL  ","Narration":"423","MerchantRequestID":"150"}
+
+
+{"PaymentMethod":"SasaPay","TransactionType":"C2B","TransID":"SPEJ2DJMC0BJCMF","TransTime":"20240824110337","TransAmount":"200.00","MerchantCode":"777111","MerchantName":"PropelFin","AccountName":"PLAY360 SOLUTIONS LIMITED","BusinessShortCode":"777111","BillRefNumber":"PR7290325","InvoiceNumber":"","OrgAccountBalance":"247.00","ThirdPartyTransID":"SHO0549E4E","MSISDN":"993ec332cf4cfa45d42ec0674258910a2f84ff0ab572c4e77a9754f735836c21","CustomerMobile":"993ec332cf4cfa45d42ec0674258910a2f84ff0ab572c4e77a9754f735836c21","FirstName":"SAMUEL","MiddleName":"","LastName":"","FullName":"SAMUEL  ","Narration":"472","MerchantRequestID":"151"}
+
+
+{"PaymentMethod":"SasaPay","TransactionType":"C2B","TransID":"SPEJ2DJMS757A3P","TransTime":"20240824145641","TransAmount":"100.00","MerchantCode":"777111","MerchantName":"PropelFin","AccountName":"PLAY360 SOLUTIONS LIMITED","BusinessShortCode":"777111","BillRefNumber":"PR7310114","InvoiceNumber":"","OrgAccountBalance":"282.00","ThirdPartyTransID":"SHO363SHKJ","MSISDN":"5126fcc4f24d58f3279a7de583b8ac7e10f10618825e4fc0e8efaf78f961b63f","CustomerMobile":"5126fcc4f24d58f3279a7de583b8ac7e10f10618825e4fc0e8efaf78f961b63f","FirstName":"CHARLES","MiddleName":"","LastName":"","FullName":"CHARLES  ","Narration":"480","MerchantRequestID":"152"}
+
+
+
+
+
+
+
+
+
+{
+    "MerchantCode": "222422",
+    "BusinessShortCode": "222422",
+    "InvoiceNumber": "492",
+    "PaymentMethod": "M-PESA",
+    "TransID": "SPEJ2DJZN5OL9T2",
+    "ThirdPartyTransID": "SHP4A05036",
+    "FullName": "Same",
+    "FirstName": "",
+    "MiddleName": "",
+    "LastName": "",
+    "TransactionType": "",
+    "MSISDN": "",
+    "OrgAccountBalance": "",
+    "TransAmount": "",
+    "TransTime": "10",
+    "BillRefNumber": "PR7365266"
+}
+
+
+
+{
+    "MerchantCode": "222422",
+    "BusinessShortCode": "222422",
+    "InvoiceNumber": "492",
+    "PaymentMethod": "M-PESA",
+    "TransID": "SPEJ2DJZN5OL9T2",
+    "ThirdPartyTransID": "SHP4A05036",
+    "FullName": "Same",
+    "FirstName": "",
+    "MiddleName": "",
+    "LastName": "",
+    "TransactionType": "",
+    "MSISDN": "",
+    "OrgAccountBalance": "",
+    "TransAmount": "10",
+    "TransTime": "10",
+    "BillRefNumber": "PR7365266"
+}
+
+
+{"MerchantRequestID":"9","CheckoutRequestID":"a4ebf997-727d-4e18-b66d-3cf748bc473f","PaymentRequestID":"PR7370635","ResultCode":"0","ResultDesc":"Transaction processed successfully.","SourceChannel":"M-PESA","TransAmount":"10.000000","BillRefNumber":"PR7370635","TransactionDate":"20240825170341","CustomerMobile":"254723628106","TransactionCode":"SPEJ2DJZVYZX4D2","ThirdPartyTransID":"SHP2AHKBUY"}
+
+
+{"PaymentMethod":"SasaPay","TransactionType":"C2B","TransID":"SPEJ2DJZVYZX4D2","TransTime":"20240825170350","TransAmount":"10.00","MerchantCode":"222422","MerchantName":"PettyCash Master","AccountName":"Evesam Technologies Limited","BusinessShortCode":"222422","BillRefNumber":"PR7370635","InvoiceNumber":"","OrgAccountBalance":"405.00","ThirdPartyTransID":"SHP2AHKBUY","MSISDN":"993ec332cf4cfa45d42ec0674258910a2f84ff0ab572c4e77a9754f735836c21","CustomerMobile":"993ec332cf4cfa45d42ec0674258910a2f84ff0ab572c4e77a9754f735836c21","FirstName":"SAMUEL","MiddleName":"","LastName":"","FullName":"SAMUEL  ","Narration":"506","MerchantRequestID":"9"}
+
+
+{"MerchantRequestID":"10","CheckoutRequestID":"e6969e70-429a-4091-810f-2fa7b795d82b","PaymentRequestID":"PR7370843","ResultCode":"0","ResultDesc":"Transaction processed successfully.","SourceChannel":"M-PESA","TransAmount":"10.000000","BillRefNumber":"PR7370843","TransactionDate":"20240825170630","CustomerMobile":"254723628106","TransactionCode":"SPEJ2DJZV3RB7WC","ThirdPartyTransID":"SHP7AI28ZT"}
+
+
+{"PaymentMethod":"SasaPay","TransactionType":"C2B","TransID":"SPEJ2DJZV3RB7WC","TransTime":"20240825170638","TransAmount":"10.00","MerchantCode":"222422","MerchantName":"PettyCash Master","AccountName":"Evesam Technologies Limited","BusinessShortCode":"222422","BillRefNumber":"PR7370843","InvoiceNumber":"","OrgAccountBalance":"415.00","ThirdPartyTransID":"SHP7AI28ZT","MSISDN":"993ec332cf4cfa45d42ec0674258910a2f84ff0ab572c4e77a9754f735836c21","CustomerMobile":"993ec332cf4cfa45d42ec0674258910a2f84ff0ab572c4e77a9754f735836c21","FirstName":"SAMUEL","MiddleName":"","LastName":"","FullName":"SAMUEL  ","Narration":"507","MerchantRequestID":"10"}
+
+
+{"PaymentMethod":"SasaPay","TransactionType":"C2B","TransID":"SPEJ2DJZV5NMZFI","TransTime":"20240825170753","TransAmount":"20.00","MerchantCode":"222422","MerchantName":"PettyCash Master","AccountName":"Evesam Technologies Limited","BusinessShortCode":"222422","BillRefNumber":"PR7370924","InvoiceNumber":"","OrgAccountBalance":"435.00","ThirdPartyTransID":"SHP3AIA50P","MSISDN":"993ec332cf4cfa45d42ec0674258910a2f84ff0ab572c4e77a9754f735836c21","CustomerMobile":"993ec332cf4cfa45d42ec0674258910a2f84ff0ab572c4e77a9754f735836c21","FirstName":"SAMUEL","MiddleName":"","LastName":"","FullName":"SAMUEL  ","Narration":"508","MerchantRequestID":"11"}
+
+
+{"MerchantRequestID":"11","CheckoutRequestID":"488ab5a6-6b06-48cb-9c6f-79005a8aeb64","PaymentRequestID":"PR7370924","ResultCode":"0","ResultDesc":"Transaction processed successfully.","SourceChannel":"M-PESA","TransAmount":"20.000000","BillRefNumber":"PR7370924","TransactionDate":"20240825170745","CustomerMobile":"254723628106","TransactionCode":"SPEJ2DJZV5NMZFI","ThirdPartyTransID":"SHP3AIA50P"}
+
+
+{"MerchantRequestID":"12","CheckoutRequestID":"7830ac76-849c-4b6e-a6d0-41510a0c773a","PaymentRequestID":"PR7371392","ResultCode":"0","ResultDesc":"Transaction processed successfully.","SourceChannel":"M-PESA","TransAmount":"30.000000","BillRefNumber":"PR7371392","TransactionDate":"20240825171504","CustomerMobile":"254723628106","TransactionCode":"SPEJ2DJZWH858V2","ThirdPartyTransID":"SHP7AJKNRN"}
+
+
+{"PaymentMethod":"SasaPay","TransactionType":"C2B","TransID":"SPEJ2DJZWH858V2","TransTime":"20240825171515","TransAmount":"30.00","MerchantCode":"222422","MerchantName":"PettyCash Master","AccountName":"Evesam Technologies Limited","BusinessShortCode":"222422","BillRefNumber":"PR7371392","InvoiceNumber":"","OrgAccountBalance":"465.00","ThirdPartyTransID":"SHP7AJKNRN","MSISDN":"993ec332cf4cfa45d42ec0674258910a2f84ff0ab572c4e77a9754f735836c21","CustomerMobile":"993ec332cf4cfa45d42ec0674258910a2f84ff0ab572c4e77a9754f735836c21","FirstName":"SAMUEL","MiddleName":"","LastName":"","FullName":"SAMUEL  ","Narration":"509","MerchantRequestID":"12"}
+
+
+{"PaymentMethod":"SasaPay","TransactionType":"C2B","TransID":"SPEJ2DJZWJYNW96","TransTime":"20240825171618","TransAmount":"25.00","MerchantCode":"222422","MerchantName":"PettyCash Master","AccountName":"Evesam Technologies Limited","BusinessShortCode":"222422","BillRefNumber":"PR7371444","InvoiceNumber":"","OrgAccountBalance":"490.00","ThirdPartyTransID":"SHP9AJR0F3","MSISDN":"993ec332cf4cfa45d42ec0674258910a2f84ff0ab572c4e77a9754f735836c21","CustomerMobile":"993ec332cf4cfa45d42ec0674258910a2f84ff0ab572c4e77a9754f735836c21","FirstName":"SAMUEL","MiddleName":"","LastName":"","FullName":"SAMUEL  ","Narration":"510","MerchantRequestID":"13"}
+
+
+{"MerchantRequestID":"13","CheckoutRequestID":"205a00e3-29cd-46b5-8ea0-5361bdd0fe46","PaymentRequestID":"PR7371444","ResultCode":"0","ResultDesc":"Transaction processed successfully.","SourceChannel":"M-PESA","TransAmount":"25.000000","BillRefNumber":"PR7371444","TransactionDate":"20240825171609","CustomerMobile":"254723628106","TransactionCode":"SPEJ2DJZWJYNW96","ThirdPartyTransID":"SHP9AJR0F3"}
+
+
+{"PaymentMethod":"SasaPay","TransactionType":"C2B","TransID":"SPEJ2DJZWQ57OS7","TransTime":"20240825172054","TransAmount":"10.00","MerchantCode":"222422","MerchantName":"PettyCash Master","AccountName":"Evesam Technologies Limited","BusinessShortCode":"222422","BillRefNumber":"PR7371710","InvoiceNumber":"","OrgAccountBalance":"500.00","ThirdPartyTransID":"SHP3AKJ7A7","MSISDN":"993ec332cf4cfa45d42ec0674258910a2f84ff0ab572c4e77a9754f735836c21","CustomerMobile":"993ec332cf4cfa45d42ec0674258910a2f84ff0ab572c4e77a9754f735836c21","FirstName":"SAMUEL","MiddleName":"","LastName":"","FullName":"SAMUEL  ","Narration":"511","MerchantRequestID":"14"}
+
+
+{"MerchantRequestID":"14","CheckoutRequestID":"43e9d315-5c89-497b-9fdc-5d0a478f82c5","PaymentRequestID":"PR7371710","ResultCode":"0","ResultDesc":"Transaction processed successfully.","SourceChannel":"M-PESA","TransAmount":"10.000000","BillRefNumber":"PR7371710","TransactionDate":"20240825172045","CustomerMobile":"254723628106","TransactionCode":"SPEJ2DJZWQ57OS7","ThirdPartyTransID":"SHP3AKJ7A7"}
+
+
+{"PaymentMethod":"SasaPay","TransactionType":"C2B","TransID":"SPEJ2DJZWWY3F1L","TransTime":"20240825172405","TransAmount":"10.00","MerchantCode":"222422","MerchantName":"PettyCash Master","AccountName":"Evesam Technologies Limited","BusinessShortCode":"222422","BillRefNumber":"PR7371900","InvoiceNumber":"","OrgAccountBalance":"510.00","ThirdPartyTransID":"SHP4AL33O8","MSISDN":"993ec332cf4cfa45d42ec0674258910a2f84ff0ab572c4e77a9754f735836c21","CustomerMobile":"993ec332cf4cfa45d42ec0674258910a2f84ff0ab572c4e77a9754f735836c21","FirstName":"SAMUEL","MiddleName":"","LastName":"","FullName":"SAMUEL  ","Narration":"512","MerchantRequestID":"15"}
+
+
+{"MerchantRequestID":"15","CheckoutRequestID":"a5eb85ab-f6ee-4283-9f63-66c31bb79f0b","PaymentRequestID":"PR7371900","ResultCode":"0","ResultDesc":"Transaction processed successfully.","SourceChannel":"M-PESA","TransAmount":"10.000000","BillRefNumber":"PR7371900","TransactionDate":"20240825172357","CustomerMobile":"254723628106","TransactionCode":"SPEJ2DJZWWY3F1L","ThirdPartyTransID":"SHP4AL33O8"}
+
+
+{"PaymentMethod":"SasaPay","TransactionType":"C2B","TransID":"SPEJ2DJZWYYLZ41","TransTime":"20240825172525","TransAmount":"10.00","MerchantCode":"222422","MerchantName":"PettyCash Master","AccountName":"Evesam Technologies Limited","BusinessShortCode":"222422","BillRefNumber":"PR7371976","InvoiceNumber":"","OrgAccountBalance":"520.00","ThirdPartyTransID":"SHP6ALBCXY","MSISDN":"993ec332cf4cfa45d42ec0674258910a2f84ff0ab572c4e77a9754f735836c21","CustomerMobile":"993ec332cf4cfa45d42ec0674258910a2f84ff0ab572c4e77a9754f735836c21","FirstName":"SAMUEL","MiddleName":"","LastName":"","FullName":"SAMUEL  ","Narration":"513","MerchantRequestID":"16"}
+
+
+{"MerchantRequestID":"16","CheckoutRequestID":"9a9e7aff-6c1d-4ec1-9d56-be5249cb5b3a","PaymentRequestID":"PR7371976","ResultCode":"0","ResultDesc":"Transaction processed successfully.","SourceChannel":"M-PESA","TransAmount":"10.000000","BillRefNumber":"PR7371976","TransactionDate":"20240825172516","CustomerMobile":"254723628106","TransactionCode":"SPEJ2DJZWYYLZ41","ThirdPartyTransID":"SHP6ALBCXY"}
+
+
+{"MerchantRequestID":"17","CheckoutRequestID":"c7f6b6a8-8545-46d2-a3d7-148ad6306e04","PaymentRequestID":"PR7372239","ResultCode":"0","ResultDesc":"Transaction processed successfully.","SourceChannel":"M-PESA","TransAmount":"10.000000","BillRefNumber":"PR7372239","TransactionDate":"20240825172926","CustomerMobile":"254723628106","TransactionCode":"SPEJ2DJZW5QLH35","ThirdPartyTransID":"SHP6AM15ZI"}
+
+
+{"PaymentMethod":"SasaPay","TransactionType":"C2B","TransID":"SPEJ2DJZW5QLH35","TransTime":"20240825172935","TransAmount":"10.00","MerchantCode":"222422","MerchantName":"PettyCash Master","AccountName":"Evesam Technologies Limited","BusinessShortCode":"222422","BillRefNumber":"PR7372239","InvoiceNumber":"","OrgAccountBalance":"530.00","ThirdPartyTransID":"SHP6AM15ZI","MSISDN":"993ec332cf4cfa45d42ec0674258910a2f84ff0ab572c4e77a9754f735836c21","CustomerMobile":"993ec332cf4cfa45d42ec0674258910a2f84ff0ab572c4e77a9754f735836c21","FirstName":"SAMUEL","MiddleName":"","LastName":"","FullName":"SAMUEL  ","Narration":"514","MerchantRequestID":"17"}

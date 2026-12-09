@@ -1,0 +1,13 @@
+
+
+
+ { "MerchantTransactionReference":"141", "Amount":10, "ReceiverNumber":"0723628106", "Channel":"63902", "CallBackURL":"https://pettycashmaster.co.ke/callback/withdrawalconfirm.php?sessid=ATTMAS55c3e945dc5e4b6aa03bba7c335db88a" } ---> {"status":true,"MerchantRequestID":"141","TransactionReference":854,"detail":"Transaction is being processed","CheckoutRequestID":"222422-75285e07-8bf8-417a-a06b-5c8b57907d3b"}
+
+
+ { "MerchantTransactionReference":"142", "Amount":10, "ReceiverNumber":"0723628106", "Channel":"63902", "CallBackURL":"https://pettycashmaster.co.ke/callback/withdrawalconfirm.php?sessid=ATTMAS55c3e945dc5e4b6aa03bba7c335db88a" } ---> {"status":true,"MerchantRequestID":"142","TransactionReference":855,"detail":"Transaction is being processed","CheckoutRequestID":"222422-6abb5a04-a54f-4e45-b09a-b29d6fdb5c79"}
+
+
+ { "MerchantTransactionReference":"143", "Amount":10, "ReceiverNumber":"0723628106", "Channel":"63902", "CallBackURL":"https://pettycashmaster.co.ke/callback/withdrawalconfirm.php?sessid=ATTMAS55c3e945dc5e4b6aa03bba7c335db88a" } ---> {"status":true,"MerchantRequestID":"143","TransactionReference":856,"detail":"Transaction is being processed","CheckoutRequestID":"222422-e6666fa5-5d26-4c4d-96ff-868b77ce689f"}
+
+
+ { "MerchantTransactionReference":"144", "Amount":40, "ReceiverNumber":"0723628106", "Channel":"63902", "CallBackURL":"https://pettycashmaster.co.ke/callback/withdrawalconfirm.php?sessid=ATTMAS55c3e945dc5e4b6aa03bba7c335db88a" } ---> {"status":true,"MerchantRequestID":"144","TransactionReference":857,"detail":"Transaction is being processed","CheckoutRequestID":"222422-7136f690-98f6-4516-9d0d-386ad9ff5235"}

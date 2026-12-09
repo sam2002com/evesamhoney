@@ -1,4 +1,4 @@
-﻿name: evesamhoney
+name: evesamhoney
 description: Evesam Honey - apiary and honey production management.
 # The following line prevents the package from being accidentally published to
 # pub.dev using `flutter pub publish`. This is preferred for private packages.
@@ -49,34 +49,20 @@ dependencies:
   flutter_otp_text_field: ^1.1.1
   shared_preferences: ^2.2.1
   intl: ^0.20.2
-  expansion_tile_card: ^3.0.0
   flutter_onboarding_slider: ^1.0.11
   introduction_screen: ^3.1.14
-  flutter_paypal_payment: ^1.0.8
-  readmore: ^3.0.0
-  easy_image_viewer: ^1.5.1
   flutter_map: ^6.1.0
   latlong2: ^0.9.1
-  visibility_detector: ^0.4.0+2
-  easy_stepper: ^0.8.0
-  step_progress: ^2.7.0
-  app_links: ^6.3.2
   sensors_plus: 6.1.2
-  flutter_tilt: ^3.3.1
   # The homepage header compass dial - wraps the OS's own fused heading
   # sensor (CLLocationManager on iOS, the rotation-vector sensor on
   # Android) rather than hand-rolling tilt compensation from sensors_plus's
   # raw accelerometer/magnetometer, which drifts badly unless calibrated.
-  flutter_compass: ^0.8.1
-  speech_to_text: ^7.0.0
-  flutter_tts: ^4.0.2
   permission_handler: ^11.3.1
   # Only used to answer "is the traveller in Kenya" for trip talk.
   geolocator: ^12.0.0
   # Vehicle-to-vehicle walkie-talkie over the Ant Media server
   # already running on supersoko.co.ke.
-  flutter_webrtc: ^0.14.0
-  web_socket_channel: ^3.0.3
   connectivity_plus: ^6.1.4
 
 dev_dependencies:

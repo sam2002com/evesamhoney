@@ -1,0 +1,19 @@
+
+
+
+ {"status":true,"detail":"Account Validation Results","account_details":{"channel_code":"02","channel_name":"Standard Chartered","account_number":"0100347061100","account_name":""}}
+
+
+ {"status":true,"detail":"Account Validation Results","account_details":{"channel_code":"63902","channel_name":"M-PESA","account_number":"0726240766","account_name":"CHARLES EBOSO"}}
+
+
+ {"status":false,"detail":"Invalid Account","account_details":{"channel_code":"43","channel_name":"Eco Bank","account_number":"765788587","account_name":"AC01"}}
+
+
+ {"status":true,"detail":"Account Validation Results","account_details":{"channel_code":"68","channel_name":"Equity Bank","account_number":"0020100004228","account_name":"PAUL WAMBUGU WANGAI"}}
+
+
+ {"status":true,"detail":"Account Validation Results","account_details":{"channel_code":"63907","channel_name":"T-KASH","account_number":"0775824808","account_name":""}}
+
+
+ {"status":true,"detail":"Account Validation Results","account_details":{"channel_code":"31","channel_name":"Stanbic Bank","account_number":"0100008054333","account_name":"MAXWEL KIPLANGAT NGETICH"}}

@@ -1,0 +1,106 @@
+
+
+
+{"MerchantRequestID":"35","CheckoutRequestID":"d8ab882d-db95-40d1-9393-e2a17b6111b7","ResultCode":"0","ResultDesc":"Transaction processed successfully.","MerchantCode":"222422","TransactionAmount":"200.00","TransactionCharge":"14.00","MerchantTransactionReference":"659","TransactionDate":"20240904211814","SourceChannel":"SasaPay","DestinationChannel":"Standard Chartered","SasaPayTransactionCode":"SWEJ2EB979BZGES","LinkedTransactionCode":"","SasaPayTransactionID":"PR7895526","ThirdPartyTransactionCode":"126819257","RecipientAccountNumber":"0100347061100","RecipientName":"","MerchantAccountBalance":"386.00"}
+
+
+{"MerchantRequestID":"36","CheckoutRequestID":"7b7bf7cc-09be-4f1b-bc7e-d118bcfc9004","ResultCode":"0","ResultDesc":"Transaction processed successfully.","MerchantCode":"222422","TransactionAmount":"10.00","TransactionCharge":"0.00","MerchantTransactionReference":"662","TransactionDate":"20240905041010","SourceChannel":"SasaPay","DestinationChannel":"M-PESA","SasaPayTransactionCode":"SWEJ2ECA31PLGZH","LinkedTransactionCode":"","SasaPayTransactionID":"PR7898457","ThirdPartyTransactionCode":"SI52H1EJNI","RecipientAccountNumber":"0726240766","RecipientName":"CHARLES EBOSO","MerchantAccountBalance":"376.00"}
+
+
+{"MerchantRequestID":"37","CheckoutRequestID":"c5aac536-1830-4669-ae7e-ea9ab6c2cdee","ResultCode":"0","ResultDesc":"Transaction processed successfully.","MerchantCode":"222422","TransactionAmount":"100.00","TransactionCharge":"0.00","MerchantTransactionReference":"674","TransactionDate":"20240907154507","SourceChannel":"SasaPay","DestinationChannel":"M-PESA","SasaPayTransactionCode":"SWEJ2EC12Y2YE9V","LinkedTransactionCode":"","SasaPayTransactionID":"PR8022037","ThirdPartyTransactionCode":"SI73S0ZH71","RecipientAccountNumber":"0704299836","RecipientName":"BONIFACE MWEMA KIMONGO","MerchantAccountBalance":"516.00"}
+
+
+{"MerchantRequestID":"38","CheckoutRequestID":"54b45be6-b7eb-4644-af6c-e1997100d861","ResultCode":"0","ResultDesc":"Transaction processed successfully.","MerchantCode":"222422","TransactionAmount":"100.00","TransactionCharge":"0.00","MerchantTransactionReference":"676","TransactionDate":"20240907190212","SourceChannel":"SasaPay","DestinationChannel":"Equity Bank","SasaPayTransactionCode":"SWEJ2EC2JDKZXPS","LinkedTransactionCode":"","SasaPayTransactionID":"PR8036178","ThirdPartyTransactionCode":"126827043","RecipientAccountNumber":"0020100004228","RecipientName":"","MerchantAccountBalance":"616.00"}
+
+
+{"MerchantRequestID":"40","CheckoutRequestID":"e57ecf15-9aa4-4f23-a853-10be52236cbe","ResultCode":"0","ResultDesc":"Transaction processed successfully.","MerchantCode":"222422","TransactionAmount":"50.00","TransactionCharge":"0.00","MerchantTransactionReference":"678","TransactionDate":"20240907191342","SourceChannel":"SasaPay","DestinationChannel":"M-PESA","SasaPayTransactionCode":"SWEJ2EC2JV925Q8","LinkedTransactionCode":"","SasaPayTransactionID":"PR8036750","ThirdPartyTransactionCode":"SI74T2Y7SE","RecipientAccountNumber":"0704194164","RecipientName":"paul wambugu wangai","MerchantAccountBalance":"516.00"}
+
+
+{"MerchantRequestID":"41","CheckoutRequestID":"033bb941-83f5-4492-a223-4fa1a4330c54","ResultCode":"0","ResultDesc":"Transaction processed successfully.","MerchantCode":"222422","TransactionAmount":"10.00","TransactionCharge":"0.00","MerchantTransactionReference":"679","TransactionDate":"20240908045926","SourceChannel":"SasaPay","DestinationChannel":"M-PESA","SasaPayTransactionCode":"SWEJ2EDDGHI862Z","LinkedTransactionCode":"","SasaPayTransactionID":"PR8047966","ThirdPartyTransactionCode":"SI82TLRWDU","RecipientAccountNumber":"0723628106","RecipientName":"SAMUEL NJUGUNA","MerchantAccountBalance":"506.00"}
+
+
+{"MerchantRequestID":"42","CheckoutRequestID":"bfc95aad-f24c-40b6-8a3c-d9657725a4a7","ResultCode":"0","ResultDesc":"Transaction processed successfully.","MerchantCode":"222422","TransactionAmount":"10.00","TransactionCharge":"0.00","MerchantTransactionReference":"680","TransactionDate":"20240908050521","SourceChannel":"SasaPay","DestinationChannel":"M-PESA","SasaPayTransactionCode":"SWEJ2EDDILIONDA","LinkedTransactionCode":"","SasaPayTransactionID":"PR8048129","ThirdPartyTransactionCode":"SI85TMBVB1","RecipientAccountNumber":"0723391450","RecipientName":"FANCY CHEROTICH","MerchantAccountBalance":"496.00"}
+
+
+{"MerchantRequestID":"43","CheckoutRequestID":"f82df176-4a26-4c81-a7b3-12d6e85a7810","ResultCode":"0","ResultDesc":"Transaction processed successfully.","MerchantCode":"222422","TransactionAmount":"20.00","TransactionCharge":"0.00","MerchantTransactionReference":"682","TransactionDate":"20240908083625","SourceChannel":"SasaPay","DestinationChannel":"M-PESA","SasaPayTransactionCode":"SWEJ2EDDXSZSLBG","LinkedTransactionCode":"","SasaPayTransactionID":"PR8056098","ThirdPartyTransactionCode":"SI87U9LY8P","RecipientAccountNumber":"0727690337","RecipientName":"WINFRED MUTHUI","MerchantAccountBalance":"476.00"}
+
+
+{"MerchantRequestID":"44","CheckoutRequestID":"561095d6-f67d-493b-9876-b82eb2938e71","ResultCode":"0","ResultDesc":"Transaction processed successfully.","MerchantCode":"222422","TransactionAmount":"10.00","TransactionCharge":"0.00","MerchantTransactionReference":"684","TransactionDate":"20240908141251","SourceChannel":"SasaPay","DestinationChannel":"M-PESA","SasaPayTransactionCode":"SWEJ2EDEN903PGV","LinkedTransactionCode":"","SasaPayTransactionID":"PR8074457","ThirdPartyTransactionCode":"SI84VIVDG0","RecipientAccountNumber":"0723628106","RecipientName":"SAMUEL NJUGUNA","MerchantAccountBalance":"486.00"}
+
+
+{"MerchantRequestID":"45","CheckoutRequestID":"7d070af8-e295-4abe-8821-2370dcf7723c","ResultCode":"0","ResultDesc":"Transaction processed successfully.","MerchantCode":"222422","TransactionAmount":"400.00","TransactionCharge":"7.00","MerchantTransactionReference":"686","TransactionDate":"20240908201323","SourceChannel":"SasaPay","DestinationChannel":"M-PESA","SasaPayTransactionCode":"SWEJ2EDFFVIJYPN","LinkedTransactionCode":"","SasaPayTransactionID":"PR8097831","ThirdPartyTransactionCode":"SI86X0S5AK","RecipientAccountNumber":"0746056150","RecipientName":"Pauline Simamoi ene Melelo","MerchantAccountBalance":"1079.00"}
+
+
+{"MerchantRequestID":"46","CheckoutRequestID":"688e7b16-06d9-435f-a072-6a427b3baf74","ResultCode":"0","ResultDesc":"Transaction processed successfully.","MerchantCode":"222422","TransactionAmount":"40.00","TransactionCharge":"0.00","MerchantTransactionReference":"688","TransactionDate":"20240909092907","SourceChannel":"SasaPay","DestinationChannel":"M-PESA","SasaPayTransactionCode":"SWEJ2EDQTL87QA9","LinkedTransactionCode":"","SasaPayTransactionID":"PR8113852","ThirdPartyTransactionCode":"SI91YEZ8SR","RecipientAccountNumber":"0110005422","RecipientName":"BRIGID JEBET KIPLANGAT","MerchantAccountBalance":"1089.00"}
+
+
+{"MerchantRequestID":"47","CheckoutRequestID":"6d6ec9cc-b889-48af-99fe-22706690c067","ResultCode":"0","ResultDesc":"Transaction processed successfully.","MerchantCode":"222422","TransactionAmount":"10.00","TransactionCharge":"0.00","MerchantTransactionReference":"689","TransactionDate":"20240909093218","SourceChannel":"SasaPay","DestinationChannel":"M-PESA","SasaPayTransactionCode":"SWEJ2EDQTME3G7C","LinkedTransactionCode":"","SasaPayTransactionID":"PR8113956","ThirdPartyTransactionCode":"SI92YF07VA","RecipientAccountNumber":"0726240766","RecipientName":"CHARLES EBOSO","MerchantAccountBalance":"1079.00"}
+
+
+{"MerchantRequestID":"48","CheckoutRequestID":"8e545a5d-005c-416d-9a5c-8e8c75dfdd1d","ResultCode":"0","ResultDesc":"Transaction processed successfully.","MerchantCode":"222422","TransactionAmount":"100.00","TransactionCharge":"0.00","MerchantTransactionReference":"691","TransactionDate":"20240909105035","SourceChannel":"SasaPay","DestinationChannel":"Stanbic Bank","SasaPayTransactionCode":"SWEJ2EDQY09JFTO","LinkedTransactionCode":"","SasaPayTransactionID":"PR8117102","ThirdPartyTransactionCode":"126829754","RecipientAccountNumber":"0100008054333","RecipientName":"","MerchantAccountBalance":"1379.00"}
+
+
+{"MerchantRequestID":"49","CheckoutRequestID":"a007ad41-bfc7-4b99-ac1d-64c45195ffda","ResultCode":"0","ResultDesc":"Transaction processed successfully.","MerchantCode":"222422","TransactionAmount":"10.00","TransactionCharge":"0.00","MerchantTransactionReference":"693","TransactionDate":"20240909125927","SourceChannel":"SasaPay","DestinationChannel":"M-PESA","SasaPayTransactionCode":"SWEJ2EDQ8MRWLCV","LinkedTransactionCode":"","SasaPayTransactionID":"PR8122976","ThirdPartyTransactionCode":"SI95Z7S6X1","RecipientAccountNumber":"0723628106","RecipientName":"SAMUEL NJUGUNA","MerchantAccountBalance":"1369.00"}
+
+
+{"MerchantRequestID":"50","CheckoutRequestID":"058bb36e-323e-43f6-a4d6-38bfadd0f140","ResultCode":"0","ResultDesc":"Transaction processed successfully.","MerchantCode":"222422","TransactionAmount":"10.00","TransactionCharge":"0.00","MerchantTransactionReference":"694","TransactionDate":"20240909130803","SourceChannel":"SasaPay","DestinationChannel":"M-PESA","SasaPayTransactionCode":"SWEJ2EDRAVEQCNV","LinkedTransactionCode":"","SasaPayTransactionID":"PR8123326","ThirdPartyTransactionCode":"SI93Z8YTR5","RecipientAccountNumber":"0723628106","RecipientName":"SAMUEL NJUGUNA","MerchantAccountBalance":"1359.00"}
+
+
+{"MerchantRequestID":"51","CheckoutRequestID":"d6ce6f03-c7ed-4818-838c-c3bb83cedb1b","ResultCode":"0","ResultDesc":"Transaction processed successfully.","MerchantCode":"222422","TransactionAmount":"10.00","TransactionCharge":"0.00","MerchantTransactionReference":"698","TransactionDate":"20240909135215","SourceChannel":"SasaPay","DestinationChannel":"M-PESA","SasaPayTransactionCode":"SWEJ2EDRCWDC96F","LinkedTransactionCode":"","SasaPayTransactionID":"PR8125449","ThirdPartyTransactionCode":"SI91ZFGF8R","RecipientAccountNumber":"0723628106","RecipientName":"SAMUEL NJUGUNA","MerchantAccountBalance":"1399.00"}
+
+
+{"MerchantRequestID":"52","CheckoutRequestID":"725fa24c-b374-4b59-8039-c515b68ee0d0","ResultCode":"0","ResultDesc":"Transaction processed successfully.","MerchantCode":"222422","TransactionAmount":"10.00","TransactionCharge":"0.00","MerchantTransactionReference":"699","TransactionDate":"20240909135218","SourceChannel":"SasaPay","DestinationChannel":"M-PESA","SasaPayTransactionCode":"SWEJ2EDRCWFMHQV","LinkedTransactionCode":"","SasaPayTransactionID":"PR8125451","ThirdPartyTransactionCode":"SI97ZFGTS9","RecipientAccountNumber":"0723628106","RecipientName":"SAMUEL NJUGUNA","MerchantAccountBalance":"1389.00"}
+
+
+{"MerchantRequestID":"53","CheckoutRequestID":"dfaa9f7f-addf-460d-98e8-53f999cd9782","ResultCode":"0","ResultDesc":"Transaction processed successfully.","MerchantCode":"222422","TransactionAmount":"29000.00","TransactionCharge":"39.00","MerchantTransactionReference":"701","TransactionDate":"20240909141141","SourceChannel":"SasaPay","DestinationChannel":"M-PESA","SasaPayTransactionCode":"SWEJ2EDRFMDSD1X","LinkedTransactionCode":"","SasaPayTransactionID":"PR8126460","ThirdPartyTransactionCode":"SI96ZIH1QO","RecipientAccountNumber":"0722825433","RecipientName":"STEPHEN GITAU MURIGI","MerchantAccountBalance":"32350.00"}
+
+
+{"MerchantRequestID":"54","CheckoutRequestID":"689f0f8f-4db8-4ea1-bdc2-afaa339b59ba","ResultCode":"0","ResultDesc":"Transaction processed successfully.","MerchantCode":"222422","TransactionAmount":"27000.00","TransactionCharge":"39.00","MerchantTransactionReference":"702","TransactionDate":"20240909142106","SourceChannel":"SasaPay","DestinationChannel":"M-PESA","SasaPayTransactionCode":"SWEJ2EDRF2B8Z48","LinkedTransactionCode":"","SasaPayTransactionID":"PR8126957","ThirdPartyTransactionCode":"SI92ZJZQVG","RecipientAccountNumber":"0706912394","RecipientName":"Dominic Kamami Kinoru","MerchantAccountBalance":"5311.00"}
+
+
+{"MerchantRequestID":"55","CheckoutRequestID":"f3b02f4c-4bab-4aa9-b1e1-f9a5a3c54bec","ResultCode":"0","ResultDesc":"Transaction processed successfully.","MerchantCode":"222422","TransactionAmount":"300.00","TransactionCharge":"7.00","MerchantTransactionReference":"703","TransactionDate":"20240909142322","SourceChannel":"SasaPay","DestinationChannel":"M-PESA","SasaPayTransactionCode":"SWEJ2EDRF5W715P","LinkedTransactionCode":"","SasaPayTransactionID":"PR8127084","ThirdPartyTransactionCode":"SI93ZKDIWZ","RecipientAccountNumber":"0706912394","RecipientName":"Dominic Kamami Kinoru","MerchantAccountBalance":"5004.00"}
+
+
+{"MerchantRequestID":"56","CheckoutRequestID":"4c70770b-d623-46f6-bc54-2ae11e2f63a8","ResultCode":"0","ResultDesc":"Transaction processed successfully.","MerchantCode":"222422","TransactionAmount":"3000.00","TransactionCharge":"24.00","MerchantTransactionReference":"704","TransactionDate":"20240909143020","SourceChannel":"SasaPay","DestinationChannel":"M-PESA","SasaPayTransactionCode":"SWEJ2EDRGL98QOW","LinkedTransactionCode":"","SasaPayTransactionID":"PR8127475","ThirdPartyTransactionCode":"SI90ZM1L1K","RecipientAccountNumber":"0714011528","RecipientName":"DAVID MUASYA KISILU","MerchantAccountBalance":"1980.00"}
+
+
+{"MerchantRequestID":"57","CheckoutRequestID":"b0a8acdc-8f8a-4384-90d4-d6cf8363203d","ResultCode":"0","ResultDesc":"Transaction processed successfully.","MerchantCode":"222422","TransactionAmount":"1000.00","TransactionCharge":"11.00","MerchantTransactionReference":"706","TransactionDate":"20240909144358","SourceChannel":"SasaPay","DestinationChannel":"M-PESA","SasaPayTransactionCode":"SWEJ2EDRG3LAKZI","LinkedTransactionCode":"","SasaPayTransactionID":"PR8128230","ThirdPartyTransactionCode":"SI95ZNXEWX","RecipientAccountNumber":"0714011528","RecipientName":"DAVID MUASYA KISILU","MerchantAccountBalance":"1669.00"}
+
+
+{"MerchantRequestID":"58","CheckoutRequestID":"ad114015-5aad-4b5b-b449-c1277abaac40","ResultCode":"0","ResultDesc":"Transaction processed successfully.","MerchantCode":"222422","TransactionAmount":"50.00","TransactionCharge":"0.00","MerchantTransactionReference":"707","TransactionDate":"20240909144606","SourceChannel":"SasaPay","DestinationChannel":"M-PESA","SasaPayTransactionCode":"SWEJ2EDRG7OXF0K","LinkedTransactionCode":"","SasaPayTransactionID":"PR8128341","ThirdPartyTransactionCode":"SI92ZOAS5A","RecipientAccountNumber":"0722582843","RecipientName":"ERIC NGANGA WANJIRU","MerchantAccountBalance":"1619.00"}
+
+
+{"MerchantRequestID":"59","CheckoutRequestID":"a4091a81-44f9-4f8e-b188-7f7157515b07","ResultCode":"0","ResultDesc":"Transaction processed successfully.","MerchantCode":"222422","TransactionAmount":"180.00","TransactionCharge":"7.00","MerchantTransactionReference":"709","TransactionDate":"20240909180118","SourceChannel":"SasaPay","DestinationChannel":"M-PESA","SasaPayTransactionCode":"SWEJ2EDRXIZ0FAM","LinkedTransactionCode":"","SasaPayTransactionID":"PR8142846","ThirdPartyTransactionCode":"SI971S4QNF","RecipientAccountNumber":"0114886672","RecipientName":"david waweru ngugi","MerchantAccountBalance":"1532.00"}
+
+
+{"MerchantRequestID":"60","CheckoutRequestID":"b6d90b1c-85fa-4c53-bf1c-b93d5efc0660","ResultCode":"0","ResultDesc":"Transaction processed successfully.","MerchantCode":"222422","TransactionAmount":"10.00","TransactionCharge":"0.00","MerchantTransactionReference":"711","TransactionDate":"20240909191829","SourceChannel":"SasaPay","DestinationChannel":"M-PESA","SasaPayTransactionCode":"SWEJ2EDR2WOB67R","LinkedTransactionCode":"","SasaPayTransactionID":"PR8149277","ThirdPartyTransactionCode":"SI9621W5AG","RecipientAccountNumber":"0723628106","RecipientName":"SAMUEL NJUGUNA","MerchantAccountBalance":"1542.00"}
+
+
+{"MerchantRequestID":"61","CheckoutRequestID":"33e5175b-8519-4ec0-ae6e-67a2cc992b52","ResultCode":"0","ResultDesc":"Transaction processed successfully.","MerchantCode":"222422","TransactionAmount":"10.00","TransactionCharge":"0.00","MerchantTransactionReference":"713","TransactionDate":"20240909205739","SourceChannel":"SasaPay","DestinationChannel":"M-PESA","SasaPayTransactionCode":"SWEJ2EDR9AP5E1A","LinkedTransactionCode":"","SasaPayTransactionID":"PR8153778","ThirdPartyTransactionCode":"SI972702MJ","RecipientAccountNumber":"0723628106","RecipientName":"SAMUEL NJUGUNA","MerchantAccountBalance":"1582.00"}
+
+
+
+
+
+
+
+
+{"MerchantRequestID":"66","CheckoutRequestID":"cad6ab73-ff06-441d-95cd-8a4d8eaa4bb2","ResultCode":"0","ResultDesc":"Transaction processed successfully.","MerchantCode":"222422","TransactionAmount":"100.00","TransactionCharge":"0.00","MerchantTransactionReference":"718","TransactionDate":"20240910035638","SourceChannel":"SasaPay","DestinationChannel":"M-PESA","SasaPayTransactionCode":"SWEJ2ED2UJP4W08","LinkedTransactionCode":"","SasaPayTransactionID":"PR8159502","ThirdPartyTransactionCode":"SIA82EJ620","RecipientAccountNumber":"0718976077","RecipientName":"DORINA ANDALA","MerchantAccountBalance":"1482.00"}
+
+
+{"MerchantRequestID":"67","CheckoutRequestID":"ecf88314-35ad-4fa9-a3c8-f6007b6445f0","ResultCode":"0","ResultDesc":"Transaction processed successfully.","MerchantCode":"222422","TransactionAmount":"10.00","TransactionCharge":"0.00","MerchantTransactionReference":"719","TransactionDate":"20240910054202","SourceChannel":"SasaPay","DestinationChannel":"M-PESA","SasaPayTransactionCode":"SWEJ2ED23HU2MPX","LinkedTransactionCode":"","SasaPayTransactionID":"PR8161945","ThirdPartyTransactionCode":"SIA22QCSZE","RecipientAccountNumber":"0742311709","RecipientName":"Benson Mutugi Nyaga","MerchantAccountBalance":"1472.00"}
+
+
+{"MerchantRequestID":"69","CheckoutRequestID":"7879fd41-5911-47d2-bd5f-cac670f7f9cd","ResultCode":"0","ResultDesc":"Transaction processed successfully.","MerchantCode":"222422","TransactionAmount":"27000.00","TransactionCharge":"39.00","MerchantTransactionReference":"725","TransactionDate":"20240910102544","SourceChannel":"SasaPay","DestinationChannel":"M-PESA","SasaPayTransactionCode":"SWEJ2ED3O98M546","LinkedTransactionCode":"","SasaPayTransactionID":"PR8173547","ThirdPartyTransactionCode":"SIA03PW7JE","RecipientAccountNumber":"0113068055","RecipientName":"margaret muthoni kimani","MerchantAccountBalance":"8433.00"}
+
+
+{"MerchantRequestID":"70","CheckoutRequestID":"4b3ec1e8-30f0-4c98-b7eb-4571af087ba3","ResultCode":"0","ResultDesc":"Transaction processed successfully.","MerchantCode":"222422","TransactionAmount":"15.00","TransactionCharge":"0.00","MerchantTransactionReference":"726","TransactionDate":"20240910103053","SourceChannel":"SasaPay","DestinationChannel":"M-PESA","SasaPayTransactionCode":"SWEJ2ED3POH89ZK","SasaPayTransactionID":"PR8173842","ThirdPartyTransactionCode":"SIA43R554A","RecipientAccountNumber":"624648","RecipientName":"","MerchantAccountBalance":"7407.00"}
+
+
+{"MerchantRequestID":"71","CheckoutRequestID":"069a3577-ef8c-4ba4-8b5d-d805772eb129","ResultCode":"0","ResultDesc":"Transaction processed successfully.","MerchantCode":"222422","TransactionAmount":"1000.00","TransactionCharge":"11.00","MerchantTransactionReference":"727","TransactionDate":"20240910103131","SourceChannel":"SasaPay","DestinationChannel":"M-PESA","SasaPayTransactionCode":"SWEJ2ED3PONP2EU","LinkedTransactionCode":"","SasaPayTransactionID":"PR8173862","ThirdPartyTransactionCode":"SIA33R5H9H","RecipientAccountNumber":"0714011528","RecipientName":"DAVID MUASYA KISILU","MerchantAccountBalance":"7407.00"}
+
+
+{"MerchantRequestID":"72","CheckoutRequestID":"bb893654-83d1-4503-ae26-c9cd6f80e80d","ResultCode":"0","ResultDesc":"Transaction processed successfully.","MerchantCode":"222422","TransactionAmount":"10.00","TransactionCharge":"0.00","MerchantTransactionReference":"728","TransactionDate":"20240910103306","SourceChannel":"SasaPay","DestinationChannel":"M-PESA","SasaPayTransactionCode":"SWEJ2ED3POT5PY6","SasaPayTransactionID":"PR8173926","ThirdPartyTransactionCode":"SIA53R6X29","RecipientAccountNumber":"4098733","RecipientName":"","MerchantAccountBalance":"7397.00"}
+
+
+{"MerchantRequestID":"73","CheckoutRequestID":"1adc6507-2e91-42f6-aacf-65d9382946d9","ResultCode":"0","ResultDesc":"Transaction processed successfully.","MerchantCode":"222422","TransactionAmount":"1800.00","TransactionCharge":"19.00","MerchantTransactionReference":"732","TransactionDate":"20240910123457","SourceChannel":"SasaPay","DestinationChannel":"M-PESA","SasaPayTransactionCode":"SWEJ2ED3YW8ES5A","LinkedTransactionCode":"","SasaPayTransactionID":"PR8180485","ThirdPartyTransactionCode":"SIA24846PK","RecipientAccountNumber":"0727711504","RecipientName":"James ndungu njuguna","MerchantAccountBalance":"5578.00"}

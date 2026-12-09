@@ -1,0 +1,7 @@
+
+
+
+ {"Amount":29400,"MerchantCode": "222422"} -->{"status":true,"detail":"KES 29400.00 moved from Working to Utility control account."}
+
+
+ {"Amount":9990,"MerchantCode": "222422"} -->{"status":true,"detail":"KES 9990.00 moved from Working to Utility control account."}

@@ -1,4 +1,4 @@
-﻿import 'dart:convert';
+import 'dart:convert';
 import 'log.dart';
 import 'dart:math';
 import 'package:flutter/cupertino.dart';

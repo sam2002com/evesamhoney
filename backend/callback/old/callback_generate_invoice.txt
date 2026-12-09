@@ -1,0 +1,10 @@
+
+
+
+ {"status":true,"MerchantRequestID":"129","TransactionReference":"PR8325330","detail":"MPESA STK sent. Enter your PIN to complete transaction","CheckoutRequestID":"0b9e0c04-3b3d-4ac9-85b4-81293e3b5f1d","CustomerMessage":"1. GO TO 'LIPA NA MPESA' 2. SELECT 'PAY BILL' 3. ENTER BUSINESS NUMBER: 756756  4. ENTER ACCOUNT NUMBER: PR8325330  5. ENTER AMOUNT:1000 6. ENTER YOUR MPESA PIN AND PRESS OK"}
+
+
+ {"status":true,"MerchantRequestID":"130","TransactionReference":"PR8362773","detail":"MPESA STK sent. Enter your PIN to complete transaction","CheckoutRequestID":"78231832-fc28-4124-aea1-394c4b846192","CustomerMessage":"1. GO TO 'LIPA NA MPESA' 2. SELECT 'PAY BILL' 3. ENTER BUSINESS NUMBER: 756756  4. ENTER ACCOUNT NUMBER: PR8362773  5. ENTER AMOUNT:60000 6. ENTER YOUR MPESA PIN AND PRESS OK"}
+
+
+ {"status":true,"MerchantRequestID":"131","TransactionReference":"PR8363361","detail":"MPESA STK sent. Enter your PIN to complete transaction","CheckoutRequestID":"91cc7db1-663f-47fb-a967-3e5a1dd11830","CustomerMessage":"1. GO TO 'LIPA NA MPESA' 2. SELECT 'PAY BILL' 3. ENTER BUSINESS NUMBER: 756756  4. ENTER ACCOUNT NUMBER: PR8363361  5. ENTER AMOUNT:60000 6. ENTER YOUR MPESA PIN AND PRESS OK"}

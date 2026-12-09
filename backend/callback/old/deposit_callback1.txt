@@ -1,0 +1,115 @@
+
+
+
+{"MerchantRequestID":"86","CheckoutRequestID":"067bc402-73a9-48a9-97db-d8aff3fcb0fd","PaymentRequestID":"PR7901292","ResultCode":"0","ResultDesc":"Transaction processed successfully.","SourceChannel":"NCBA Bank","TransAmount":"100.00","BillRefNumber":"PR7901292","TransactionDate":"20240905065522","CustomerMobile":"254718531677","TransactionCode":"SPEJ2ECBFEI1M2J","ThirdPartyTransID":"IPSL-202409050656509cf250f8"}
+
+
+{"MerchantRequestID":"88","CheckoutRequestID":"3355934a-ea6b-4ea1-a686-10f237d2633c","PaymentRequestID":"PR7958548","ResultCode":"0","ResultDesc":"Transaction processed successfully.","SourceChannel":"M-PESA","TransAmount":"10.000000","BillRefNumber":"PR7958548","TransactionDate":"20240906130246","CustomerMobile":"254717383172","TransactionCode":"SPEJ2ECO0GL0621","ThirdPartyTransID":"SI68N24928"}
+
+
+{"PaymentMethod":"SasaPay","TransactionType":"C2B","TransID":"SPEJ2ECO0GL0621","TransTime":"20240906130303","TransAmount":"10.00","MerchantCode":"222422","MerchantName":"PettyCash Master","AccountName":"Evesam Technologies Limited","BusinessShortCode":"222422","BillRefNumber":"PR7958548","InvoiceNumber":"","OrgAccountBalance":"486.00","ThirdPartyTransID":"SI68N24928","MSISDN":"554ba4e0f6f27a5bb68adf2cbeeb268c092708b50b17eb45ea51e34476db84ff","CustomerMobile":"554ba4e0f6f27a5bb68adf2cbeeb268c092708b50b17eb45ea51e34476db84ff","FirstName":"EVERLYNE","MiddleName":null,"LastName":null,"FullName":"EVERLYNE None None","Narration":"667","MerchantRequestID":"88"}
+
+
+{"MerchantRequestID":"89","CheckoutRequestID":"f47404d7-d3c0-4fb8-a3e8-ab63377b1976","PaymentRequestID":"PR7962875","ResultCode":"0","ResultDesc":"Transaction processed successfully.","SourceChannel":"M-PESA","TransAmount":"100.000000","BillRefNumber":"PR7962875","TransactionDate":"20240906142930","CustomerMobile":"254717383172","TransactionCode":"SPEJ2ECO59O1SVI","ThirdPartyTransID":"SI69NFV3Q1"}
+
+
+{"PaymentMethod":"SasaPay","TransactionType":"C2B","TransID":"SPEJ2ECO59O1SVI","TransTime":"20240906142945","TransAmount":"100.00","MerchantCode":"222422","MerchantName":"PettyCash Master","AccountName":"Evesam Technologies Limited","BusinessShortCode":"222422","BillRefNumber":"PR7962875","InvoiceNumber":"","OrgAccountBalance":"586.00","ThirdPartyTransID":"SI69NFV3Q1","MSISDN":"554ba4e0f6f27a5bb68adf2cbeeb268c092708b50b17eb45ea51e34476db84ff","CustomerMobile":"554ba4e0f6f27a5bb68adf2cbeeb268c092708b50b17eb45ea51e34476db84ff","FirstName":"EVERLYNE","MiddleName":null,"LastName":null,"FullName":"EVERLYNE None None","Narration":"668","MerchantRequestID":"89"}
+
+
+{"PaymentMethod":"SasaPay","TransactionType":"C2B","TransID":"SPEJ2ECPE91QHNI","TransTime":"20240906162558","TransAmount":"10.00","MerchantCode":"222422","MerchantName":"PettyCash Master","AccountName":"Evesam Technologies Limited","BusinessShortCode":"222422","BillRefNumber":"PR7969806","InvoiceNumber":"","OrgAccountBalance":"596.00","ThirdPartyTransID":"SI66O40DXM","MSISDN":"993ec332cf4cfa45d42ec0674258910a2f84ff0ab572c4e77a9754f735836c21","CustomerMobile":"993ec332cf4cfa45d42ec0674258910a2f84ff0ab572c4e77a9754f735836c21","FirstName":"SAMUEL","MiddleName":null,"LastName":null,"FullName":"SAMUEL None None","Narration":"669","MerchantRequestID":"90"}
+
+
+{"MerchantRequestID":"90","CheckoutRequestID":"244e5005-f5e7-4595-b659-6edf6f05d381","PaymentRequestID":"PR7969806","ResultCode":"0","ResultDesc":"Transaction processed successfully.","SourceChannel":"M-PESA","TransAmount":"10.000000","BillRefNumber":"PR7969806","TransactionDate":"20240906162548","CustomerMobile":"254723628106","TransactionCode":"SPEJ2ECPE91QHNI","ThirdPartyTransID":"SI66O40DXM"}
+
+
+{"PaymentMethod":"SasaPay","TransactionType":"C2B","TransID":"SPEJ2ECPI5Y8W5O","TransTime":"20240906171019","TransAmount":"10.00","MerchantCode":"222422","MerchantName":"PettyCash Master","AccountName":"Evesam Technologies Limited","BusinessShortCode":"222422","BillRefNumber":"PR7972524","InvoiceNumber":"","OrgAccountBalance":"606.00","ThirdPartyTransID":"SI68ODPPJC","MSISDN":"993ec332cf4cfa45d42ec0674258910a2f84ff0ab572c4e77a9754f735836c21","CustomerMobile":"993ec332cf4cfa45d42ec0674258910a2f84ff0ab572c4e77a9754f735836c21","FirstName":"SAMUEL","MiddleName":null,"LastName":null,"FullName":"SAMUEL None None","Narration":"670","MerchantRequestID":"91"}
+
+
+{"MerchantRequestID":"91","CheckoutRequestID":"47c1a2fa-8043-4a96-974b-e66909e2fe77","PaymentRequestID":"PR7972524","ResultCode":"0","ResultDesc":"Transaction processed successfully.","SourceChannel":"M-PESA","TransAmount":"10.000000","BillRefNumber":"PR7972524","TransactionDate":"20240906171010","CustomerMobile":"254723628106","TransactionCode":"SPEJ2ECPI5Y8W5O","ThirdPartyTransID":"SI68ODPPJC"}
+
+
+{"PaymentMethod":"SasaPay","TransactionType":"C2B","TransID":"SPEJ2EC0X9VEKGN","TransTime":"20240907065912","TransAmount":"10.00","MerchantCode":"222422","MerchantName":"PettyCash Master","AccountName":"Evesam Technologies Limited","BusinessShortCode":"222422","BillRefNumber":"PR7993721","InvoiceNumber":"","OrgAccountBalance":"616.00","ThirdPartyTransID":"SI71PU7TC3","MSISDN":"ecf5b3a0cb326572a9d5f546987802b43e6a0c7a319afd8bc864197ef0407683","CustomerMobile":"ecf5b3a0cb326572a9d5f546987802b43e6a0c7a319afd8bc864197ef0407683","FirstName":"James","MiddleName":null,"LastName":null,"FullName":"James None None","Narration":"673","MerchantRequestID":"94"}
+
+
+{"MerchantRequestID":"94","CheckoutRequestID":"5a2bd537-9c87-49bf-bbe5-59b685dea274","PaymentRequestID":"PR7993721","ResultCode":"0","ResultDesc":"Transaction processed successfully.","SourceChannel":"M-PESA","TransAmount":"10.000000","BillRefNumber":"PR7993721","TransactionDate":"20240907065858","CustomerMobile":"254727711504","TransactionCode":"SPEJ2EC0X9VEKGN","ThirdPartyTransID":"SI71PU7TC3"}
+
+
+{"MerchantRequestID":"95","CheckoutRequestID":"e8b64544-c27e-4e1d-a1e2-70adb9f1ff9b","PaymentRequestID":"PR8035172","ResultCode":"0","ResultDesc":"Transaction processed successfully.","SourceChannel":"M-PESA","TransAmount":"200.000000","BillRefNumber":"PR8035172","TransactionDate":"20240907184439","CustomerMobile":"254720672582","TransactionCode":"SPEJ2EC2GQA0VPK","ThirdPartyTransID":"SI70SZLI9Y"}
+
+
+{"PaymentMethod":"SasaPay","TransactionType":"C2B","TransID":"SPEJ2EC2GQA0VPK","TransTime":"20240907184452","TransAmount":"200.00","MerchantCode":"222422","MerchantName":"PettyCash Master","AccountName":"Evesam Technologies Limited","BusinessShortCode":"222422","BillRefNumber":"PR8035172","InvoiceNumber":"","OrgAccountBalance":"716.00","ThirdPartyTransID":"SI70SZLI9Y","MSISDN":"5c091eff128f3661ee9ec8f45182aee0a9a7f5cf8228b9fccd5e85429a95dca6","CustomerMobile":"5c091eff128f3661ee9ec8f45182aee0a9a7f5cf8228b9fccd5e85429a95dca6","FirstName":"PAUL","MiddleName":null,"LastName":null,"FullName":"PAUL None None","Narration":"675","MerchantRequestID":"95"}
+
+
+{"PaymentMethod":"SasaPay","TransactionType":"C2B","TransID":"SPEJ2EDEN7MEZT2","TransTime":"20240908141106","TransAmount":"20.00","MerchantCode":"222422","MerchantName":"PettyCash Master","AccountName":"Evesam Technologies Limited","BusinessShortCode":"222422","BillRefNumber":"PR8074359","InvoiceNumber":"","OrgAccountBalance":"496.00","ThirdPartyTransID":"SI82VILRBO","MSISDN":"ecf5b3a0cb326572a9d5f546987802b43e6a0c7a319afd8bc864197ef0407683","CustomerMobile":"ecf5b3a0cb326572a9d5f546987802b43e6a0c7a319afd8bc864197ef0407683","FirstName":"James","MiddleName":null,"LastName":null,"FullName":"James None None","Narration":"683","MerchantRequestID":"97"}
+
+
+{"MerchantRequestID":"97","CheckoutRequestID":"d678b329-dda0-409e-a8a3-a473381f81dc","PaymentRequestID":"PR8074359","ResultCode":"0","ResultDesc":"Transaction processed successfully.","SourceChannel":"M-PESA","TransAmount":"20.000000","BillRefNumber":"PR8074359","TransactionDate":"20240908141055","CustomerMobile":"254727711504","TransactionCode":"SPEJ2EDEN7MEZT2","ThirdPartyTransID":"SI82VILRBO"}
+
+
+{"MerchantRequestID":"98","CheckoutRequestID":"214e8e09-fa0a-4565-953a-cb8f38922bac","PaymentRequestID":"PR8097722","ResultCode":"0","ResultDesc":"Transaction processed successfully.","SourceChannel":"M-PESA","TransAmount":"1000.000000","BillRefNumber":"PR8097722","TransactionDate":"20240908201010","CustomerMobile":"254717383172","TransactionCode":"SPEJ2EDFFQH1DVI","ThirdPartyTransID":"SI88X0MP2Q"}
+
+
+{"PaymentMethod":"SasaPay","TransactionType":"C2B","TransID":"SPEJ2EDFFQH1DVI","TransTime":"20240908201021","TransAmount":"1000.00","MerchantCode":"222422","MerchantName":"PettyCash Master","AccountName":"Evesam Technologies Limited","BusinessShortCode":"222422","BillRefNumber":"PR8097722","InvoiceNumber":"","OrgAccountBalance":"1486.00","ThirdPartyTransID":"SI88X0MP2Q","MSISDN":"554ba4e0f6f27a5bb68adf2cbeeb268c092708b50b17eb45ea51e34476db84ff","CustomerMobile":"554ba4e0f6f27a5bb68adf2cbeeb268c092708b50b17eb45ea51e34476db84ff","FirstName":"EVERLYNE","MiddleName":null,"LastName":null,"FullName":"EVERLYNE None None","Narration":"685","MerchantRequestID":"98"}
+
+
+{"MerchantRequestID":"99","CheckoutRequestID":"83ec6b3c-0294-4368-805a-982870b908fc","PaymentRequestID":"PR8113753","ResultCode":"0","ResultDesc":"Transaction processed successfully.","SourceChannel":"M-PESA","TransAmount":"50.000000","BillRefNumber":"PR8113753","TransactionDate":"20240909092710","CustomerMobile":"254790346649","TransactionCode":"SPEJ2EDQTDKQM9U","ThirdPartyTransID":"SI94YE86XO"}
+
+
+{"PaymentMethod":"SasaPay","TransactionType":"C2B","TransID":"SPEJ2EDQTDKQM9U","TransTime":"20240909092720","TransAmount":"50.00","MerchantCode":"222422","MerchantName":"PettyCash Master","AccountName":"Evesam Technologies Limited","BusinessShortCode":"222422","BillRefNumber":"PR8113753","InvoiceNumber":"","OrgAccountBalance":"1129.00","ThirdPartyTransID":"SI94YE86XO","MSISDN":"dd01270e5f864e2195223250fcaa6ff0250ce66b6a4f5772a51d27b053e32e9f","CustomerMobile":"dd01270e5f864e2195223250fcaa6ff0250ce66b6a4f5772a51d27b053e32e9f","FirstName":"Emmanuel","MiddleName":null,"LastName":null,"FullName":"Emmanuel None None","Narration":"687","MerchantRequestID":"99"}
+
+
+{"PaymentMethod":"SasaPay","TransactionType":"C2B","TransID":"SPEJ2EDQYUIQ7H4","TransTime":"20240909104628","TransAmount":"400.00","MerchantCode":"222422","MerchantName":"PettyCash Master","AccountName":"Evesam Technologies Limited","BusinessShortCode":"222422","BillRefNumber":"PR8116936","InvoiceNumber":"","OrgAccountBalance":"1479.00","ThirdPartyTransID":"SI90YPEYYO","MSISDN":"19f5de9eb9bc452d8c448d0f7c5730963df1b9c73604d240e93e44a78e164d80","CustomerMobile":"19f5de9eb9bc452d8c448d0f7c5730963df1b9c73604d240e93e44a78e164d80","FirstName":"MAXWEL","MiddleName":null,"LastName":null,"FullName":"MAXWEL None None","Narration":"690","MerchantRequestID":"100"}
+
+
+{"MerchantRequestID":"100","CheckoutRequestID":"0bdd48c3-927a-4642-9f3e-0dfc629ababe","PaymentRequestID":"PR8116936","ResultCode":"0","ResultDesc":"Transaction processed successfully.","SourceChannel":"M-PESA","TransAmount":"400.000000","BillRefNumber":"PR8116936","TransactionDate":"20240909104606","CustomerMobile":"254722851631","TransactionCode":"SPEJ2EDQYUIQ7H4","ThirdPartyTransID":"SI90YPEYYO"}
+
+
+{"MerchantRequestID":"101","CheckoutRequestID":"549edfae-1c7e-4e84-9667-9a29c65a88b4","PaymentRequestID":"PR8124029","ResultCode":"0","ResultDesc":"Transaction processed successfully.","SourceChannel":"M-PESA","TransAmount":"50.000000","BillRefNumber":"PR8124029","TransactionDate":"20240909132254","CustomerMobile":"254723628106","TransactionCode":"SPEJ2EDRBJ699WG","ThirdPartyTransID":"SI97ZB3F4J"}
+
+
+{"PaymentMethod":"SasaPay","TransactionType":"C2B","TransID":"SPEJ2EDRBJ699WG","TransTime":"20240909132303","TransAmount":"50.00","MerchantCode":"222422","MerchantName":"PettyCash Master","AccountName":"Evesam Technologies Limited","BusinessShortCode":"222422","BillRefNumber":"PR8124029","InvoiceNumber":"","OrgAccountBalance":"1409.00","ThirdPartyTransID":"SI97ZB3F4J","MSISDN":"993ec332cf4cfa45d42ec0674258910a2f84ff0ab572c4e77a9754f735836c21","CustomerMobile":"993ec332cf4cfa45d42ec0674258910a2f84ff0ab572c4e77a9754f735836c21","FirstName":"SAMUEL","MiddleName":null,"LastName":null,"FullName":"SAMUEL None None","Narration":"697","MerchantRequestID":"101"}
+
+
+{"PaymentMethod":"SasaPay","TransactionType":"C2B","TransID":"SPEJ2EDRFAONCX7","TransTime":"20240909140434","TransAmount":"60000.00","MerchantCode":"222422","MerchantName":"PettyCash Master","AccountName":"Evesam Technologies Limited","BusinessShortCode":"222422","BillRefNumber":"PR8126099","InvoiceNumber":"","OrgAccountBalance":"61389.00","ThirdPartyTransID":"SI91ZHCZGL","MSISDN":"ecf5b3a0cb326572a9d5f546987802b43e6a0c7a319afd8bc864197ef0407683","CustomerMobile":"ecf5b3a0cb326572a9d5f546987802b43e6a0c7a319afd8bc864197ef0407683","FirstName":"James","MiddleName":null,"LastName":null,"FullName":"James None None","Narration":"700","MerchantRequestID":"102"}
+
+
+{"MerchantRequestID":"102","CheckoutRequestID":"5e905548-8ca7-4c7a-abce-bbda1238040a","PaymentRequestID":"PR8126099","ResultCode":"0","ResultDesc":"Transaction processed successfully.","SourceChannel":"M-PESA","TransAmount":"60000.000000","BillRefNumber":"PR8126099","TransactionDate":"20240909140425","CustomerMobile":"254727711504","TransactionCode":"SPEJ2EDRFAONCX7","ThirdPartyTransID":"SI91ZHCZGL"}
+
+
+{"MerchantRequestID":"103","CheckoutRequestID":"ea8b5829-153c-405d-9948-f5a697b0bd82","PaymentRequestID":"PR8128098","ResultCode":"0","ResultDesc":"Transaction processed successfully.","SourceChannel":"M-PESA","TransAmount":"700.000000","BillRefNumber":"PR8128098","TransactionDate":"20240909144156","CustomerMobile":"254727711504","TransactionCode":"SPEJ2EDRG01GSWY","ThirdPartyTransID":"SI92ZNL7U6"}
+
+
+{"PaymentMethod":"SasaPay","TransactionType":"C2B","TransID":"SPEJ2EDRG01GSWY","TransTime":"20240909144205","TransAmount":"700.00","MerchantCode":"222422","MerchantName":"PettyCash Master","AccountName":"Evesam Technologies Limited","BusinessShortCode":"222422","BillRefNumber":"PR8128098","InvoiceNumber":"","OrgAccountBalance":"2680.00","ThirdPartyTransID":"SI92ZNL7U6","MSISDN":"ecf5b3a0cb326572a9d5f546987802b43e6a0c7a319afd8bc864197ef0407683","CustomerMobile":"ecf5b3a0cb326572a9d5f546987802b43e6a0c7a319afd8bc864197ef0407683","FirstName":"James","MiddleName":null,"LastName":null,"FullName":"James None None","Narration":"705","MerchantRequestID":"103"}
+
+
+{"PaymentMethod":"SasaPay","TransactionType":"C2B","TransID":"SPEJ2EDRVJQ5VW8","TransTime":"20240909175811","TransAmount":"100.00","MerchantCode":"222422","MerchantName":"PettyCash Master","AccountName":"Evesam Technologies Limited","BusinessShortCode":"222422","BillRefNumber":"PR8142483","InvoiceNumber":"","OrgAccountBalance":"1719.00","ThirdPartyTransID":"SI941RLY56","MSISDN":"ecf5b3a0cb326572a9d5f546987802b43e6a0c7a319afd8bc864197ef0407683","CustomerMobile":"ecf5b3a0cb326572a9d5f546987802b43e6a0c7a319afd8bc864197ef0407683","FirstName":"James","MiddleName":null,"LastName":null,"FullName":"James None None","Narration":"708","MerchantRequestID":"104"}
+
+
+{"MerchantRequestID":"105","CheckoutRequestID":"4ceaabbf-01f1-4cf1-9d06-e7eeea64dbb7","PaymentRequestID":"PR8149232","ResultCode":"0","ResultDesc":"Transaction processed successfully.","SourceChannel":"M-PESA","TransAmount":"20.000000","BillRefNumber":"PR8149232","TransactionDate":"20240909191747","CustomerMobile":"254723628106","TransactionCode":"SPEJ2EDR2VFR91P","ThirdPartyTransID":"SI9421UL78"}
+
+
+{"PaymentMethod":"SasaPay","TransactionType":"C2B","TransID":"SPEJ2EDR2VFR91P","TransTime":"20240909191755","TransAmount":"20.00","MerchantCode":"222422","MerchantName":"PettyCash Master","AccountName":"Evesam Technologies Limited","BusinessShortCode":"222422","BillRefNumber":"PR8149232","InvoiceNumber":"","OrgAccountBalance":"1552.00","ThirdPartyTransID":"SI9421UL78","MSISDN":"993ec332cf4cfa45d42ec0674258910a2f84ff0ab572c4e77a9754f735836c21","CustomerMobile":"993ec332cf4cfa45d42ec0674258910a2f84ff0ab572c4e77a9754f735836c21","FirstName":"SAMUEL","MiddleName":null,"LastName":null,"FullName":"SAMUEL None None","Narration":"710","MerchantRequestID":"105"}
+
+
+{"MerchantRequestID":"106","CheckoutRequestID":"a75aa1f7-d3fc-43d3-9f57-bf768ada0b3f","PaymentRequestID":"PR8153726","ResultCode":"0","ResultDesc":"Transaction processed successfully.","SourceChannel":"M-PESA","TransAmount":"50.000000","BillRefNumber":"PR8153726","TransactionDate":"20240909205630","CustomerMobile":"254723628106","TransactionCode":"SPEJ2EDR8807KNX","ThirdPartyTransID":"SI9526Z7L9"}
+
+
+{"PaymentMethod":"SasaPay","TransactionType":"C2B","TransID":"SPEJ2EDR8807KNX","TransTime":"20240909205638","TransAmount":"50.00","MerchantCode":"222422","MerchantName":"PettyCash Master","AccountName":"Evesam Technologies Limited","BusinessShortCode":"222422","BillRefNumber":"PR8153726","InvoiceNumber":"","OrgAccountBalance":"1592.00","ThirdPartyTransID":"SI9526Z7L9","MSISDN":"993ec332cf4cfa45d42ec0674258910a2f84ff0ab572c4e77a9754f735836c21","CustomerMobile":"993ec332cf4cfa45d42ec0674258910a2f84ff0ab572c4e77a9754f735836c21","FirstName":"SAMUEL","MiddleName":null,"LastName":null,"FullName":"SAMUEL None None","Narration":"712","MerchantRequestID":"106"}
+
+
+{"PaymentMethod":"SasaPay","TransactionType":"C2B","TransID":"SPEJ2ED3OOOW29W","TransTime":"20240910101242","TransAmount":"4000.00","MerchantCode":"222422","MerchantName":"PettyCash Master","AccountName":"Evesam Technologies Limited","BusinessShortCode":"222422","BillRefNumber":"PR8172920","InvoiceNumber":"","OrgAccountBalance":"5472.00","ThirdPartyTransID":"SIA33O11LN","MSISDN":"1cabb1160dec9031572c7cb171f356dc8cdbedb4bee4d1e72d1365e984caaff8","CustomerMobile":"1cabb1160dec9031572c7cb171f356dc8cdbedb4bee4d1e72d1365e984caaff8","FirstName":"Paul","MiddleName":null,"LastName":null,"FullName":"Paul None None","Narration":"723","MerchantRequestID":"109"}
+
+
+{"MerchantRequestID":"109","CheckoutRequestID":"2faca005-753b-4971-aa86-07daa0f36372","PaymentRequestID":"PR8172920","ResultCode":"0","ResultDesc":"Transaction processed successfully.","SourceChannel":"M-PESA","TransAmount":"4000.000000","BillRefNumber":"PR8172920","TransactionDate":"20240910101228","CustomerMobile":"254716556891","TransactionCode":"SPEJ2ED3OOOW29W","ThirdPartyTransID":"SIA33O11LN"}
+
+
+{"PaymentMethod":"SasaPay","TransactionType":"C2B","TransID":"SPEJ2ED3O5CFDW9","TransTime":"20240910102249","TransAmount":"30000.00","MerchantCode":"222422","MerchantName":"PettyCash Master","AccountName":"Evesam Technologies Limited","BusinessShortCode":"222422","BillRefNumber":"PR8173404","InvoiceNumber":"","OrgAccountBalance":"35472.00","ThirdPartyTransID":"SIA03PGPJM","MSISDN":"ecf5b3a0cb326572a9d5f546987802b43e6a0c7a319afd8bc864197ef0407683","CustomerMobile":"ecf5b3a0cb326572a9d5f546987802b43e6a0c7a319afd8bc864197ef0407683","FirstName":"James","MiddleName":null,"LastName":null,"FullName":"James None None","Narration":"724","MerchantRequestID":"110"}
+
+
+{"MerchantRequestID":"110","CheckoutRequestID":"9ad7bd00-5986-4dc0-80fd-5bc9a34b9f20","PaymentRequestID":"PR8173404","ResultCode":"0","ResultDesc":"Transaction processed successfully.","SourceChannel":"M-PESA","TransAmount":"30000.000000","BillRefNumber":"PR8173404","TransactionDate":"20240910102237","CustomerMobile":"254727711504","TransactionCode":"SPEJ2ED3O5CFDW9","ThirdPartyTransID":"SIA03PGPJM"}
+
+
+{"MerchantRequestID":"111","CheckoutRequestID":"166532f1-7ca5-47c7-a8b8-10e82b57d70d","PaymentRequestID":"PR8188232","ResultCode":"0","ResultDesc":"Transaction processed successfully.","SourceChannel":"M-PESA","TransAmount":"5000.000000","BillRefNumber":"111","TransactionDate":"20240910143202","CustomerMobile":"254716556891","TransactionCode":"SPEJ2ED37YWXIRS","ThirdPartyTransID":"SIA74P9PFJ"}
+
+
+{"PaymentMethod":"SasaPay","TransactionType":"C2B","TransID":"SPEJ2ED37YWXIRS","TransTime":"20240910143219","TransAmount":"5000.00","MerchantCode":"222422","MerchantName":"PettyCash Master","AccountName":"Evesam Technologies Limited","BusinessShortCode":"222422","BillRefNumber":"111","InvoiceNumber":"","OrgAccountBalance":"10578.00","ThirdPartyTransID":"SIA74P9PFJ","MSISDN":"1cabb1160dec9031572c7cb171f356dc8cdbedb4bee4d1e72d1365e984caaff8","CustomerMobile":"1cabb1160dec9031572c7cb171f356dc8cdbedb4bee4d1e72d1365e984caaff8","FirstName":"Paul","MiddleName":null,"LastName":null,"FullName":"Paul None None","Narration":"733","MerchantRequestID":"111"}

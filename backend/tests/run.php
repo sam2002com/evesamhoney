@@ -1,0 +1,55 @@
+<?php
+/* Minimal test runner. Usage: php backend/tests/run.php [name-filter]
+   Runs every tests/*_test.php; each function test_* is one test. Always uses the TEST database
+   (EHMS_TEST_DB, default evesamhoney_test) and refuses to run against any other. */
+if (php_sapi_name() !== 'cli') { exit; }
+putenv('EHMS_DB_NAME=' . (getenv('EHMS_TEST_DB') ?: 'evesamhoney_test'));
+chdir(dirname(__DIR__));
+require_once 'include/dbinfo.inc.php';
+require_once 'include/honey.php';
+
+$dbname = honey_db()->query("select database()")->fetch_row()[0];
+if (!preg_match('/_test$/', (string)$dbname)) { fwrite(STDERR, "Refusing to run against '$dbname': not a _test database\n"); exit(2); }
+
+class TestFailure extends Exception {}
+function assert_true($c, $msg = 'expected true') { if (!$c) { throw new TestFailure($msg); } }
+function assert_eq($exp, $act, $msg = '')
+{
+	if ($exp != $act || (is_null($exp) !== is_null($act))) {
+		throw new TestFailure(($msg ? "$msg: " : '') . 'expected ' . var_export($exp, true) . ', got ' . var_export($act, true));
+	}
+}
+function assert_throws($fn, $contains = '')
+{
+	try { $fn(); } catch (Throwable $e) {
+		if ($contains !== '' && stripos($e->getMessage(), $contains) === false) { throw new TestFailure("exception '" . $e->getMessage() . "' does not contain '$contains'"); }
+		return;
+	}
+	throw new TestFailure('expected an exception' . ($contains !== '' ? " containing '$contains'" : ''));
+}
+
+/* Empty the honey tables between tests (test database only). */
+function reset_honey()
+{
+	$db = honey_db();
+	$db->query("SET FOREIGN_KEY_CHECKS=0");
+	foreach (array('honey_harvest', 'beehive_stage_log', 'beehive', 'apiary', 'farm', 'farmer') as $t) { $db->query("TRUNCATE TABLE `$t`"); }
+	$db->query("SET FOREIGN_KEY_CHECKS=1");
+}
+
+$filter = isset($argv[1]) ? $argv[1] : '';
+$pass = 0; $fail = 0; $failures = array();
+foreach (glob(__DIR__ . '/*_test.php') as $file) {
+	$before = get_defined_functions()['user'];
+	require_once $file;
+	$new = array_diff(get_defined_functions()['user'], $before);
+	foreach ($new as $fn) {
+		if (strpos($fn, 'test_') !== 0 || ($filter !== '' && stripos($fn, $filter) === false)) { continue; }
+		reset_honey();
+		try { $fn(); $pass++; echo "  ok   $fn\n"; }
+		catch (Throwable $e) { $fail++; $failures[] = "$fn: " . $e->getMessage(); echo "  FAIL $fn\n"; }
+	}
+}
+echo "\n$pass passed, $fail failed (database: $dbname)\n";
+foreach ($failures as $f) { echo " - $f\n"; }
+exit($fail ? 1 : 0);

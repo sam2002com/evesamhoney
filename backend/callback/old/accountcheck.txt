@@ -1,0 +1,7 @@
+
+
+
+ {"status":false,"detail":"Invalid Account","account_details":{"channel_code":"68","channel_name":"Equity Bank","account_number":"765826443","account_name":"AC01"}}
+
+
+ {"status":true,"detail":"Account Validation Results","account_details":{"channel_code":"68","channel_name":"Equity Bank","account_number":"0610194966977","account_name":"CYPRIAN ONDIBA TONGI"}}

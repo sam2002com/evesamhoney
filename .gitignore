@@ -79,3 +79,14 @@ git/
 # including production's and a root one. Not on the server (404), and not
 # something to publish either.
 appi/find_database.php
+
+# EHMS
+.claude/
+backend/config/config.local.php
+backend/include/payment_config_key.php
+backend/include/paypal_config_legacy.php
+backend/media/
+backend/appi/uploads/
+backend/error_log
+_secrets.py
+build/

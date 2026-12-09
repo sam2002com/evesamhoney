@@ -1,0 +1,40 @@
+
+
+
+ Move money --> {"Amount":10,"MerchantCode": "222422"} --> {"status":true,"detail":"KES 10.00 moved from Working to Utility control account."}
+
+
+ Move money --> {"Amount":100,"MerchantCode": "222422"} --> {"status":false,"detail":"Insufficient balance to move KES100.00, Available balance is KES 90.000000"}
+
+
+ Move money --> {"Amount":10,"MerchantCode": "222422"} --> {"status":true,"detail":"KES 10.00 moved from Working to Utility control account."}
+
+
+ Move money --> {"Amount":10,"MerchantCode": "222422"} --> {"status":true,"detail":"KES 10.00 moved from Working to Utility control account."}
+
+
+ Move money --> {"Amount":10,"MerchantCode": "222422"} --> {"status":true,"detail":"KES 10.00 moved from Working to Utility control account."}
+
+
+ Move money --> {"Amount":200,"MerchantCode": "222422"} --> {"status":false,"detail":"Insufficient balance to move KES200.00, Available balance is KES 70.000000"}
+
+
+ Move money --> {"Amount":20,"MerchantCode": "222422"} --> {"status":true,"detail":"KES 20.00 moved from Working to Utility control account."}
+
+
+ Move money --> {"Amount":50,"MerchantCode": "222422"} --> {"status":true,"detail":"KES 50.00 moved from Working to Utility control account."}
+
+
+ Move money --> {"Amount":50,"MerchantCode": "222422"} --> {"status":false,"detail":"Insufficient balance to move KES50.00, Available balance is KES 0.000000"}
+
+
+ Move money --> {"Amount":60000,"MerchantCode": "222422"} --> {"status":true,"detail":"KES 60000.00 moved from Working to Utility control account."}
+
+
+ Move money --> {"Amount":700,"MerchantCode": "222422"} --> {"status":true,"detail":"KES 700.00 moved from Working to Utility control account."}
+
+
+ Move money --> {"Amount":100,"MerchantCode": "222422"} --> {"status":true,"detail":"KES 100.00 moved from Working to Utility control account."}
+
+
+ Move money --> {"Amount":4000,"MerchantCode": "222422"} --> {"status":false,"detail":"Insufficient balance to move KES4000.00, Available balance is KES 0.000000"}

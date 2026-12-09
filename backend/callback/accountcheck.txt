@@ -1,0 +1,67 @@
+
+
+
+ {"status":false,"message":"Invalida date provided","details":{"NetworkCode":["The network code field is required."],"AccountNumber":["The account number field is required."]}}
+
+
+ {"status":false,"message":"Invalida date provided","details":{"NetworkCode":["The network code field is required."],"AccountNumber":["The account number field is required."]}}
+
+
+ {"status":false,"message":"Invalida date provided","details":{"NetworkCode":["The network code field is required."],"AccountNumber":["The account number field is required."]}}
+
+
+ {"status":false,"message":"Invalida date provided","details":{"NetworkCode":["The network code field is required."],"AccountNumber":["The account number field is required."]}}
+
+
+ {"status":false,"message":"Invalida date provided","details":{"NetworkCode":["The network code field is required."],"AccountNumber":["The account number field is required."]}}
+
+
+ {"status":false,"message":"Invalida date provided","details":{"NetworkCode":["The network code field is required."],"AccountNumber":["The account number field is required."]}}
+
+
+ {"status":false,"message":"Invalida date provided","details":{"NetworkCode":["The network code field is required."],"AccountNumber":["The account number field is required."]}}
+
+
+ {"status":false,"message":"Invalida date provided","details":{"NetworkCode":["The network code field is required."],"AccountNumber":["The account number field is required."]}}
+
+
+ {"status":false,"message":"Invalida date provided","details":{"NetworkCode":["The network code field is required."],"AccountNumber":["The account number field is required."]}}
+
+
+ {"status":false,"message":"Invalida date provided","details":{"NetworkCode":["The network code field is required."],"AccountNumber":["The account number field is required."]}}
+
+
+ {"status":false,"message":"Invalida date provided","details":{"NetworkCode":["The network code field is required."],"AccountNumber":["The account number field is required."]}}
+
+
+ {"status":false,"message":"Invalida date provided","details":{"NetworkCode":["The network code field is required."],"AccountNumber":["The account number field is required."]}}
+
+
+ {"status":false,"message":"Invalida date provided","details":{"NetworkCode":["The network code field is required."],"AccountNumber":["The account number field is required."]}}
+
+
+ {"status":false,"message":"Invalida date provided","details":{"NetworkCode":["The network code field is required."],"AccountNumber":["The account number field is required."]}}
+
+
+ {"status":false,"message":"Invalida date provided","details":{"NetworkCode":["The network code field is required."],"AccountNumber":["The account number field is required."]}}
+
+
+ {"status":false,"message":"Invalida date provided","details":{"NetworkCode":["The network code field is required."],"AccountNumber":["The account number field is required."]}}
+
+
+ {"status":false,"message":"Invalida date provided","details":{"NetworkCode":["The network code field is required."],"AccountNumber":["The account number field is required."]}}
+
+
+ {"status":false,"message":"Invalida date provided","details":{"NetworkCode":["The network code field is required."],"AccountNumber":["The account number field is required."]}}
+
+
+ {"status":false,"message":"Invalida date provided","details":{"NetworkCode":["The network code field is required."],"AccountNumber":["The account number field is required."]}}
+
+
+ {"status":false,"message":"Invalida date provided","details":{"NetworkCode":["The network code field is required."],"AccountNumber":["The account number field is required."]}}
+
+
+ {"status":false,"message":"Invalida date provided","details":{"NetworkCode":["The network code field is required."],"AccountNumber":["The account number field is required."]}}
+
+
+ {"status":false,"message":"Invalida date provided","details":{"NetworkCode":["The network code field is required."],"AccountNumber":["The account number field is required."]}}

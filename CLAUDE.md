@@ -1,4 +1,4 @@
-﻿## Cost and Context Optimization
+## Cost and Context Optimization
 
 Always optimize for minimal token and context usage.
 
