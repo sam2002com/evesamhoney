@@ -40,10 +40,13 @@ function reset_honey()
 
 $filter = isset($argv[1]) ? $argv[1] : '';
 $pass = 0; $fail = 0; $failures = array();
+$groups = array();
 foreach (glob(__DIR__ . '/*_test.php') as $file) {
 	$before = get_defined_functions()['user'];
 	require_once $file;
-	$new = array_diff(get_defined_functions()['user'], $before);
+	$groups[] = array_diff(get_defined_functions()['user'], $before);
+}
+foreach ($groups as $new) {
 	foreach ($new as $fn) {
 		if (strpos($fn, 'test_') !== 0 || ($filter !== '' && stripos($fn, $filter) === false)) { continue; }
 		reset_honey();

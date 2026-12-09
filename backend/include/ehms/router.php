@@ -66,7 +66,7 @@ function ehms_route_farmers($actor, $method, $parts, $headers, $query, $body, $p
 	if (count($parts) === 1) {                                          // /v1/farmers
 		if ($method === 'GET') {
 			ehms_require($actor, 'farmer', 'read', $ip);
-			list($rows, $meta) = ehms_farmer_list($actor, ehms_page(@$query['page']), ehms_per_page(@$query['per_page']));
+			list($rows, $meta) = ehms_farmer_list($actor, ehms_page(@$query['page']), ehms_per_page(@$query['per_page']), @$query['q'], @$query['status']);
 			return ehms_resp(200, array('data' => $rows, 'meta' => $meta));
 		}
 		if ($method === 'POST') {
@@ -81,9 +81,22 @@ function ehms_route_farmers($actor, $method, $parts, $headers, $query, $body, $p
 		throw new ApiError(405, 'method_not_allowed', 'Use GET or POST.');
 	}
 	if (count($parts) === 2) {                                          // /v1/farmers/{uuid}
-		if ($method !== 'GET') { throw new ApiError(405, 'method_not_allowed', 'Use GET.'); }
-		ehms_require($actor, 'farmer', 'read', $ip);
-		return ehms_resp(200, array('data' => ehms_farmer_view(ehms_farmer_get($actor, $parts[1]))));
+		if ($method === 'GET') {
+			ehms_require($actor, 'farmer', 'read', $ip);
+			return ehms_resp(200, array('data' => ehms_farmer_detail(ehms_farmer_get($actor, $parts[1]))));
+		}
+		if ($method === 'PATCH') {
+			ehms_require($actor, 'farmer', 'update', $ip);
+			if (!is_array($body)) { throw new ApiError(400, 'invalid_body', 'The request body must be a JSON object.'); }
+			return ehms_resp(200, array('data' => ehms_farmer_detail(ehms_farmer_update($actor, $parts[1], $body, $ip))));
+		}
+		throw new ApiError(405, 'method_not_allowed', 'Use GET or PATCH.');
+	}
+	if (count($parts) === 3 && ($parts[2] === 'deactivate' || $parts[2] === 'reactivate')) {
+		if ($method !== 'POST') { throw new ApiError(405, 'method_not_allowed', 'Use POST.'); }
+		ehms_require($actor, 'farmer', 'deactivate', $ip);
+		$f = ehms_farmer_set_status($actor, $parts[1], $parts[2] === 'deactivate' ? 'inactive' : 'active', $ip);
+		return ehms_resp(200, array('data' => ehms_farmer_detail($f)));
 	}
 	throw new ApiError(404, 'not_found', 'Unknown endpoint.');
 }

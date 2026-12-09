@@ -38,9 +38,17 @@ function ehms_farmer_view($r)
 
 const EHMS_FARMER_COLS = "f.id,f.uuid,f.farmer_no,f.name,f.email,f.mobile,f.registered_on,f.status";
 
-function ehms_farmer_list($actor, $page, $perPage)
+function ehms_farmer_list($actor, $page, $perPage, $q = '', $status = '')
 {
 	list($scope, $p) = ehms_farmer_scope($actor);
+	$q = trim((string)$q);
+	if ($q !== '') {
+		$like = '%' . str_replace(array('\\', '%', '_'), array('\\\\', '\\%', '\\_'), $q) . '%';
+		$nm = ehms_normalise_mobile($q);
+		$scope .= " and (f.name like ? or f.farmer_no like ? or f.mobile like ? or f.email like ? or f.mobile=?)";
+		$p = array_merge($p, array($like, $like, $like, $like, $nm === null ? '' : $nm));
+	}
+	if ($status === 'active' || $status === 'inactive') { $scope .= " and f.status=?"; $p[] = $status; }
 	$total = (int)hone("select count(*) c from farmer f where 1=1 $scope", $p)['c'];
 	$rows = hq("select " . EHMS_FARMER_COLS . " from farmer f where 1=1 $scope order by f.name, f.id limit " . (int)$perPage . " offset " . (int)(($page - 1) * $perPage), $p);
 	return array(array_map('ehms_farmer_view', $rows), array('page' => $page, 'per_page' => $perPage, 'total' => $total));
@@ -81,4 +89,41 @@ function ehms_farmer_create($actor, $in, $ip)
 		throw $e;
 	}
 	return ehms_farmer_get($actor, $v['uuid']);
+}
+
+/* Partial update: only supplied fields change; uuid, farmer_no and registration date are immutable. */
+function ehms_farmer_update($actor, $uuid, $in, $ip)
+{
+	$cur = ehms_farmer_get($actor, $uuid);
+	$merged = array_merge(array('name' => $cur['name'], 'mobile' => $cur['mobile'], 'email' => $cur['email']),
+		array_intersect_key($in, array('name' => 1, 'mobile' => 1, 'email' => 1)));
+	$merged['uuid'] = $cur['uuid'];
+	list($v, $err) = ehms_farmer_validate($merged);
+	if ($err) { throw new ApiError(422, 'validation_failed', 'Some fields are invalid.', $err); }
+	$changed = array();
+	foreach (array('name', 'mobile', 'email') as $k) { if ((string)$v[$k] !== (string)$cur[$k]) { $changed[$k] = array($cur[$k], $v[$k]); } }
+	if ($changed) {
+		hq("update farmer set name=?, mobile=?, email=? where id=?", array($v['name'], $v['mobile'], $v['email'], (int)$cur['id']));
+		ehms_audit($actor, 'farmer.update', 'farmer', $cur['uuid'], array('changed' => $changed), $ip);
+	}
+	return ehms_farmer_get($actor, $cur['uuid']);
+}
+
+/* Soft deactivation only: history and linked farms are preserved. */
+function ehms_farmer_set_status($actor, $uuid, $status, $ip)
+{
+	$cur = ehms_farmer_get($actor, $uuid);
+	if ($cur['status'] !== $status) {
+		hq("update farmer set status=? where id=?", array($status, (int)$cur['id']));
+		ehms_audit($actor, $status === 'inactive' ? 'farmer.deactivate' : 'farmer.reactivate', 'farmer', $cur['uuid'], array(), $ip);
+	}
+	return ehms_farmer_get($actor, $cur['uuid']);
+}
+
+/* Detail view: the record plus linked farm count (farms/production lists arrive with later slices). */
+function ehms_farmer_detail($row)
+{
+	$v = ehms_farmer_view($row);
+	$v['farm_count'] = (int)hone("select count(*) c from farm where farmerid=?", array((int)$row['id']))['c'];
+	return $v;
 }

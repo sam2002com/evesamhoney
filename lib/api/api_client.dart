@@ -10,7 +10,8 @@ class ApiException implements Exception {
   final int status;
   final String code;
   final String message;
-  ApiException(this.status, this.code, this.message);
+  final dynamic details;
+  ApiException(this.status, this.code, this.message, [this.details]);
   @override
   String toString() => message;
 }
@@ -78,6 +79,9 @@ class ApiClient {
         case "GET":
           r = await _http.get(uri, headers: headers);
           break;
+        case "PATCH":
+          r = await _http.patch(uri, headers: headers, body: enc ?? "{}");
+          break;
         case "POST":
           r = await _http.post(uri, headers: headers, body: enc ?? "{}");
           break;
@@ -101,7 +105,8 @@ class ApiClient {
     throw ApiException(
         r.statusCode,
         err is Map ? "${err["code"]}" : "error",
-        err is Map ? "${err["message"]}" : "Request failed (${r.statusCode})");
+        err is Map ? "${err["message"]}" : "Request failed (${r.statusCode})",
+        err is Map ? err["details"] : null);
   }
 
   Future<Session> login(String identifier, String password) async {
