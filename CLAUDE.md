@@ -1,4 +1,4 @@
-## Cost and Context Optimization
+﻿## Cost and Context Optimization
 
 Always optimize for minimal token and context usage.
 
@@ -69,3 +69,9 @@ First:
     - what changed
     - tests performed
     - unresolved issue, if any
+
+---
+
+# EHMS permanent project instructions
+Read SRS.md and BUILD_INSTRUCTIONS.md first. SRS requirement IDs are the scope baseline. Existing templates determine implementation conventions; do not replace their architecture without approval. Keep a compact docs/PROJECT_MAP.md and docs/PROGRESS.md with decisions, changed files, tests, next task and requirement IDs. Read these on resume instead of rescanning the repository. Inspect targeted files with search; exclude vendor, node_modules, build, caches, binaries and secrets. Do not repeatedly read full logs or documents. Use focused diffs and concise summaries; do not claim exact token savings. Preserve existing user changes. Never expose credentials, reset databases, deploy to production or perform destructive commands without explicit permission. Use local/test environments. Implement one vertical slice at a time; run relevant tests and update progress before proceeding. Do not fabricate test results. Ask only for blocking decisions; record reversible assumptions. Backend owns authorization, lifecycle and stock integrity. Offline writes must be idempotent. Do not silently expand scope beyond SRS. Follow BUILD_INSTRUCTIONS.md for phase gates.
+
