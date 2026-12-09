@@ -177,7 +177,7 @@ const EHMS_HARVEST_FROM = " from harvest x join beehive h on h.id=x.hive_id join
 
 function ehms_harvest_view($r)
 {
-	$moves = hq("select item,kind,qty_kg,created_at from stock_movement where harvest_id=? order by id", array((int)$r['id']));
+	$moves = hq("select item,kind,qty_kg,created_at from stock_ledger where ref_type='harvest' and ref_uuid=? order by id", array($r['uuid']));
 	return array('uuid' => $r['uuid'], 'hive' => array('uuid' => $r['hive_uuid'], 'number' => $r['hive_no']), 'harvested_on' => $r['harvested_on'],
 		'colony_cycle_no' => (int)$r['colony_cycle_no'], 'production_cycle_no' => (int)$r['production_cycle_no'],
 		'honey_net_kg' => (float)$r['honey_net_kg'], 'wax_kg' => (float)$r['wax_kg'], 'gross_comb_kg' => $r['gross_comb_kg'] === null ? null : (float)$r['gross_comb_kg'],
@@ -258,9 +258,7 @@ function ehms_harvest_create($actor, $hiveUuid, $in, $ip)
 		$id = (int)$r[1];
 		$batch = sprintf('B%s-%06d', substr($on, 0, 4), $id);
 		hq("update harvest set batch_no=? where id=?", array($batch, $id));
-		foreach (array('raw_honey' => $honey, 'raw_wax' => $wax) as $item => $qty) {
-			if ($qty > 0) { hq("insert into stock_movement (uuid,harvest_id,item,kind,batch_no,qty_kg,actor_client_id,created_at) values (?,?,?,'receipt',?,?,?,?)", array(ehms_new_uuid(), $id, $item, $batch, $qty, (int)$actor['id'], ehms_utc_now())); }
-		}
+		ehms_stock_receive_harvest_in_tx($actor, $uuid, $batch, $honey, $wax);
 		ehms_audit($actor, 'harvest.create', 'harvest', $uuid, array('hive' => $hive['uuid'], 'batch' => $batch, 'honey_kg' => $honey, 'wax_kg' => $wax), $ip);
 		$db->commit();
 	} catch (Throwable $e) { $db->rollback(); throw $e; }
@@ -280,24 +278,10 @@ function ehms_harvest_reverse($actor, $uuid, $in, $ip)
 		$cur = hone("select status from harvest where id=? for update", array((int)$h['id']));
 		if ($cur['status'] === 'reversed') { throw new ApiError(409, 'already_reversed', 'This harvest has already been reversed.'); }
 		ehms_lc_correct_in_tx($actor, $hive, $h['uuid'], array('void' => true, 'reason' => $reason), $ip);
-		foreach (hq("select item,qty_kg,batch_no from stock_movement where harvest_id=? and kind='receipt'", array((int)$h['id'])) as $m) {
-			hq("insert into stock_movement (uuid,harvest_id,item,kind,batch_no,qty_kg,actor_client_id,created_at) values (?,?,?,'reversal',?,?,?,?)", array(ehms_new_uuid(), (int)$h['id'], $m['item'], $m['batch_no'], -(float)$m['qty_kg'], (int)$actor['id'], ehms_utc_now()));
-		}
+		ehms_stock_reverse_harvest_in_tx($actor, $h['uuid'], $reason);
 		hq("update harvest set status='reversed', reversed_at=?, reversed_by=?, reversal_reason=? where id=?", array(ehms_utc_now(), (int)$actor['id'], $reason, (int)$h['id']));
 		ehms_audit($actor, 'harvest.reverse', 'harvest', $h['uuid'], array('reason' => $reason, 'batch' => $h['batch_no']), $ip);
 		$db->commit();
 	} catch (Throwable $e) { $db->rollback(); throw $e; }
 	return ehms_harvest_view(ehms_harvest_get($actor, $uuid));
-}
-
-/* Stock on hand from the ledger (receipts net of reversals), by item and by batch. Scoped to the caller's hives. */
-function ehms_stock_summary($actor)
-{
-	list($scope, $p) = ehms_hive_scope($actor);
-	$from = " from stock_movement m join harvest x on x.id=m.harvest_id join beehive h on h.id=x.hive_id join apiary a on a.id=h.apiaryid join farm fm on fm.id=a.farmid join farmer f on f.id=fm.farmerid where 1=1 $scope";
-	$items = hq("select m.item, round(sum(m.qty_kg),2) qty_kg" . $from . " group by m.item order by m.item", $p);
-	$batches = hq("select m.batch_no, m.item, round(sum(m.qty_kg),2) qty_kg, max(x.uuid) harvest_uuid, max(x.harvested_on) harvested_on, max(x.status) status" . $from . " group by m.batch_no, m.item having qty_kg<>0 or max(x.status)='reversed' order by m.batch_no desc limit 200", $p);
-	$conv = function ($r) { $r['qty_kg'] = (float)$r['qty_kg']; return $r; };
-	return array('items' => array_map($conv, $items), 'batches' => array_map($conv, $batches),
-		'note' => 'Raw harvest stock received from own hives. Quality release, processing and packaging stock arrive in later phases.');
 }

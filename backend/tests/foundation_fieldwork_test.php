@@ -5,7 +5,7 @@ function fw_post($token, $path, $body, $key = null) { return api('POST', $path, 
 function fw_insp($over = array()) { return array_merge(array('uuid' => new_uuid(), 'inspected_on' => '2027-02-15', 'kind' => 'scheduled', 'colony_condition' => 'good', 'queen_observation' => 'eggs_seen', 'comb_condition' => 'intact', 'honey_maturity' => 'approaching', 'next_inspection_on' => '2027-03-01'), $over); }
 function fw_harv($over = array()) { return array_merge(array('uuid' => new_uuid(), 'harvested_on' => '2027-05-01', 'honey_kg' => 12.5, 'wax_kg' => 1.5, 'method' => 'smoke', 'comb_condition' => 'intact', 'gross_comb_kg' => 15), $over); }
 function fw_ready_hive($token) { $h = fc_producing($token); lc_ready($token, $h, '2027-05-01'); return $h; }
-function fw_moves() { return hq("select item,kind,qty_kg from stock_movement order by id"); }
+function fw_moves() { return hq("select item,kind,qty_kg from stock_ledger order by id"); }
 
 function test_fw_inspection_records_assessment_and_is_idempotent()
 {
@@ -75,7 +75,7 @@ function test_fw_harvest_is_atomic_batches_and_receives_stock_once()
 	assert_eq(200, $t['status'], 'same harvest uuid with a new key still replays');
 	assert_eq($v['batch_no'], $t['body']['data']['batch_no']);
 	assert_eq(1, (int)hone("select count(*) c from harvest")['c']);
-	assert_eq(2, (int)hone("select count(*) c from stock_movement")['c'], 'exactly one receipt');
+	assert_eq(2, (int)hone("select count(*) c from stock_ledger")['c'], 'exactly one receipt');
 	assert_eq(1, (int)hone("select count(*) c from hive_event where type='HARVEST'")['c']);
 	assert_eq(409, fw_post($a, "/v1/hives/$h/harvests", array_merge($b, array('honey_kg' => 99, 'gross_comb_kg' => 120)))['status']);
 	$tot = api('GET', '/v1/stock/summary', $a)['body']['data'];
@@ -103,7 +103,7 @@ function test_fw_harvest_validation_maturity_and_exception_authority()
 	$r = fw_post($a, "/v1/hives/$h/harvests", fw_harv());
 	assert_eq(422, $r['status']);
 	assert_eq('maturity_not_confirmed', $r['body']['error']['code']);
-	assert_eq(0, (int)hone("select count(*) c from harvest")['c'] + (int)hone("select count(*) c from stock_movement")['c'], 'nothing persisted');
+	assert_eq(0, (int)hone("select count(*) c from harvest")['c'] + (int)hone("select count(*) c from stock_ledger")['c'], 'nothing persisted');
 	foreach (array(array('honey_kg' => 0, 'wax_kg' => 0), array('honey_kg' => -1), array('gross_comb_kg' => 5), array('moisture_pct' => 120), array('method' => '')) as $bad) {
 		assert_eq(422, fw_post($a, "/v1/hives/$h/harvests", fw_harv($bad))['status'], json_encode($bad));
 	}
@@ -123,8 +123,8 @@ function test_fw_reversal_is_a_compensating_audited_transaction()
 	$r = fw_post($a, "/v1/harvests/{$v['uuid']}/reverse", array('reason' => 'Weighed on the wrong hive'));
 	assert_eq(200, $r['status'], json_encode($r['body']));
 	assert_eq('reversed', $r['body']['data']['status']);
-	assert_eq(0.0, (float)hone("select sum(qty_kg) q from stock_movement")['q'], 'ledger nets to zero');
-	assert_eq(4, (int)hone("select count(*) c from stock_movement")['c'], 'history kept, nothing deleted');
+	assert_eq(0.0, (float)hone("select sum(qty_kg) q from stock_ledger")['q'], 'ledger nets to zero');
+	assert_eq(4, (int)hone("select count(*) c from stock_ledger")['c'], 'history kept, nothing deleted');
 	assert_eq(0, (int)hone("select count(*) c from hive_harvest_fact")['c'], 'lifecycle event voided');
 	assert_eq(409, fw_post($a, "/v1/harvests/{$v['uuid']}/reverse", array('reason' => 'Again please'))['status']);
 	assert_true((int)hone("select count(*) c from audit_log where action='harvest.reverse'")['c'] === 1);
@@ -166,7 +166,7 @@ function test_fw_sync_applies_in_order_replays_and_reports_conflicts_without_ove
 	$again = array_map(function ($x) { return $x['status']; }, fw_post($a, '/v1/sync/push', array('ops' => $ops))['body']['data']['results']);
 	assert_eq(array('replayed', 'replayed', 'replayed'), $again, 'a retry after a lost response changes nothing');
 	assert_eq(1, (int)hone("select count(*) c from harvest")['c']);
-	assert_eq(2, (int)hone("select count(*) c from stock_movement")['c']);
+	assert_eq(2, (int)hone("select count(*) c from stock_ledger")['c']);
 	// the server moved on: a second harvest on a hive that is no longer ready is a conflict, never an overwrite
 	$c = fw_post($a, '/v1/sync/push', array('ops' => array(array('op_uuid' => new_uuid(), 'type' => 'harvest', 'data' => array_merge(fw_harv(array('harvested_on' => '2027-05-02')), array('hive_uuid' => $h))))));
 	assert_eq('conflict', $c['body']['data']['results'][0]['status'], json_encode($c['body']['data']));

@@ -88,6 +88,26 @@ paths:
   /v1/harvests/{uuid}/reverse: {post: {summary: "Administrator: audited compensating reversal (voids the lifecycle event, posts negative stock movements); body {reason}", responses: {"200": {description: ok}, "409": {$ref: "#/components/responses/Error"}}}}
   /v1/harvests/{uuid}/images: {get: {summary: List photos, responses: {"200": {description: ok}}}, post: {summary: Add photo, responses: {"201": {description: created}}}}
   /v1/harvests/{uuid}/images/{image_uuid}: {get: {summary: Photo bytes (authenticated), responses: {"200": {description: image}}}}
+  /v1/stock/lots: {get: {summary: "Lots with status and balances by location", responses: {"200": {description: ok}}}}
+  /v1/stock/lots/{uuid}: {get: {summary: "One lot", responses: {"200": {description: ok}}}}
+  /v1/stock/lots/{uuid}/ledger: {get: {summary: "Immutable ledger rows and status decisions for a lot", responses: {"200": {description: ok}}}}
+  /v1/stock/lots/{uuid}/samples: {get: {summary: "Quality samples", responses: {"200": {description: ok}}}, post: {summary: "Record a sample; result computed server-side (Idempotency by uuid)", responses: {"201": {description: created}, "200": {description: replay}}}}
+  /v1/stock/lots/{uuid}/release: {post: {summary: "Release a quarantined lot (needs latest passing sample; reason)", responses: {"200": {description: ok}, "422": {description: no passing sample}}}}
+  /v1/stock/lots/{uuid}/reject: {post: {summary: "Reject a lot (reason)", responses: {"200": {description: ok}}}}
+  /v1/stock/lots/{uuid}/dispose: {post: {summary: "Dispose or return a rejected lot", responses: {"200": {description: ok}}}}
+  /v1/stock/transfers: {post: {summary: "Move quantity between locations; negative stock refused (422 insufficient_stock)", responses: {"201": {description: created}}}}
+  /v1/stock/adjustments: {post: {summary: "Signed stock correction with reason", responses: {"201": {description: created}}}}
+  /v1/quality/limits: {get: {summary: "Quality limits (moisture limit provisional until confirmed)", responses: {"200": {description: ok}}}, put: {summary: "Confirm or change limits; reason required; audited", responses: {"200": {description: ok}}}}
+  /v1/suppliers: {get: {summary: "List suppliers", responses: {"200": {description: ok}}}, post: {summary: "Create supplier", responses: {"201": {description: created}}}}
+  /v1/suppliers/{uuid}: {get: {summary: "Supplier", responses: {"200": {description: ok}}}, patch: {summary: "Update supplier", responses: {"200": {description: ok}}}}
+  /v1/suppliers/{uuid}/statement: {get: {summary: "Deliveries, payables and balance for a supplier", responses: {"200": {description: ok}}}}
+  /v1/procurement/deliveries: {get: {summary: "List deliveries", responses: {"200": {description: ok}}}, post: {summary: "Receive a delivery into quarantine (Idempotent by uuid; own harvest batches refused)", responses: {"201": {description: created}}}}
+  /v1/procurement/deliveries/{uuid}: {get: {summary: "Delivery", responses: {"200": {description: ok}}}}
+  /v1/procurement/deliveries/{uuid}/accept: {post: {summary: "Accept (lot must be released; creates the payable once)", responses: {"200": {description: ok}, "422": {description: quality_not_approved}}}}
+  /v1/procurement/deliveries/{uuid}/reject: {post: {summary: "Reject a received delivery (reason)", responses: {"200": {description: ok}}}}
+  /v1/payables: {get: {summary: "Payables with totals", responses: {"200": {description: ok}}}}
+  /v1/payables/{uuid}: {get: {summary: "Payable with payments", responses: {"200": {description: ok}}}}
+  /v1/payables/{uuid}/payments: {post: {summary: "Record a payment (positive, not above balance, unique reference; 409 duplicate_reference)", responses: {"201": {description: created}, "422": {description: exceeds_balance}}}}
   /v1/stock/summary: {get: {summary: "Raw honey/wax on hand from the immutable ledger, by item and batch", responses: {"200": {description: ok}}}}
   /v1/sync/push: {post: {summary: "Ingest an offline outbox (max 100 ops) {ops:[{op_uuid,type:event|inspection|harvest|inspection_image|harvest_image,depends_on?,data}]}. Per-op status applied|replayed|conflict|rejected|blocked|error; conflicts are never overwritten; only definitive outcomes are stored so retries with the same op_uuid are safe", responses: {"200": {description: per-op results}}}}
   /v1/sync/bootstrap: {get: {summary: "Assigned hives with lifecycle summary for the offline cache; paginated", responses: {"200": {description: ok}}}}

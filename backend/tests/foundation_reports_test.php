@@ -26,7 +26,7 @@ function test_rp_production_reconciles_to_the_stock_ledger_and_excludes_reversal
 	assert_eq(15.0, (float)$r['totals']['honey_per_harvest_kg']);
 	$sum = 0; foreach ($r['rows'] as $row) { $sum += $row['honey_kg']; }
 	assert_eq(30.0, (float)$sum, 'rows add up to the totals');
-	$ledger = (float)hone("select sum(qty_kg) q from stock_movement where item='raw_honey'")['q'];
+	$ledger = (float)hone("select sum(qty_kg) q from stock_ledger where item='raw_honey'")['q'];
 	assert_eq($ledger, (float)$r['totals']['honey_kg'], 'report equals the stock ledger');
 	$s = api('GET', '/v1/stock/summary', $a)['body']['data']['items'];
 	assert_eq(30.0, (float)array_values(array_filter($s, function ($i) { return $i['item'] === 'raw_honey'; }))[0]['qty_kg']);

@@ -42,6 +42,11 @@ Backend into repo as `backend/`; replace prototype lifecycle with SRS event ledg
 - Release build still signs with the debug keystore. Do not ship until a release keystore is supplied.
 - `backend/include/admin.func.php` still holds about 200 lines of unused tourism functions; `backend/dashboard.php` an old menu-highlight block. Remove when touched.
 
+## Phase 7A (stock core, procurement, quality) - 2026-12-09
+FR-13, FR-14, FR-17. Migration 010: stock_location/stock_lot/stock_ledger (immutable, signed, unique per lot/kind/ref/location), supplier, procurement_delivery, payable(+payment), quality_limit/sample, lot_decision. Phase 5 stock_movement rows backfilled as lots/ledger; table kept as history only. Files: stock.php, quality.php, procurement.php, router.php (ehms_route_commercial), policy.php (resources stock/quality/supplier/procurement/payable), fieldwork.php (harvest posts to ledger), tests/commercial_stock_test.php.
+Assumptions: moisture limit 20% provisional until owner confirms with reason; payment is recorded only (no M-Pesa integration); amounts KES 2dp; own harvest batches cannot be bought.
+Next: 7B processing/genealogy (FR-15), 7C packaging/QR (FR-16), 7D sales+finance (FR-18/19), 7E traceability/recall (FR-20).
+
 ## Next task
 Run docs/DEVICE_TEST_PHASE5.md on a device (Phase 5 gate), run Release 1 acceptance AC-01..04,06,07 with evidence, obtain approval before commercial release; then Phase 7.
 Assumptions to confirm: supervisors = administrator accounts; escalation after 3 days overdue; SMS/push providers undecided (email is opt-in via EHMS_NOTIFY_EMAIL=1); the template sendSMS has legacy hard-coded credentials and is deliberately NOT used.
