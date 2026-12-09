@@ -65,6 +65,8 @@ if(@$title=="")
  
 <!DOCTYPE html >
 <head>
+<link rel="icon" href="images/favicon.ico" sizes="16x16 32x32 48x48">
+<link rel="apple-touch-icon" href="images/apple-touch-icon.png">
 <link rel="icon" href="images/favicon.png" size="16x16">
 <link rel="icon" href="images/favicon.png" size="32x32">
 <link rel="icon" href="images/favicon.png" size="96x96">

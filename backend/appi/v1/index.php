@@ -23,7 +23,8 @@ if ($raw !== '' && $raw !== false) {
 $uri = (string)parse_url((string)@$_SERVER['REQUEST_URI'], PHP_URL_PATH);
 $pos = strpos($uri, '/v1');
 $path = $pos === false ? '/' : substr($uri, $pos);
-$path = preg_replace('#^/v1/index\.php#', '/v1', $path);
+$path = preg_replace('#^/v1/index\.php#', '', $path);          // /v1/index.php/<x>  ->  /<x>
+if (strpos($path, '/v1/') !== 0 && $path !== '/v1') { $path = '/v1' . $path; }   // accepts both .../index.php/auth/login and .../index.php/v1/auth/login
 
 $res = ehms_api_handle(array(
 	'method' => $_SERVER['REQUEST_METHOD'], 'path' => $path, 'headers' => $headers, 'body' => $body,

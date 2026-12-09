@@ -75,6 +75,25 @@ dev_dependencies:
   # Drives the end-to-end journeys in integration_test/.
   integration_test:
     sdk: flutter
+  flutter_launcher_icons: ^0.14.3
+
+flutter_launcher_icons:
+  image_path: "assets/branding/evesam_app_icon.png"
+  android: true
+  ios: true
+  remove_alpha_ios: true
+  adaptive_icon_background: "#0B3D1C"
+  adaptive_icon_foreground: "assets/branding/evesam_app_icon.png"
+  adaptive_icon_foreground_inset: 22
+  web:
+    generate: true
+    image_path: "assets/branding/evesam_app_icon.png"
+    background_color: "#0B3D1C"
+    theme_color: "#0B3D1C"
+  windows:
+    generate: true
+    image_path: "assets/branding/evesam_app_icon.png"
+    icon_size: 256
 
   # The "flutter_lints" package below contains a set of recommended lints to
   # encourage good coding practices. The lint set provided by the package is
