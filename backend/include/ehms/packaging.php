@@ -7,7 +7,7 @@ const EHMS_SCAN_FLAG_AT = 5;
 
 function ehms_sku_view($r)
 {
-	return array('uuid' => $r['uuid'], 'code' => $r['code'], 'name' => $r['name'], 'pack_size_g' => (int)$r['pack_size_g'], 'label_text' => $r['label_text'], 'shelf_life_days' => $r['shelf_life_days'] === null ? null : (int)$r['shelf_life_days'], 'status' => $r['status']);
+	return array('uuid' => $r['uuid'], 'code' => $r['code'], 'name' => $r['name'], 'pack_size_g' => (int)$r['pack_size_g'], 'list_price' => $r['list_price'] === null ? null : (float)$r['list_price'], 'label_text' => $r['label_text'], 'shelf_life_days' => $r['shelf_life_days'] === null ? null : (int)$r['shelf_life_days'], 'status' => $r['status']);
 }
 
 function ehms_sku_get($uuid)
@@ -36,6 +36,9 @@ function ehms_sku_save($actor, $in, $ip, $existing = null)
 	if (!is_numeric($size) || (int)$size != $size || $size < 1 || $size > 50000) { $err['pack_size_g'] = 'Pack size is a whole number of grams from 1 to 50000.'; }
 	if ($existing && isset($in['pack_size_g']) && (int)$size !== (int)$existing['pack_size_g'] && hone("select id from packaging_run where sku_id=? limit 1", array((int)$existing['id']))) { $err['pack_size_g'] = 'The pack size cannot change once the SKU has been packed.'; }
 	$label = ehms_fw_text($in, 'label_text', 255, $err);
+	$price = array_key_exists('list_price', $in) ? $in['list_price'] : ($existing ? $existing['list_price'] : null);
+	if ($price !== null && $price !== '' && (!is_numeric($price) || $price <= 0 || $price > 10000000)) { $err['list_price'] = 'List price must be a positive amount.'; }
+	$price = ($price === null || $price === '') ? null : round((float)$price, 2);
 	$shelf = array_key_exists('shelf_life_days', $in) ? $in['shelf_life_days'] : ($existing ? $existing['shelf_life_days'] : null);
 	if ($shelf !== null && $shelf !== '' && (!is_numeric($shelf) || (int)$shelf != $shelf || $shelf < 1 || $shelf > 3650)) { $err['shelf_life_days'] = 'Whole days from 1 to 3650.'; }
 	$shelf = ($shelf === null || $shelf === '') ? null : (int)$shelf;
@@ -45,11 +48,11 @@ function ehms_sku_save($actor, $in, $ip, $existing = null)
 	ehms_fw_err($err);
 	if ($existing === null) {
 		$uuid = ehms_new_uuid();
-		hq("insert into sku (uuid,code,name,pack_size_g,label_text,shelf_life_days,status,created_at) values (?,?,?,?,?,?,?,?)", array($uuid, $code, $name, (int)$size, $label, $shelf, $status, ehms_utc_now()));
+		hq("insert into sku (uuid,code,name,pack_size_g,list_price,label_text,shelf_life_days,status,created_at) values (?,?,?,?,?,?,?,?,?)", array($uuid, $code, $name, (int)$size, $price, $label, $shelf, $status, ehms_utc_now()));
 		ehms_audit($actor, 'sku.create', 'sku', $uuid, array('code' => $code), $ip);
 		return ehms_sku_view(ehms_sku_get($uuid));
 	}
-	hq("update sku set code=?,name=?,pack_size_g=?,label_text=?,shelf_life_days=?,status=? where id=?", array($code !== null ? $code : $existing['code'], $name !== null ? $name : $existing['name'], (int)$size, array_key_exists('label_text', $in) ? $label : $existing['label_text'], $shelf, $status, (int)$existing['id']));
+	hq("update sku set code=?,name=?,pack_size_g=?,list_price=?,label_text=?,shelf_life_days=?,status=? where id=?", array($code !== null ? $code : $existing['code'], $name !== null ? $name : $existing['name'], (int)$size, $price, array_key_exists('label_text', $in) ? $label : $existing['label_text'], $shelf, $status, (int)$existing['id']));
 	ehms_audit($actor, 'sku.update', 'sku', $existing['uuid'], array(), $ip);
 	return ehms_sku_view(ehms_sku_get($existing['uuid']));
 }

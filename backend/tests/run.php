@@ -33,11 +33,12 @@ function reset_honey()
 {
 	$db = honey_db();
 	$db->query("SET FOREIGN_KEY_CHECKS=0");
-	foreach (array('honey_harvest', 'beehive_stage_log', 'hive_relocation', 'hive_event', 'hive_lifecycle', 'hive_task', 'hive_forecast', 'hive_harvest_fact', 'stock_movement', 'pack_serial', 'packaging_run', 'sku', 'work_order_step', 'work_order_output', 'work_order_input', 'work_order', 'payable_payment', 'payable', 'procurement_delivery', 'supplier', 'lot_decision', 'quality_sample', 'stock_ledger', 'stock_lot', 'harvest', 'inspection', 'record_image', 'sync_op', 'ehms_notification', 'scheduler_run', 'beehive', 'apiary', 'farm', 'farmer', 'assignment', 'api_token', 'api_idempotency', 'audit_log', 'rate_limit') as $t) { $db->query("TRUNCATE TABLE `$t`"); }
+	foreach (array('honey_harvest', 'beehive_stage_log', 'hive_relocation', 'hive_event', 'hive_lifecycle', 'hive_task', 'hive_forecast', 'hive_harvest_fact', 'stock_movement', 'expense', 'sales_return_line', 'sales_return', 'invoice_payment', 'invoice', 'sales_reservation', 'sales_order_line', 'sales_order', 'customer', 'pack_serial', 'packaging_run', 'sku', 'work_order_step', 'work_order_output', 'work_order_input', 'work_order', 'payable_payment', 'payable', 'procurement_delivery', 'supplier', 'lot_decision', 'quality_sample', 'stock_ledger', 'stock_lot', 'harvest', 'inspection', 'record_image', 'sync_op', 'ehms_notification', 'scheduler_run', 'beehive', 'apiary', 'farm', 'farmer', 'assignment', 'api_token', 'api_idempotency', 'audit_log', 'rate_limit') as $t) { $db->query("TRUNCATE TABLE `$t`"); }
 	$db->query("DELETE FROM loc_ward"); $db->query("DELETE FROM loc_subcounty");
 	$db->query("UPDATE forecast_setting SET provisional=1, value=CASE name WHEN 'fallback_honey_kg' THEN 8 WHEN 'fallback_wax_kg' THEN 1 WHEN 'min_samples_hive' THEN 2 WHEN 'min_samples_group' THEN 3 ELSE 1 END");
 	$db->query("DELETE FROM lifecycle_rule WHERE author_client_id IS NOT NULL OR reason='forced overlap'");
 	$db->query("UPDATE lifecycle_rule SET provisional=1, approved_by=NULL, approved_at=NULL WHERE scope='global' AND version=1");
+	$db->query("UPDATE sales_setting SET value=IF(name='vat_rate_pct',0.00,10.00), provisional=1, reason=NULL, updated_by=NULL, updated_at=NULL");
 	$db->query("UPDATE processing_setting SET value=2.00, provisional=1, reason=NULL, updated_by=NULL, updated_at=NULL WHERE name='mass_balance_tolerance_pct'");
 	$db->query("UPDATE quality_limit SET value=20.00, provisional=1, reason=NULL, updated_by=NULL, updated_at=NULL WHERE name='moisture_max_pct'");
 	unset($GLOBALS['EHMS_TODAY'], $GLOBALS['EHMS_NOW'], $GLOBALS['EHMS_SENDERS'], $GLOBALS['EHMS_NOTIFY_CHANNELS']);

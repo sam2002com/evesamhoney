@@ -111,6 +111,22 @@ paths:
   /v1/packaging/runs/{uuid}: {get: {summary: "Run with weight reconciliation", responses: {"200": {description: ok}}}}
   /v1/packaging/runs/{uuid}/serials: {get: {summary: "Serials and QR tokens for label printing", responses: {"200": {description: ok}}}}
   /v1/public/verify/{token}: {get: {summary: "PUBLIC, no auth, rate limited. Approved origin (counties only), batch, product, quality status; counts scans and flags repeats. Does not prove physical authenticity.", security: [], responses: {"200": {description: ok}, "404": {description: unknown code}, "429": {description: rate limited}}}}
+  /v1/customers: {get: {summary: "List customers", responses: {"200": {description: ok}}}, post: {summary: "Create customer", responses: {"201": {description: created}}}}
+  /v1/customers/{uuid}: {get: {summary: Customer, responses: {"200": {description: ok}}}, patch: {summary: "Update customer", responses: {"200": {description: ok}}}}
+  /v1/sales/settings: {get: {summary: "VAT rate and maximum discount without approval (provisional until confirmed)", responses: {"200": {description: ok}}}, put: {summary: "Confirm or change; reason required; audited", responses: {"200": {description: ok}}}}
+  /v1/sales/orders: {get: {summary: "List orders", responses: {"200": {description: ok}}}, post: {summary: "Create draft order; totals computed on the server; discounts above the limit need administrator approval (Idempotent by uuid)", responses: {"201": {description: created}, "422": {description: validation}}}}
+  /v1/sales/orders/{uuid}: {get: {summary: "Order with lines, reservations and invoice", responses: {"200": {description: ok}}}}
+  /v1/sales/orders/{uuid}/confirm: {post: {summary: "Reserve released unexpired finished stock first-expiry-first-out and issue the invoice", responses: {"200": {description: ok}, "422": {description: insufficient_stock}}}}
+  /v1/sales/orders/{uuid}/dispatch: {post: {summary: "Issue reserved stock from the ledger once; refused for recalled or expired lots", responses: {"200": {description: ok}, "422": {description: lot_not_released / lot_expired}}}}
+  /v1/sales/orders/{uuid}/cancel: {post: {summary: "Cancel before dispatch; releases reservations and voids the invoice; refused while payments exist", responses: {"200": {description: ok}}}}
+  /v1/sales/orders/{uuid}/returns: {post: {summary: "Return packs from a dispatched order; credit note; optional restock into quarantine (Idempotent by uuid)", responses: {"201": {description: created}}}}
+  /v1/sales/invoices: {get: {summary: "Invoices with paid, balance and refund due", responses: {"200": {description: ok}}}}
+  /v1/sales/invoices/{uuid}: {get: {summary: "Invoice with payments", responses: {"200": {description: ok}}}}
+  /v1/sales/invoices/{uuid}/payments: {post: {summary: "Record a payment (positive, within balance, unique reference)", responses: {"201": {description: created}, "409": {description: duplicate_reference}, "422": {description: exceeds_balance}}}}
+  /v1/sales/invoices/{uuid}/refunds: {post: {summary: "Record a refund up to the refund due; needs refund permission", responses: {"201": {description: created}, "403": {description: forbidden}}}}
+  /v1/finance/expenses: {get: {summary: "Expenses with total", responses: {"200": {description: ok}}}, post: {summary: "Record an expense, optionally allocated to farm, apiary or batch (Idempotent by uuid)", responses: {"201": {description: created}}}}
+  /v1/finance/summary: {get: {summary: "Revenue, cost of goods, gross margin, expenses, operating profit, receivables, payables; filters from/to; states the costing rule", responses: {"200": {description: ok}}}}
+  /v1/finance/margins: {get: {summary: "Gross margin per finished batch and expenses allocated by farm, apiary and batch", responses: {"200": {description: ok}}}}
   /v1/quality/limits: {get: {summary: "Quality limits (moisture limit provisional until confirmed)", responses: {"200": {description: ok}}}, put: {summary: "Confirm or change limits; reason required; audited", responses: {"200": {description: ok}}}}
   /v1/suppliers: {get: {summary: "List suppliers", responses: {"200": {description: ok}}}, post: {summary: "Create supplier", responses: {"201": {description: created}}}}
   /v1/suppliers/{uuid}: {get: {summary: "Supplier", responses: {"200": {description: ok}}}, patch: {summary: "Update supplier", responses: {"200": {description: ok}}}}
