@@ -14,6 +14,7 @@ import '../sync/outbox.dart';
 import '../sync/sync_screens.dart';
 import '../reports/report_screens.dart';
 import '../commercial/commercial_screens.dart';
+import '../commercial/production_screens.dart';
 
 const _icons = <String, IconData>{
   'person': Icons.person,
@@ -111,6 +112,12 @@ class _HoneyHomeState extends State<HoneyHome> {
             if (_can('sync', 'use'))
               _card(_unsynced > 0 ? 'Sync status ($_unsynced waiting)' : 'Sync status', _unsynced > 0 ? Icons.sync_problem : Icons.sync,
                   () => _push(const SyncStatusScreen())),
+            if (_can('processing', 'read'))
+              _card('Processing', Icons.precision_manufacturing,
+                  () => _push(const ProcessingListScreen())),
+            if (_can('packaging', 'read'))
+              _card('Packaging', Icons.inventory_2,
+                  () => _push(const PackagingRunListScreen())),
             if (_can('quality', 'test') || _can('quality', 'decide'))
               _card('Quality queue', Icons.science,
                   () => _push(const StockLotListScreen(title: 'Quality queue', status: 'quarantine'))),

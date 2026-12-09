@@ -3,99 +3,10 @@ import 'package:uuid/uuid.dart';
 
 import '../api/api_client.dart';
 import '../config.dart';
+import 'commercial_common.dart';
 
 /// Storekeeper and quality officer screens (FR-13, FR-14, FR-17). They work online only: the server owns stock
 /// integrity, so a rejected action (insufficient stock, no passing sample...) is shown as the server's message.
-
-final _api = ApiClient.instance;
-bool _can(String p) => _api.session?.can(p) ?? false;
-String _today() {
-  final d = DateTime.now();
-  return "${d.year.toString().padLeft(4, '0')}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}";
-}
-
-String _msg(Object e) => e is ApiException ? e.message : 'Something went wrong. Try again.';
-
-void _toast(BuildContext c, String m) => ScaffoldMessenger.of(c).showSnackBar(SnackBar(content: Text(m)));
-
-String _kg(dynamic v, [String unit = 'kg']) {
-  final n = (v is num) ? v.toDouble() : double.tryParse("$v") ?? 0;
-  return "${n == n.roundToDouble() ? n.toStringAsFixed(0) : n.toStringAsFixed(2)} $unit";
-}
-
-Color _statusColor(String s) {
-  switch (s) {
-    case 'released':
-      return Colors.green.shade700;
-    case 'quarantine':
-      return Colors.orange.shade800;
-    case 'rejected':
-    case 'recalled':
-      return Colors.red.shade700;
-    default:
-      return Colors.grey.shade700;
-  }
-}
-
-Widget _chip(String s) => Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-      decoration: BoxDecoration(color: _statusColor(s), borderRadius: BorderRadius.circular(10)),
-      child: Text(s.replaceAll('_', ' '), style: const TextStyle(color: Colors.white, fontSize: 12)),
-    );
-
-Future<String?> _askReason(BuildContext c, String title, {String hint = 'Reason (at least 5 characters)'}) {
-  final ctl = TextEditingController();
-  return showDialog<String>(
-    context: c,
-    builder: (d) => AlertDialog(
-      title: Text(title),
-      content: TextField(controller: ctl, autofocus: true, maxLength: 255, decoration: InputDecoration(labelText: hint)),
-      actions: [
-        TextButton(onPressed: () => Navigator.pop(d), child: const Text('Cancel')),
-        TextButton(
-            onPressed: () {
-              if (ctl.text.trim().length >= 5) Navigator.pop(d, ctl.text.trim());
-            },
-            child: const Text('Confirm')),
-      ],
-    ),
-  );
-}
-
-/// Pages through a list endpoint; used by lots, deliveries and suppliers.
-class _Pager {
-  final String path;
-  final Map<String, String> query;
-  _Pager(this.path, this.query);
-  final rows = <Map>[];
-  int page = 0;
-  int total = 0;
-  bool loading = false;
-  String? error;
-  bool get more => rows.length < total;
-
-  Future<void> next() async {
-    if (loading) return;
-    loading = true;
-    error = null;
-    try {
-      final r = await _api.request("GET", path, query: {...query, 'page': "${page + 1}", 'per_page': '25'});
-      page++;
-      total = (r['meta']['total'] as num).toInt();
-      rows.addAll((r['data'] as List).cast<Map>());
-    } catch (e) {
-      error = _msg(e);
-    }
-    loading = false;
-  }
-
-  Future<void> reset() async {
-    rows.clear();
-    page = 0;
-    total = 0;
-    await next();
-  }
-}
 
 // ---------------------------------------------------------------- stock lots
 
@@ -110,10 +21,10 @@ class StockLotListScreen extends StatefulWidget {
 class _StockLotListState extends State<StockLotListScreen> {
   late String? _status = widget.status;
   String? _item;
-  late _Pager _p;
+  late CPager _p;
   bool _first = true;
 
-  _Pager _build() => _Pager('/v1/stock/lots', {if (_status != null) 'status': _status!, if (_item != null) 'item': _item!});
+  CPager _build() => CPager('/v1/stock/lots', {if (_status != null) 'status': _status!, if (_item != null) 'item': _item!});
 
   Future<void> _load() async {
     _p = _build();
@@ -148,12 +59,12 @@ class _StockLotListState extends State<StockLotListScreen> {
     );
     if (ok != true) return;
     try {
-      await _api.request("POST", "/v1/packaging/materials",
+      await cApi.request("POST", "/v1/packaging/materials",
           body: {'uuid': const Uuid().v4(), 'name': name.text.trim(), 'qty_units': int.tryParse(qty.text.trim()) ?? 0}, idempotencyKey: ApiClient.newIdempotencyKey());
-      if (mounted) _toast(context, 'Material received');
+      if (mounted) cToast(context, 'Material received');
       _load();
     } catch (e) {
-      if (mounted) _toast(context, _msg(e));
+      if (mounted) cToast(context, cMsg(e));
     }
   }
 
@@ -161,7 +72,7 @@ class _StockLotListState extends State<StockLotListScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(title: Text(widget.title), backgroundColor: Globals.swatchColor, actions: [
-        if (_can('packaging.receive')) IconButton(tooltip: 'Receive packaging', icon: const Icon(Icons.inventory_2), onPressed: _receiveMaterial),
+        if (cCan('packaging.receive')) IconButton(tooltip: 'Receive packaging', icon: const Icon(Icons.inventory_2), onPressed: _receiveMaterial),
       ]),
       body: Column(children: [
         Padding(
@@ -219,8 +130,8 @@ class _StockLotListState extends State<StockLotListScreen> {
                         for (final l in _p.rows)
                           ListTile(
                             title: Text("${l['lot_no']}  ·  ${"${l['item']}".replaceAll('_', ' ')}"),
-                            subtitle: Text("Batch ${l['batch_no'] ?? '-'}  ·  ${_kg(l['qty_kg'], "${l['unit']}")}${l['expiry_on'] != null ? '  ·  BB ${l['expiry_on']}' : ''}"),
-                            trailing: _chip("${l['status']}"),
+                            subtitle: Text("Batch ${l['batch_no'] ?? '-'}  ·  ${cKg(l['qty_kg'], "${l['unit']}")}${l['expiry_on'] != null ? '  ·  BB ${l['expiry_on']}' : ''}"),
+                            trailing: cChip("${l['status']}"),
                             onTap: () async {
                               await Navigator.of(context).push(MaterialPageRoute(builder: (_) => LotDetailScreen(uuid: "${l['uuid']}")));
                               _load();
@@ -266,11 +177,11 @@ class _LotDetailState extends State<LotDetailScreen> {
 
   Future<void> _load() async {
     try {
-      final l = await _api.request("GET", "/v1/stock/lots/${widget.uuid}/ledger");
+      final l = await cApi.request("GET", "/v1/stock/lots/${widget.uuid}/ledger");
       final d = l['data'] as Map;
       List samples = [];
-      if (_can('quality.read')) {
-        samples = (await _api.request("GET", "/v1/stock/lots/${widget.uuid}/samples"))['data'] as List;
+      if (cCan('quality.read')) {
+        samples = (await cApi.request("GET", "/v1/stock/lots/${widget.uuid}/samples"))['data'] as List;
       }
       if (mounted) {
         setState(() {
@@ -282,7 +193,7 @@ class _LotDetailState extends State<LotDetailScreen> {
         });
       }
     } catch (e) {
-      if (mounted) setState(() => _error = _msg(e));
+      if (mounted) setState(() => _error = cMsg(e));
     }
   }
 
@@ -291,18 +202,18 @@ class _LotDetailState extends State<LotDetailScreen> {
     setState(() => _busy = true);
     try {
       await f();
-      if (mounted) _toast(context, done);
+      if (mounted) cToast(context, done);
       await _load();
     } catch (e) {
-      if (mounted) _toast(context, _msg(e));
+      if (mounted) cToast(context, cMsg(e));
     }
     if (mounted) setState(() => _busy = false);
   }
 
   Future<void> _decide(String action, String title) async {
-    final reason = await _askReason(context, title);
+    final reason = await cAskReason(context, title);
     if (reason == null) return;
-    await _run(() => _api.request("POST", "/v1/stock/lots/${widget.uuid}/$action", body: {'reason': reason}, idempotencyKey: ApiClient.newIdempotencyKey()),
+    await _run(() => cApi.request("POST", "/v1/stock/lots/${widget.uuid}/$action", body: {'reason': reason}, idempotencyKey: ApiClient.newIdempotencyKey()),
         action == 'release' ? 'Lot released' : 'Lot rejected');
   }
 
@@ -343,7 +254,7 @@ class _LotDetailState extends State<LotDetailScreen> {
     );
     if (ok != true) return;
     await _run(
-        () => _api.request("POST", "/v1/stock/transfers",
+        () => cApi.request("POST", "/v1/stock/transfers",
             body: {'uuid': const Uuid().v4(), 'lot_uuid': widget.uuid, 'from': from, 'to': to, 'qty_kg': double.tryParse(qty.text.trim()) ?? 0}, idempotencyKey: ApiClient.newIdempotencyKey()),
         'Stock moved');
   }
@@ -375,7 +286,7 @@ class _LotDetailState extends State<LotDetailScreen> {
     );
     if (ok != true) return;
     await _run(
-        () => _api.request("POST", "/v1/stock/adjustments",
+        () => cApi.request("POST", "/v1/stock/adjustments",
             body: {'uuid': const Uuid().v4(), 'lot_uuid': widget.uuid, 'location': loc, 'qty_kg': double.tryParse(qty.text.trim()) ?? 0, 'reason': reason.text.trim()},
             idempotencyKey: ApiClient.newIdempotencyKey()),
         'Adjustment recorded');
@@ -409,7 +320,7 @@ class _LotDetailState extends State<LotDetailScreen> {
     );
     if (ok != true) return;
     await _run(
-        () => _api.request("POST", "/v1/stock/lots/${widget.uuid}/dispose",
+        () => cApi.request("POST", "/v1/stock/lots/${widget.uuid}/dispose",
             body: {'uuid': const Uuid().v4(), 'action': action, 'location': loc, 'qty_kg': double.tryParse(qty.text.trim()) ?? 0, 'reason': reason.text.trim()},
             idempotencyKey: ApiClient.newIdempotencyKey()),
         'Recorded');
@@ -427,25 +338,25 @@ class _LotDetailState extends State<LotDetailScreen> {
               : RefreshIndicator(
                   onRefresh: _load,
                   child: ListView(padding: const EdgeInsets.all(12), children: [
-                    Row(children: [Expanded(child: Text("${"${l['item']}".replaceAll('_', ' ')}", style: Theme.of(context).textTheme.titleLarge)), _chip("${l['status']}")]),
+                    Row(children: [Expanded(child: Text("${"${l['item']}".replaceAll('_', ' ')}", style: Theme.of(context).textTheme.titleLarge)), cChip("${l['status']}")]),
                     const SizedBox(height: 4),
-                    Text("On hand: ${_kg(l['qty_kg'], "${l['unit']}")}   Batch: ${l['batch_no'] ?? '-'}"),
+                    Text("On hand: ${cKg(l['qty_kg'], "${l['unit']}")}   Batch: ${l['batch_no'] ?? '-'}"),
                     if (l['expiry_on'] != null) Text("Best before: ${l['expiry_on']}"),
-                    Text("Locations: ${(l['locations'] as Map).entries.map((e) => "${e.key} ${_kg(e.value, '')}").join(', ')}"),
+                    Text("Locations: ${(l['locations'] as Map).entries.map((e) => "${e.key} ${cKg(e.value, '')}").join(', ')}"),
                     const SizedBox(height: 8),
                     if (_busy) const LinearProgressIndicator(),
                     Wrap(spacing: 8, runSpacing: 4, children: [
-                      if (_can('quality.test') && (l['status'] == 'quarantine' || l['status'] == 'released'))
+                      if (cCan('quality.test') && (l['status'] == 'quarantine' || l['status'] == 'released'))
                         ElevatedButton.icon(onPressed: _busy ? null : _sample, icon: const Icon(Icons.science), label: const Text('Record sample')),
-                      if (_can('quality.decide') && l['status'] == 'quarantine') ...[
+                      if (cCan('quality.decide') && l['status'] == 'quarantine') ...[
                         ElevatedButton.icon(onPressed: _busy ? null : () => _decide('release', 'Release this lot'), icon: const Icon(Icons.check_circle), label: const Text('Release')),
                         ElevatedButton.icon(onPressed: _busy ? null : () => _decide('reject', 'Reject this lot'), icon: const Icon(Icons.cancel), label: const Text('Reject')),
                       ],
-                      if (_can('quality.decide') && (l['status'] == 'rejected' || l['status'] == 'recalled') && (l['qty_kg'] as num) > 0)
+                      if (cCan('quality.decide') && (l['status'] == 'rejected' || l['status'] == 'recalled') && (l['qty_kg'] as num) > 0)
                         ElevatedButton.icon(onPressed: _busy ? null : _dispose, icon: const Icon(Icons.delete_outline), label: const Text('Dispose / return')),
-                      if (_can('stock.transfer') && l['status'] != 'closed' && l['status'] != 'rejected')
+                      if (cCan('stock.transfer') && l['status'] != 'closed' && l['status'] != 'rejected')
                         OutlinedButton.icon(onPressed: _busy ? null : _transfer, icon: const Icon(Icons.swap_horiz), label: const Text('Move')),
-                      if (_can('stock.adjust') && l['status'] != 'closed')
+                      if (cCan('stock.adjust') && l['status'] != 'closed')
                         OutlinedButton.icon(onPressed: _busy ? null : _adjust, icon: const Icon(Icons.tune), label: const Text('Count correction')),
                     ]),
                     if (_samples.isNotEmpty) ...[
@@ -457,7 +368,7 @@ class _LotDetailState extends State<LotDetailScreen> {
                           contentPadding: EdgeInsets.zero,
                           title: Text("${s['sample_no']}  ·  ${s['tested_on']}  ·  ${s['method']}"),
                           subtitle: Text("Moisture ${s['moisture_pct'] ?? '-'}%${s['contamination_detected'] == true ? '  ·  contamination' : ''}"),
-                          trailing: _chip("${s['result']}" == 'pass' ? 'released' : ("${s['result']}" == 'fail' ? 'rejected' : 'quarantine')),
+                          trailing: cChip("${s['result']}" == 'pass' ? 'released' : ("${s['result']}" == 'fail' ? 'rejected' : 'quarantine')),
                         ),
                     ],
                     if (_decisions.isNotEmpty) ...[
@@ -471,7 +382,7 @@ class _LotDetailState extends State<LotDetailScreen> {
                       ListTile(
                         dense: true,
                         contentPadding: EdgeInsets.zero,
-                        title: Text("${r['kind']}  ${_kg(r['qty_kg'], '')}  @ ${r['location']}"),
+                        title: Text("${r['kind']}  ${cKg(r['qty_kg'], '')}  @ ${r['location']}"),
                         subtitle: Text("${r['reason'] ?? ''} ${r['created_at']}"),
                       ),
                   ]),
@@ -509,10 +420,10 @@ class _SampleFormState extends State<SampleFormScreen> {
       _fieldErrors = null;
     });
     try {
-      final r = await _api.request("POST", "/v1/stock/lots/${widget.lot['uuid']}/samples",
+      final r = await cApi.request("POST", "/v1/stock/lots/${widget.lot['uuid']}/samples",
           body: {
             'uuid': _uuid,
-            'tested_on': _today(),
+            'tested_on': cToday(),
             'method': _method.text.trim(),
             if (_moisture.text.trim().isNotEmpty) 'moisture_pct': double.tryParse(_moisture.text.trim()) ?? -1,
             if (_sensory.text.trim().isNotEmpty) 'sensory': _sensory.text.trim(),
@@ -537,7 +448,7 @@ class _SampleFormState extends State<SampleFormScreen> {
       if (mounted) Navigator.pop(context, true);
     } catch (e) {
       setState(() {
-        _error = _msg(e);
+        _error = cMsg(e);
         if (e is ApiException && e.details is Map) _fieldErrors = e.details as Map;
         _busy = false;
       });
@@ -575,7 +486,7 @@ class DeliveryListScreen extends StatefulWidget {
 }
 
 class _DeliveryListState extends State<DeliveryListScreen> {
-  final _p = _Pager('/v1/procurement/deliveries', {});
+  final _p = CPager('/v1/procurement/deliveries', {});
   bool _first = true;
 
   Future<void> _load() async {
@@ -594,7 +505,7 @@ class _DeliveryListState extends State<DeliveryListScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(title: const Text('Deliveries'), backgroundColor: Globals.swatchColor),
-      floatingActionButton: _can('procurement.receive')
+      floatingActionButton: cCan('procurement.receive')
           ? FloatingActionButton(
               backgroundColor: Globals.swatchColor,
               onPressed: () async {
@@ -614,9 +525,9 @@ class _DeliveryListState extends State<DeliveryListScreen> {
                     for (final d in _p.rows)
                       ListTile(
                         title: Text("${d['number']}  ·  ${d['supplier']['name']}"),
-                        subtitle: Text("${"${d['item']}".replaceAll('_', ' ')}  ·  ${_kg(d['net_kg'])}  ·  KES ${_kg(d['amount'], '')}\nLot ${d['lot']['lot_no']} (${d['lot']['status']})"),
+                        subtitle: Text("${"${d['item']}".replaceAll('_', ' ')}  ·  ${cKg(d['net_kg'])}  ·  KES ${cKg(d['amount'], '')}\nLot ${d['lot']['lot_no']} (${d['lot']['status']})"),
                         isThreeLine: true,
-                        trailing: _chip("${d['status']}" == 'accepted' ? 'released' : ("${d['status']}" == 'rejected' ? 'rejected' : 'quarantine')),
+                        trailing: cChip("${d['status']}" == 'accepted' ? 'released' : ("${d['status']}" == 'rejected' ? 'rejected' : 'quarantine')),
                         onTap: () async {
                           await Navigator.of(context).push(MaterialPageRoute(builder: (_) => DeliveryDetailScreen(uuid: "${d['uuid']}")));
                           _load();
@@ -663,10 +574,10 @@ class _DeliveryFormState extends State<DeliveryFormScreen> {
 
   Future<void> _loadSuppliers() async {
     try {
-      final r = await _api.request("GET", "/v1/suppliers", query: {'status': 'active', 'per_page': '100'});
+      final r = await cApi.request("GET", "/v1/suppliers", query: {'status': 'active', 'per_page': '100'});
       if (mounted) setState(() => _suppliers = r['data'] as List);
     } catch (e) {
-      if (mounted) setState(() => _error = _msg(e));
+      if (mounted) setState(() => _error = cMsg(e));
     }
   }
 
@@ -697,12 +608,12 @@ class _DeliveryFormState extends State<DeliveryFormScreen> {
     );
     if (ok != true) return;
     try {
-      final r = await _api.request("POST", "/v1/suppliers",
+      final r = await cApi.request("POST", "/v1/suppliers",
           body: {'name': name.text.trim(), 'kind': kind, if (phone.text.trim().isNotEmpty) 'phone': phone.text.trim()}, idempotencyKey: ApiClient.newIdempotencyKey());
       await _loadSuppliers();
       if (mounted) setState(() => _supplier = r['data']['uuid'] as String);
     } catch (e) {
-      if (mounted) _toast(context, _msg(e));
+      if (mounted) cToast(context, cMsg(e));
     }
   }
 
@@ -713,11 +624,11 @@ class _DeliveryFormState extends State<DeliveryFormScreen> {
       _fe = null;
     });
     try {
-      await _api.request("POST", "/v1/procurement/deliveries",
+      await cApi.request("POST", "/v1/procurement/deliveries",
           body: {
             'uuid': _uuid,
             'supplier_uuid': _supplier,
-            'delivery_date': _today(),
+            'delivery_date': cToday(),
             'item': _item,
             'net_kg': double.tryParse(_net.text.trim()) ?? 0,
             if (_gross.text.trim().isNotEmpty) 'gross_kg': double.tryParse(_gross.text.trim()) ?? 0,
@@ -727,12 +638,12 @@ class _DeliveryFormState extends State<DeliveryFormScreen> {
           },
           idempotencyKey: _uuid);
       if (mounted) {
-        _toast(context, 'Delivery received into quarantine');
+        cToast(context, 'Delivery received into quarantine');
         Navigator.pop(context, true);
       }
     } catch (e) {
       setState(() {
-        _error = _msg(e);
+        _error = cMsg(e);
         if (e is ApiException && e.details is Map) _fe = e.details as Map;
         _busy = false;
       });
@@ -756,7 +667,7 @@ class _DeliveryFormState extends State<DeliveryFormScreen> {
               onChanged: (v) => setState(() => _supplier = v),
             ),
           ),
-          if (_can('supplier.manage')) IconButton(tooltip: 'New supplier', icon: const Icon(Icons.person_add), onPressed: _newSupplier),
+          if (cCan('supplier.manage')) IconButton(tooltip: 'New supplier', icon: const Icon(Icons.person_add), onPressed: _newSupplier),
         ]),
         DropdownButtonFormField<String>(
           value: _item,
@@ -797,27 +708,27 @@ class _DeliveryDetailState extends State<DeliveryDetailScreen> {
 
   Future<void> _load() async {
     try {
-      final r = await _api.request("GET", "/v1/procurement/deliveries/${widget.uuid}");
+      final r = await cApi.request("GET", "/v1/procurement/deliveries/${widget.uuid}");
       if (mounted) setState(() => _d = r['data'] as Map);
     } catch (e) {
-      if (mounted) setState(() => _error = _msg(e));
+      if (mounted) setState(() => _error = cMsg(e));
     }
   }
 
   Future<void> _act(String action) async {
     Map<String, dynamic> body = {};
     if (action == 'reject') {
-      final reason = await _askReason(context, 'Reject this delivery');
+      final reason = await cAskReason(context, 'Reject this delivery');
       if (reason == null) return;
       body = {'reason': reason};
     }
     setState(() => _busy = true);
     try {
-      await _api.request("POST", "/v1/procurement/deliveries/${widget.uuid}/$action", body: body, idempotencyKey: ApiClient.newIdempotencyKey());
-      if (mounted) _toast(context, action == 'accept' ? 'Delivery accepted; payable created' : 'Delivery rejected');
+      await cApi.request("POST", "/v1/procurement/deliveries/${widget.uuid}/$action", body: body, idempotencyKey: ApiClient.newIdempotencyKey());
+      if (mounted) cToast(context, action == 'accept' ? 'Delivery accepted; payable created' : 'Delivery rejected');
       await _load();
     } catch (e) {
-      if (mounted) _toast(context, _msg(e));
+      if (mounted) cToast(context, cMsg(e));
     }
     if (mounted) setState(() => _busy = false);
   }
@@ -834,8 +745,8 @@ class _DeliveryDetailState extends State<DeliveryDetailScreen> {
               : ListView(padding: const EdgeInsets.all(16), children: [
                   Text("${d['supplier']['name']}", style: Theme.of(context).textTheme.titleLarge),
                   const SizedBox(height: 8),
-                  Text("${"${d['item']}".replaceAll('_', ' ')}  ·  net ${_kg(d['net_kg'])}${d['gross_kg'] != null ? ', gross ${_kg(d['gross_kg'])}' : ''}"),
-                  Text("KES ${_kg(d['unit_price'], '')} per kg  =  KES ${_kg(d['amount'], '')}"),
+                  Text("${"${d['item']}".replaceAll('_', ' ')}  ·  net ${cKg(d['net_kg'])}${d['gross_kg'] != null ? ', gross ${cKg(d['gross_kg'])}' : ''}"),
+                  Text("KES ${cKg(d['unit_price'], '')} per kg  =  KES ${cKg(d['amount'], '')}"),
                   Text("Received ${d['delivery_date']}"),
                   if (d['source_batch'] != null) Text("Supplier batch ${d['source_batch']}"),
                   const SizedBox(height: 12),
@@ -843,16 +754,16 @@ class _DeliveryDetailState extends State<DeliveryDetailScreen> {
                     contentPadding: EdgeInsets.zero,
                     title: Text("Lot ${d['lot']['lot_no']}"),
                     subtitle: const Text('Open the lot to sample, release or move it'),
-                    trailing: _chip("${d['lot']['status']}"),
+                    trailing: cChip("${d['lot']['status']}"),
                     onTap: () async {
                       await Navigator.of(context).push(MaterialPageRoute(builder: (_) => LotDetailScreen(uuid: "${d['lot']['uuid']}")));
                       _load();
                     },
                   ),
                   if (d['payable'] != null)
-                    Card(child: ListTile(title: Text("Payable KES ${_kg(d['payable']['amount'], '')}"), subtitle: Text("Paid ${_kg(d['payable']['paid'], '')}, balance ${_kg(d['payable']['balance'], '')}  (${d['payable']['status']})"))),
+                    Card(child: ListTile(title: Text("Payable KES ${cKg(d['payable']['amount'], '')}"), subtitle: Text("Paid ${cKg(d['payable']['paid'], '')}, balance ${cKg(d['payable']['balance'], '')}  (${d['payable']['status']})"))),
                   if (_busy) const LinearProgressIndicator(),
-                  if (d['status'] == 'received' && _can('procurement.decide'))
+                  if (d['status'] == 'received' && cCan('procurement.decide'))
                     Padding(
                       padding: const EdgeInsets.only(top: 12),
                       child: Wrap(spacing: 8, children: [
