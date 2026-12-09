@@ -51,23 +51,6 @@ try {
 			honey_delete($entity, @$req['id']);
 			honey_out("Ok", array());
 
-		case 'lifecycle_list':
-			honey_out("Ok", honey_monitor());
-
-		case 'lifecycle_history':
-			honey_out("Ok", honey_history(@$req['beehiveid']));
-
-		case 'advance':
-			honey_out("Ok", array("stage_no" => honey_advance(@$req['beehiveid'], isset($req['comb_intact']) ? $req['comb_intact'] : null)));
-
-		case 'stages':
-			honey_out("Ok", hq("select * from lifecycle_stage order by stage_no"));
-
-		case 'stage_save':
-			if (!$is_admin) { honey_out("Error", array(), "Only an administrator can change lifecycle settings", "403"); }
-			honey_stage_save(@$req['stage_no'], @$req['duration_days'], @$req['duration_days_alt']);
-			honey_out("Ok", array());
-
 		case 'report':
 			honey_out("Ok", honey_report((string)@$req['from'], (string)@$req['to']));
 

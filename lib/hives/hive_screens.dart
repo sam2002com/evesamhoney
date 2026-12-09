@@ -9,6 +9,7 @@ import 'package:qr_flutter/qr_flutter.dart';
 
 import '../api/api_client.dart';
 import '../config.dart';
+import '../lifecycle/lifecycle_screens.dart';
 
 bool _can(String a) => ApiClient.instance.session?.can('hive.$a') ?? false;
 
@@ -306,6 +307,17 @@ class _HiveDetailScreenState extends State<HiveDetailScreen> {
                         leading: const Icon(Icons.warning_amber, color: Colors.orange),
                         title: const Text('Point outside boundary (override)'),
                         subtitle: Text("${h['geofence_override_reason']}")),
+                  if (ApiClient.instance.session?.can('lifecycle.read') ?? false)
+                    ListTile(
+                      leading: const Icon(Icons.timeline),
+                      title: const Text('Lifecycle timeline'),
+                      subtitle: const Text('State, next task, events and corrections'),
+                      trailing: const Icon(Icons.chevron_right),
+                      onTap: () async {
+                        await Navigator.of(context).push(MaterialPageRoute(builder: (_) => HiveTimelineScreen(uuid: widget.uuid)));
+                        _load();
+                      },
+                    ),
                   const Divider(),
                   Center(child: QrImageView(data: "${h['qr']}", size: 180, backgroundColor: Colors.white)),
                   Center(child: Text("${h['number']}", style: const TextStyle(fontWeight: FontWeight.bold))),

@@ -9,7 +9,7 @@ import '../hives/hive_screens.dart';
 import '../farms/farm_screens.dart';
 import 'crud_screen.dart';
 import 'honey_entities.dart';
-import 'lifecycle_screen.dart';
+import '../lifecycle/lifecycle_screens.dart';
 import 'reports_screen.dart';
 
 const _icons = <String, IconData>{
@@ -79,8 +79,11 @@ class _HoneyHomeState extends State<HoneyHome> {
                 _card(e.title, _icons[e.icon] ?? Icons.circle,
                     () => _push(CrudListScreen(entity: e))),
             if (_can('lifecycle', 'read'))
-              _card('Lifecycle monitor', Icons.timeline,
-                  () => _push(const LifecycleScreen())),
+              _card('Tasks', Icons.checklist,
+                  () => _push(const TaskListScreen())),
+            if (_can('notification', 'read'))
+              _card('Notifications', Icons.notifications,
+                  () => _push(const NotificationListScreen())),
             if (_can('report', 'read'))
               _card('Reports', Icons.bar_chart,
                   () => _push(const ReportsScreen())),
