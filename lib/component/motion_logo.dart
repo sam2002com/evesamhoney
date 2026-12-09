@@ -44,7 +44,7 @@ class MotionLogo extends StatefulWidget {
 // runtime on the second, which analysis and compilation cannot see.
 class _MotionLogoState extends State<MotionLogo>
     with TickerProviderStateMixin {
-  static const String _logo = "assets/branding/global_safaris_laquete_full_logo.png";
+  static const String _logo = "assets/branding/evesam_app_icon.png";
 
   /// Where the emblem is leaning, in radians. A notifier rather than setState:
   /// a sensor delivers events far faster than anything else on this screen
