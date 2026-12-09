@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../api/api_client.dart';
 import '../config.dart';
+import '../sync/outbox.dart';
 
 bool _can(String p) => ApiClient.instance.session?.can(p) ?? false;
 
@@ -281,14 +282,22 @@ class _EventFormScreenState extends State<EventFormScreen> {
       _error = null;
       _fieldErrors = {};
     });
-    try {
-      await ApiClient.instance.request("POST", "/v1/hives/${widget.hiveUuid}/events",
-          body: {"type": _type, "occurred_on": _fmt(_on), "payload": _payload()}, idempotencyKey: _key);
-      if (mounted) Navigator.pop(context, true);
-    } on ApiException catch (e) {
-      _error = e.message;
-      if (e.details is Map) _fieldErrors = e.details;
-      if (mounted) setState(() => _busy = false);
+    final r = await Outbox.instance.submit([
+      Outbox.op('event', {'uuid': _key, 'hive_uuid': widget.hiveUuid, 'type': _type, 'occurred_on': _fmt(_on), 'payload': _payload()},
+          "${_eventLabels[_type] ?? _type} ${_fmt(_on)}")
+    ]);
+    if (!mounted) return;
+    if (r.saved || r.queued) {
+      if (r.queued) {
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('No connection: saved on this device, NOT yet confirmed. It will sync automatically.')));
+      }
+      Navigator.pop(context, true);
+    } else {
+      setState(() {
+        _busy = false;
+        _error = r.message;
+        if (r.details != null) _fieldErrors = r.details!;
+      });
     }
   }
 

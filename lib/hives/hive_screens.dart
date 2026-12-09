@@ -10,6 +10,8 @@ import 'package:qr_flutter/qr_flutter.dart';
 import '../api/api_client.dart';
 import '../config.dart';
 import '../lifecycle/lifecycle_screens.dart';
+import '../sync/outbox.dart';
+import '../sync/sync_screens.dart';
 
 bool _can(String a) => ApiClient.instance.session?.can('hive.$a') ?? false;
 
@@ -140,7 +142,16 @@ class _HiveScanScreenState extends State<HiveScanScreen> {
       await Navigator.of(context).pushReplacement(
           MaterialPageRoute(builder: (_) => HiveDetailScreen(uuid: "${d['uuid']}")));
     } on ApiException catch (e) {
-      if (mounted) _snack(context, e.status == 404 ? 'Hive not found or not assigned to you' : e.message);
+      if (e.status == 0) {
+        final cached = await Outbox.instance.cachedHiveByQr(raw);
+        if (cached != null && mounted) {
+          await Navigator.of(context).pushReplacement(MaterialPageRoute(builder: (_) => HiveActionScreen(hive: cached)));
+          return;
+        }
+        if (mounted) _snack(context, 'Offline and this hive is not downloaded. Use "Download my hives" in Sync status while connected.');
+      } else if (mounted) {
+        _snack(context, e.status == 404 ? 'Hive not found or not assigned to you' : e.message);
+      }
       await Future.delayed(const Duration(seconds: 2));
       _busy = false;
     }
@@ -334,6 +345,17 @@ class _HiveDetailScreenState extends State<HiveDetailScreen> {
                   Padding(
                     padding: const EdgeInsets.all(16),
                     child: Wrap(spacing: 8, children: [
+                      if ((ApiClient.instance.session?.can('inspection.create') ?? false) && h['status'] == 'active')
+                        OutlinedButton(
+                            onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => InspectionFormScreen(hiveUuid: widget.uuid, hiveLabel: "${h['number']}"))),
+                            child: const Text('Inspect')),
+                      if ((ApiClient.instance.session?.can('harvest.create') ?? false) && h['status'] == 'active')
+                        OutlinedButton(
+                            onPressed: () async {
+                              await Navigator.of(context).push(MaterialPageRoute(builder: (_) => HarvestFormScreen(hiveUuid: widget.uuid, hiveLabel: "${h['number']}")));
+                              _load();
+                            },
+                            child: const Text('Harvest')),
                       if (_can('relocate') && h['status'] == 'active')
                         OutlinedButton(onPressed: _relocate, child: const Text('Relocate')),
                       if (_can('deactivate') && (h['status'] == 'active' || h['status'] == 'inactive'))

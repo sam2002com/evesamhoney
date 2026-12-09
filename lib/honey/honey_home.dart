@@ -10,6 +10,8 @@ import '../farms/farm_screens.dart';
 import 'crud_screen.dart';
 import 'honey_entities.dart';
 import '../lifecycle/lifecycle_screens.dart';
+import '../sync/outbox.dart';
+import '../sync/sync_screens.dart';
 import 'reports_screen.dart';
 
 const _icons = <String, IconData>{
@@ -30,6 +32,27 @@ class HoneyHome extends StatefulWidget {
 
 class _HoneyHomeState extends State<HoneyHome> {
   late int _tab = widget.initialTab;
+  int _unsynced = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    Outbox.instance.startAutoSync();
+    Outbox.instance.addListener(_refreshCount);
+    _refreshCount();
+    Outbox.instance.sync();
+  }
+
+  @override
+  void dispose() {
+    Outbox.instance.removeListener(_refreshCount);
+    super.dispose();
+  }
+
+  Future<void> _refreshCount() async {
+    final n = await Outbox.instance.unsyncedCount();
+    if (mounted && n != _unsynced) setState(() => _unsynced = n);
+  }
 
   void _push(Widget w) =>
       Navigator.of(context).push(MaterialPageRoute(builder: (_) => w));
@@ -84,6 +107,9 @@ class _HoneyHomeState extends State<HoneyHome> {
             if (_can('notification', 'read'))
               _card('Notifications', Icons.notifications,
                   () => _push(const NotificationListScreen())),
+            if (_can('sync', 'use'))
+              _card(_unsynced > 0 ? 'Sync status ($_unsynced waiting)' : 'Sync status', _unsynced > 0 ? Icons.sync_problem : Icons.sync,
+                  () => _push(const SyncStatusScreen())),
             if (_can('report', 'read'))
               _card('Reports', Icons.bar_chart,
                   () => _push(const ReportsScreen())),
@@ -109,10 +135,15 @@ class _HoneyHomeState extends State<HoneyHome> {
       );
 
   Future<void> _logout() async {
+    final pending = await Outbox.instance.unsyncedCount();
+    if (!mounted) return;
     final ok = await showDialog<bool>(
       context: context,
       builder: (c) => AlertDialog(
         title: const Text('Log out?'),
+        content: pending > 0
+            ? Text('$pending record(s) are not confirmed by the server yet. Logging out DELETES them from this device. Sync first, or log out anyway?')
+            : const Text('Offline data on this device will be cleared.'),
         actions: [
           TextButton(
               onPressed: () => Navigator.pop(c, false),
@@ -124,6 +155,7 @@ class _HoneyHomeState extends State<HoneyHome> {
       ),
     );
     if (ok != true) return;
+    await Outbox.instance.clearAll();
     await ApiClient.instance.logout();
     if (!mounted) return;
     Navigator.of(context).pushAndRemoveUntil(

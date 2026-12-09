@@ -17,10 +17,11 @@ class ApiException implements Exception {
 }
 
 class Session {
+  final int id;
   final String name;
   final String role;
   final Set<String> permissions;
-  Session(this.name, this.role, this.permissions);
+  Session(this.id, this.name, this.role, this.permissions);
 
   bool can(String permission) => permissions.contains(permission);
 }
@@ -154,6 +155,7 @@ class ApiClient {
       });
     }
     return session = Session(
+        int.tryParse("${u["id"]}") ?? 0,
         "${u["name"] ?? u["names"] ?? ""}", "${u["role"] ?? ""}", perms);
   }
 
