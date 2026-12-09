@@ -1,0 +1,8 @@
+# Pretty URLs (/appi/v1/farmers) when mod_rewrite is enabled; otherwise use /appi/v1/index.php/farmers.
+# Some Apache/PHP setups drop the Authorization header; pass it through.
+SetEnvIfNoCase Authorization "(.+)" HTTP_AUTHORIZATION=$1
+<IfModule mod_rewrite.c>
+RewriteEngine On
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteRule ^ index.php [L]
+</IfModule>

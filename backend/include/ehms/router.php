@@ -1,0 +1,89 @@
+<?php
+/* v1 router. ehms_api_handle() takes a plain request array and returns [status, body, headers], so the HTTP
+   entry point (appi/v1/index.php) and the tests exercise exactly the same code.
+   Request: method, path (/v1/...), headers (lower-case keys), body (decoded JSON or null), query, ip. */
+
+function ehms_resp($status, $body, $headers = array()) { return array('status' => $status, 'body' => $body, 'headers' => $headers); }
+
+function ehms_api_handle($req)
+{
+	$method = strtoupper((string)$req['method']);
+	$headers = isset($req['headers']) ? $req['headers'] : array();
+	$query = isset($req['query']) ? $req['query'] : array();
+	$ip = isset($req['ip']) ? $req['ip'] : null;
+	$body = isset($req['body']) ? $req['body'] : null;
+	try {
+		$path = '/' . trim((string)$req['path'], '/');
+		if (strpos($path . '/', '/v1/') !== 0) { throw new ApiError(404, 'not_found', 'Unknown endpoint.'); }
+		$parts = explode('/', trim(substr($path, 3), '/'));          // after "/v1"
+		$res = $parts[0] === '' ? '' : $parts[0];
+
+		if (in_array($method, array('POST', 'PUT', 'PATCH', 'DELETE'), true) && $body !== null && !is_array($body)) {
+			throw new ApiError(400, 'invalid_body', 'The request body must be a JSON object.');
+		}
+
+		/* public */
+		if ($method === 'POST' && $path === '/v1/auth/login') {
+			if (!is_array($body)) { throw new ApiError(400, 'invalid_body', 'The request body must be a JSON object.'); }
+			$d = ehms_login(@$body['identifier'], @$body['password'], @$body['device_label'], $ip);
+			return ehms_resp(200, array('data' => $d));
+		}
+
+		/* everything below needs a valid token */
+		$actor = ehms_authenticate($headers);
+
+		if ($path === '/v1/auth/logout') {
+			if ($method !== 'POST') { throw new ApiError(405, 'method_not_allowed', 'Use POST.'); }
+			ehms_logout($actor, $ip);
+			return ehms_resp(200, array('data' => array('ok' => true)));
+		}
+		if ($path === '/v1/me') {
+			if ($method !== 'GET') { throw new ApiError(405, 'method_not_allowed', 'Use GET.'); }
+			$u = ehms_user_view($actor);
+			$u['permissions'] = ehms_permissions_for($actor['role']);
+			return ehms_resp(200, array('data' => $u));
+		}
+		if ($path === '/v1/locations/counties') {
+			if ($method !== 'GET') { throw new ApiError(405, 'method_not_allowed', 'Use GET.'); }
+			ehms_require($actor, 'location', 'read', $ip);
+			return ehms_resp(200, array('data' => hq("select id,name from loc_county order by name")));
+		}
+		if ($res === 'farmers') { return ehms_route_farmers($actor, $method, $parts, $headers, $query, $body, $path, $ip); }
+
+		throw new ApiError(404, 'not_found', 'Unknown endpoint.');
+	} catch (ApiError $e) {
+		$err = array('code' => $e->codeName, 'message' => $e->getMessage());
+		if ($e->details !== null) { $err['details'] = $e->details; }
+		return ehms_resp($e->status, array('error' => $err));
+	} catch (Throwable $e) {
+		error_log('EHMS API error: ' . $e->getMessage() . ' @ ' . basename($e->getFile()) . ':' . $e->getLine());
+		return ehms_resp(500, array('error' => array('code' => 'server_error', 'message' => 'Something went wrong. Please try again.')));
+	}
+}
+
+function ehms_route_farmers($actor, $method, $parts, $headers, $query, $body, $path, $ip)
+{
+	if (count($parts) === 1) {                                          // /v1/farmers
+		if ($method === 'GET') {
+			ehms_require($actor, 'farmer', 'read', $ip);
+			list($rows, $meta) = ehms_farmer_list($actor, ehms_page(@$query['page']), ehms_per_page(@$query['per_page']));
+			return ehms_resp(200, array('data' => $rows, 'meta' => $meta));
+		}
+		if ($method === 'POST') {
+			ehms_require($actor, 'farmer', 'create', $ip);
+			if (!is_array($body)) { throw new ApiError(400, 'invalid_body', 'The request body must be a JSON object.'); }
+			$key = isset($headers['idempotency-key']) ? trim($headers['idempotency-key']) : '';
+			list($status, $resp, $replayed) = ehms_idempotent($actor, $key, $method, $path, $body, function () use ($actor, $body, $ip) {
+				return array(201, array('data' => ehms_farmer_view(ehms_farmer_create($actor, $body, $ip))));
+			});
+			return ehms_resp($status, $resp, $replayed ? array('Idempotent-Replay' => 'true') : array());
+		}
+		throw new ApiError(405, 'method_not_allowed', 'Use GET or POST.');
+	}
+	if (count($parts) === 2) {                                          // /v1/farmers/{uuid}
+		if ($method !== 'GET') { throw new ApiError(405, 'method_not_allowed', 'Use GET.'); }
+		ehms_require($actor, 'farmer', 'read', $ip);
+		return ehms_resp(200, array('data' => ehms_farmer_view(ehms_farmer_get($actor, $parts[1]))));
+	}
+	throw new ApiError(404, 'not_found', 'Unknown endpoint.');
+}

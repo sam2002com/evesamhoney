@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import '../api/api_client.dart';
 import '../config.dart';
 import '../httpclient.dart';
 
@@ -16,13 +17,15 @@ Future<dynamic> honeyCall(String op, [Map<String, dynamic>? params]) async {
     "HTTP_USER_AGENT": "ANDROID",
     "act": "get_honey",
     "do": op,
-    "imei": Globals.deviceid,
     ...?params,
   };
   final response = await HttpClient().postPage(
     "${Globals.server}get_honey.php",
     "rid=${Uri.encodeQueryComponent(jsonEncode(body))}",
-    {"Content-Type": "application/x-www-form-urlencoded"},
+    {
+      "Content-Type": "application/x-www-form-urlencoded",
+      "Authorization": "Bearer ${await ApiClient.instance.token() ?? ''}",
+    },
   );
   if (response.isEmpty) {
     throw HoneyApiException("No response from the server");

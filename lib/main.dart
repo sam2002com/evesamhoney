@@ -12,7 +12,8 @@ import 'theme/app_theme.dart';
 import 'component/motion_logo.dart';
 import 'httpclient.dart';
 import 'localization/app_language_controller.dart';
-import 'login.dart';
+import 'api/api_client.dart';
+import 'auth/login_screen.dart';
 import 'honey/honey_home.dart';
 String deviceid="";
 String APP_VERSION="1.0.0";
@@ -97,35 +98,17 @@ class SplashScreenState extends State<splash> {
       return;
     }
 
-    Globals.dbcon.open_db().then((value) async {
-      //String accoung_type=await getSettings("account_type");
-      await checkVersion().then((value) async {
-       if(value==true){
-         await profile_check_imei().then((value)
-         async {
-           if(value=="Ok"){
-             String logged_in=await Globals.getSettings("logged_in");
-             appLog("Logged in ${logged_in}");
-             if(logged_in=="1") {
-               await autoLogin();
-             }
-             if(Globals.loggedin==true) {
-               Timer(Duration(milliseconds: 100), () {
-                 Navigator.of(context).pushReplacement(MaterialPageRoute(builder: (context) => HoneyHome(),));
-               });
-             }else{
-               Timer(Duration(milliseconds: 100), () =>
-                 Navigator.of(context).pushReplacement(MaterialPageRoute(
-                   builder: (context) => Login(loginopt: false),)));
-             }
-           }else{
-             Timer(Duration(milliseconds: 100), () => Navigator.of(context).pushReplacement(MaterialPageRoute( builder: (context) => Login(loginopt: false),)));
-
-           }
-         });
-       }
-      });
-    });
+    await Globals.dbcon.open_db();
+    Session? session;
+    try {
+      session = await ApiClient.instance.restore();
+    } catch (_) {
+      session = null;
+    }
+    if (!mounted) return;
+    Navigator.of(context).pushReplacement(MaterialPageRoute(
+        builder: (context) =>
+            session == null ? const LoginScreen() : const HoneyHome()));
     //Globals.dbcon.del_db();
   }
 
@@ -446,7 +429,7 @@ class SplashScreenState extends State<splash> {
                                         Navigator.pushReplacement(context,
                                             MaterialPageRoute(
                                                 builder: (context) =>
-                                                    Login(loginopt: false))));
+                                                    const LoginScreen())));
                                   }
                                 },
                               ),

@@ -1,0 +1,13 @@
+<?php
+/* EHMS API foundation. Include this once; it pulls in the template helpers (password_check, rate_limit_hit)
+   and the shared honey core, then the v1 API modules. */
+require_once dirname(__DIR__) . '/dbinfo.inc.php';
+require_once dirname(__DIR__) . '/admin.func.php';
+require_once dirname(__DIR__) . '/honey.php';
+require_once __DIR__ . '/http.php';
+require_once __DIR__ . '/audit.php';
+require_once __DIR__ . '/policy.php';
+require_once __DIR__ . '/auth.php';
+require_once __DIR__ . '/idempotency.php';
+require_once __DIR__ . '/farmers.php';
+require_once __DIR__ . '/router.php';

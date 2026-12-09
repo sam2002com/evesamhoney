@@ -1,0 +1,23 @@
+openapi: 3.0.3
+info: {title: EHMS API, version: "1.0.0-phase2", description: "Base /appi/v1/index.php. Bearer token auth; creates need Idempotency-Key (UUID). Errors: {error:{code,message,details?}}. Out-of-scope records return 404."}
+servers: [{url: "http://10.0.2.2/evesamhoney/appi/v1/index.php"}]
+components:
+  securitySchemes: {bearer: {type: http, scheme: bearer}}
+  parameters:
+    IdemKey: {name: Idempotency-Key, in: header, required: true, schema: {type: string, format: uuid}}
+    Page: {name: page, in: query, schema: {type: integer, minimum: 1}}
+    PerPage: {name: per_page, in: query, schema: {type: integer, maximum: 100}}
+  responses:
+    Error: {description: "400/401/403/404/405/409/422/429", content: {application/json: {schema: {type: object, properties: {error: {type: object, properties: {code: {type: string}, message: {type: string}, details: {type: object}}}}}}}}
+security: [{bearer: []}]
+paths:
+  /v1/auth/login:
+    post: {security: [], summary: Login (rate limited), requestBody: {content: {application/json: {schema: {type: object, required: [identifier, password], properties: {identifier: {type: string}, password: {type: string}, device_label: {type: string}}}}}}, responses: {"200": {description: "data: token, expires_at, user"}, "401": {$ref: "#/components/responses/Error"}, "429": {$ref: "#/components/responses/Error"}}}
+  /v1/auth/logout: {post: {summary: Revoke token, responses: {"200": {description: ok}}}}
+  /v1/me: {get: {summary: Current user with permissions map (resource -> actions), responses: {"200": {description: ok}}}}
+  /v1/locations/counties: {get: {summary: List counties, responses: {"200": {description: ok}}}}
+  /v1/farmers:
+    get: {summary: List farmers in caller scope, parameters: [{$ref: "#/components/parameters/Page"}, {$ref: "#/components/parameters/PerPage"}], responses: {"200": {description: ok}}}
+    post: {summary: Create farmer (idempotent), parameters: [{$ref: "#/components/parameters/IdemKey"}], responses: {"201": {description: created; replay sets Idempotent-Replay}, "409": {$ref: "#/components/responses/Error"}, "422": {$ref: "#/components/responses/Error"}}}
+  /v1/farmers/{uuid}:
+    get: {summary: Get farmer in scope, parameters: [{name: uuid, in: path, required: true, schema: {type: string, format: uuid}}], responses: {"200": {description: ok}, "404": {$ref: "#/components/responses/Error"}}}

@@ -1,32 +1,12 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 
-import '../client/complaints_screen.dart';
-import '../client/faq_screen.dart';
-import '../client/my_profile.dart';
-import '../client/notifications_screen.dart';
+import '../api/api_client.dart';
+import '../auth/login_screen.dart';
 import '../config.dart';
-import '../localization/dynamic_translation_cache.dart';
 import 'crud_screen.dart';
 import 'honey_entities.dart';
 import 'lifecycle_screen.dart';
 import 'reports_screen.dart';
-
-void clearClientSession() {
-  Globals.id = "";
-  Globals.names = "";
-  Globals.email = "";
-  Globals.mobile = "";
-  Globals.image = "";
-  Globals.client_type = "";
-  Globals.idnumber = "";
-  Globals.qrcode = "";
-  Globals.residence = "";
-  Globals.country_of_residence = "";
-  Globals.loggedin = false;
-  DynamicTranslationCache.instance.clear();
-  NotificationCentre.instance.clear();
-}
 
 const _icons = <String, IconData>{
   'person': Icons.person,
@@ -61,6 +41,9 @@ class _HoneyHomeState extends State<HoneyHome> {
         ),
       );
 
+  final _session = ApiClient.instance.session;
+  bool _can(String r, String a) => _session?.can('$r.$a') ?? false;
+
   Widget _home() => Scaffold(
         appBar: AppBar(
           title: const Text('Evesam Honey'),
@@ -73,34 +56,29 @@ class _HoneyHomeState extends State<HoneyHome> {
           crossAxisSpacing: 8,
           children: [
             for (final e in honeyEntities)
-              _card(e.title, _icons[e.icon] ?? Icons.circle,
-                  () => _push(CrudListScreen(entity: e))),
-            _card('Lifecycle monitor', Icons.timeline,
-                () => _push(const LifecycleScreen())),
-            _card('Reports', Icons.bar_chart,
-                () => _push(const ReportsScreen())),
+              if (_can(e.name, 'read'))
+                _card(e.title, _icons[e.icon] ?? Icons.circle,
+                    () => _push(CrudListScreen(entity: e))),
+            if (_can('lifecycle', 'read'))
+              _card('Lifecycle monitor', Icons.timeline,
+                  () => _push(const LifecycleScreen())),
+            if (_can('report', 'read'))
+              _card('Reports', Icons.bar_chart,
+                  () => _push(const ReportsScreen())),
           ],
         ),
       );
 
-  Widget _more() => Scaffold(
+  Widget _account() => Scaffold(
         appBar: AppBar(
-          title: const Text('More'),
+          title: const Text('Account'),
           backgroundColor: Globals.swatchColor,
         ),
         body: ListView(children: [
           ListTile(
-              leading: const Icon(Icons.notifications),
-              title: const Text('Notifications'),
-              onTap: () => _push(const NotificationsScreen())),
-          ListTile(
-              leading: const Icon(Icons.help_outline),
-              title: const Text('FAQ'),
-              onTap: () => _push(const FaqScreen(audience: 'staff'))),
-          ListTile(
-              leading: const Icon(Icons.support_agent),
-              title: const Text('Support'),
-              onTap: () => _push(const ComplaintsScreen())),
+              leading: const Icon(Icons.person),
+              title: Text(_session?.name ?? ''),
+              subtitle: Text((_session?.role ?? '').replaceAll('_', ' '))),
           ListTile(
               leading: const Icon(Icons.logout),
               title: const Text('Log out'),
@@ -124,19 +102,15 @@ class _HoneyHomeState extends State<HoneyHome> {
       ),
     );
     if (ok != true) return;
-    await Globals.dbcon.updateRow_query(
-        "update settings set value=? where settings='logged_in'", ["0"]);
-    clearClientSession();
-    SystemNavigator.pop();
+    await ApiClient.instance.logout();
+    if (!mounted) return;
+    Navigator.of(context).pushAndRemoveUntil(
+        MaterialPageRoute(builder: (_) => const LoginScreen()), (r) => false);
   }
 
   @override
   Widget build(BuildContext context) {
-    final pages = [
-      _home(),
-      const MyProfile(showBottomNav: false, handleBackToHome: false),
-      _more(),
-    ];
+    final pages = [_home(), _account()];
     return Scaffold(
       body: pages[_tab],
       bottomNavigationBar: BottomNavigationBar(
@@ -148,8 +122,7 @@ class _HoneyHomeState extends State<HoneyHome> {
         onTap: (i) => setState(() => _tab = i),
         items: const [
           BottomNavigationBarItem(icon: Icon(Icons.home), label: 'Home'),
-          BottomNavigationBarItem(icon: Icon(Icons.person), label: 'Profile'),
-          BottomNavigationBarItem(icon: Icon(Icons.more_horiz), label: 'More'),
+          BottomNavigationBarItem(icon: Icon(Icons.person), label: 'Account'),
         ],
       ),
     );

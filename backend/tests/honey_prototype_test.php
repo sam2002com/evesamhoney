@@ -75,3 +75,21 @@ function test_report_totals()
 	assert_eq('5.50', $r['totals']['honey_kg']);
 	assert_eq(1, count($r['by_month']));
 }
+
+function test_every_created_row_gets_a_unique_uuid_and_farmers_get_numbers()
+{
+	$a = honey_save('farmer', 0, array('name' => 'One', 'mobile' => '0700000001'));
+	$b = honey_save('farmer', 0, array('name' => 'Two', 'mobile' => '0700000002'));
+	$ra = hone("select uuid,farmer_no,status,registered_on from farmer where id=?", array($a));
+	$rb = hone("select uuid,farmer_no from farmer where id=?", array($b));
+	assert_true(ehms_is_uuid($ra['uuid']) && ehms_is_uuid($rb['uuid']) && $ra['uuid'] !== $rb['uuid'], 'distinct uuids');
+	assert_true($ra['farmer_no'] !== $rb['farmer_no'] && preg_match('/^F\d{6}$/', $ra['farmer_no']) === 1, 'farmer numbers');
+	assert_eq('active', $ra['status']);
+	assert_true($ra['registered_on'] !== null, 'registered date set');
+	$farm = honey_save('farm', 0, array('farmerid' => $a, 'county' => 'Kitui'));
+	$apiary = honey_save('apiary', 0, array('farmid' => $farm, 'name' => 'A', 'no' => 'A1'));
+	$hive = honey_save('beehive', 0, array('apiaryid' => $apiary, 'no' => 'H1', 'date_installed' => '2026-01-01'));
+	foreach (array('farm' => $farm, 'apiary' => $apiary, 'beehive' => $hive) as $t => $id) {
+		assert_true(ehms_is_uuid(hone("select uuid from `$t` where id=?", array($id))['uuid']), "$t uuid");
+	}
+}

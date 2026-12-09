@@ -1,0 +1,64 @@
+<?php
+/* Roles, permissions and record ownership. The server is the only authority; the app merely reads /v1/me.
+   Matrix: role => resource => actions. Later phases add resources (farm, apiary, hive, harvest, ...). */
+function ehms_permission_matrix()
+{
+	return array(
+		/* farm..report are legacy get_honey.php resources until they move to v1 in Phase 3 */
+		'administrator' => array('farmer' => array('read', 'create', 'update', 'deactivate'), 'location' => array('read'),
+			'farm' => array('read', 'create', 'update', 'delete'), 'apiary' => array('read', 'create', 'update', 'delete'),
+			'beehive' => array('read', 'create', 'update', 'delete'), 'honey_harvest' => array('read', 'create', 'update', 'delete'),
+			'lifecycle' => array('read', 'advance'), 'report' => array('read')),
+		'management' => array('farmer' => array('read'), 'location' => array('read')),
+		'field_officer' => array('farmer' => array('read', 'create', 'update'), 'location' => array('read')),
+		'beekeeper' => array('farmer' => array('read'), 'location' => array('read')),
+		'farmer' => array('farmer' => array('read'), 'location' => array('read')),
+		'quality_officer' => array('location' => array('read')),
+		'production_officer' => array('location' => array('read')),
+		'storekeeper' => array('location' => array('read')),
+		'sales_officer' => array('location' => array('read')),
+		'accountant' => array('location' => array('read')),
+		'customer' => array(),
+	);
+}
+
+function ehms_roles() { return array_keys(ehms_permission_matrix()); }
+
+function ehms_permissions_for($role)
+{
+	$m = ehms_permission_matrix();
+	return isset($m[$role]) ? $m[$role] : array();
+}
+
+function ehms_can_role($role, $resource, $action)
+{
+	$p = ehms_permissions_for($role);
+	return isset($p[$resource]) && in_array($action, $p[$resource], true);
+}
+
+/* Throws 403 (and audits the denial) unless the actor's role allows resource/action. */
+function ehms_require($actor, $resource, $action, $ip = null)
+{
+	if (ehms_can_role($actor['role'], $resource, $action)) { return; }
+	ehms_audit($actor, 'auth.denied', $resource, null, array('action' => $action), $ip);
+	throw new ApiError(403, 'forbidden', 'You do not have permission to do that.');
+}
+
+/* Ownership scope for farmers: [sql fragment starting with " and ", params]. Alias of the farmer table is f. */
+function ehms_farmer_scope($actor)
+{
+	switch ($actor['role']) {
+		case 'administrator':
+		case 'management':
+			return array('', array());
+		case 'field_officer':
+			return array(" and f.id in (select entity_id from assignment where client_id=? and entity_type='farmer')", array((int)$actor['id']));
+		case 'beekeeper':
+			return array(" and f.id in (select fm.farmerid from apiary a join farm fm on fm.id=a.farmid
+				where a.id in (select entity_id from assignment where client_id=? and entity_type='apiary'))", array((int)$actor['id']));
+		case 'farmer':
+			return array(" and f.id=?", array((int)$actor['farmer_id']));
+		default:
+			return array(" and 1=0", array());
+	}
+}

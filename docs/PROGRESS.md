@@ -2,6 +2,7 @@
 Resume here: read docs/PROJECT_MAP.md, docs/SETUP.md, then this file.
 
 ## Done
+- Phase 2 (FR-01, FR-23): migration 002 (roles, assignment, tokens, idempotency, audit, UUIDs, locations), `include/ehms/*` policy/auth/router, REST `appi/v1`, `docs/api/openapi.yaml`, seed (`tools/seed_synthetic.php`, `<role>@demo.ehms` / `Demo#12345`), location import tool, Flutter `lib/api/api_client.dart` + `lib/auth/login_screen.dart`, permission-driven home, legacy `get_honey.php` now bearer + administrator only. Backend tests 36/36; flutter test 2/2.
 - **Prototype (pre-SRS)**: farmer/farm/apiary/beehive/harvest CRUD, 7-stage lifecycle monitor, reports in the app (`lib/honey/`) and web admin (`backend/settings/honey_*.php`), shared core `backend/include/honey.php`, API `backend/appi/get_honey.php`. Tourism code stripped from app, backend and DB. Superseded in part by the SRS (see PROJECT_MAP section 4).
 - **Phase 0 (discovery)**: SRS.md, BUILD_INSTRUCTIONS.md, merged CLAUDE.md; PROJECT_MAP.md. 2026-12-09.
 - **Phase 1 (bootstrap)**: 2026-12-09.
@@ -31,7 +32,7 @@ Backend into repo as `backend/`; replace prototype lifecycle with SRS event ledg
 - `backend/include/admin.func.php` still holds about 200 lines of unused tourism functions; `backend/dashboard.php` an old menu-highlight block. Remove when touched.
 
 ## Next task
-Owner review of the Phase 1 gate. Then Phase 2 (foundation and contracts): UUID/idempotency, roles and ownership policies, audit trail, location reference data, token auth, API contract, Flutter login and role-aware navigation (FR-01, FR-23).
+Phase 3: farm -> apiary -> hive slices on v1 (polygon geofence, QR, images, scoped queries); move legacy get_honey resources to v1. Open: logo, keystore, repo privacy, official subcounty/ward data.
 
 ## Requirement IDs touched so far
 FR-02..05 (basic), FR-08/12 (prototype only, to be reworked), FR-21 (basic).

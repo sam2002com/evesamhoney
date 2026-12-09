@@ -86,6 +86,12 @@ function honey_entities()
 	);
 }
 
+function honey_uuid()
+{
+	$d = random_bytes(16); $d[6] = chr(ord($d[6]) & 0x0f | 0x40); $d[8] = chr(ord($d[8]) & 0x3f | 0x80);
+	return vsprintf('%s%s-%s-%s-%s-%s%s%s', str_split(bin2hex($d), 4));
+}
+
 function honey_valid_date($d) { return (bool)preg_match('/^\d{4}-\d{2}-\d{2}$/', $d) && strtotime($d) !== false; }
 
 function honey_stage_duration($stage, $comb_intact = 1)
@@ -169,10 +175,13 @@ function honey_save($entity, $id, $vals, $image_bytes = null)
 			$params[] = $id;
 			hq("update `{$e['table']}` set $set where id=?", $params);
 		} else {
+			$cols[] = 'uuid'; $params[] = honey_uuid();
+			if ($entity === 'farmer') { $cols[] = 'registered_on'; $params[] = gmdate('Y-m-d', time() + 3 * 3600); }
 			$ph = implode(",", array_fill(0, count($cols), "?"));
 			$cl = implode(",", array_map(function ($c) { return "`$c`"; }, $cols));
 			$r = hq("insert into `{$e['table']}` ($cl) values ($ph)", $params);
 			$id = (int)$r[1];
+			if ($entity === 'farmer') { hq("update farmer set farmer_no=? where id=?", array(sprintf('F%06d', $id), $id)); }
 
 			if ($entity === 'beehive') {
 				hq("update beehive set stage_no=1, stage_started=?, stage_due=? where id=?",

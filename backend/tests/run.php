@@ -6,7 +6,7 @@ if (php_sapi_name() !== 'cli') { exit; }
 putenv('EHMS_DB_NAME=' . (getenv('EHMS_TEST_DB') ?: 'evesamhoney_test'));
 chdir(dirname(__DIR__));
 require_once 'include/dbinfo.inc.php';
-require_once 'include/honey.php';
+require_once 'include/ehms/bootstrap.php';
 
 $dbname = honey_db()->query("select database()")->fetch_row()[0];
 if (!preg_match('/_test$/', (string)$dbname)) { fwrite(STDERR, "Refusing to run against '$dbname': not a _test database\n"); exit(2); }
@@ -33,7 +33,8 @@ function reset_honey()
 {
 	$db = honey_db();
 	$db->query("SET FOREIGN_KEY_CHECKS=0");
-	foreach (array('honey_harvest', 'beehive_stage_log', 'beehive', 'apiary', 'farm', 'farmer') as $t) { $db->query("TRUNCATE TABLE `$t`"); }
+	foreach (array('honey_harvest', 'beehive_stage_log', 'beehive', 'apiary', 'farm', 'farmer', 'assignment', 'api_token', 'api_idempotency', 'audit_log', 'rate_limit') as $t) { $db->query("TRUNCATE TABLE `$t`"); }
+	$db->query("DELETE FROM client WHERE email LIKE '%@test.ehms'");
 	$db->query("SET FOREIGN_KEY_CHECKS=1");
 }
 
