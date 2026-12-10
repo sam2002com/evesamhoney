@@ -16,6 +16,7 @@ import '../reports/report_screens.dart';
 import '../commercial/commercial_screens.dart';
 import '../commercial/production_screens.dart';
 import '../commercial/sales_screens.dart';
+import '../commercial/trace_screens.dart';
 
 const _icons = <String, IconData>{
   'person': Icons.person,
@@ -131,6 +132,12 @@ class _HoneyHomeState extends State<HoneyHome> {
             if (_can('finance', 'read'))
               _card('Expenses', Icons.receipt,
                   () => _push(const ExpenseListScreen())),
+            if (_can('trace', 'read'))
+              _card('Trace a pack', Icons.account_tree,
+                  () => _push(const TraceSerialScreen())),
+            if (_can('recall', 'read'))
+              _card('Recalls', Icons.warning_amber,
+                  () => _push(const RecallListScreen())),
             if (_can('quality', 'test') || _can('quality', 'decide'))
               _card('Quality queue', Icons.science,
                   () => _push(const StockLotListScreen(title: 'Quality queue', status: 'quarantine'))),

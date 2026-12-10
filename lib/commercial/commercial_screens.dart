@@ -4,6 +4,7 @@ import 'package:uuid/uuid.dart';
 import '../api/api_client.dart';
 import '../config.dart';
 import 'commercial_common.dart';
+import 'trace_screens.dart';
 
 /// Storekeeper and quality officer screens (FR-13, FR-14, FR-17). They work online only: the server owns stock
 /// integrity, so a rejected action (insufficient stock, no passing sample...) is shown as the server's message.
@@ -358,6 +359,18 @@ class _LotDetailState extends State<LotDetailScreen> {
                         OutlinedButton.icon(onPressed: _busy ? null : _transfer, icon: const Icon(Icons.swap_horiz), label: const Text('Move')),
                       if (cCan('stock.adjust') && l['status'] != 'closed')
                         OutlinedButton.icon(onPressed: _busy ? null : _adjust, icon: const Icon(Icons.tune), label: const Text('Count correction')),
+                      if (cCan('trace.read'))
+                        OutlinedButton.icon(onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => LotTraceScreen(uuid: widget.uuid))), icon: const Icon(Icons.account_tree), label: const Text('Trace')),
+                      if (cCan('recall.manage') && (l['status'] == 'quarantine' || l['status'] == 'released'))
+                        OutlinedButton.icon(
+                            onPressed: _busy
+                                ? null
+                                : () async {
+                                    await startRecall(context, widget.uuid, "${l['lot_no']}");
+                                    _load();
+                                  },
+                            icon: const Icon(Icons.warning_amber),
+                            label: const Text('Recall')),
                     ]),
                     if (_samples.isNotEmpty) ...[
                       const Divider(height: 28),

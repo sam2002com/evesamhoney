@@ -76,6 +76,10 @@ lib/commercial/production_screens.dart; shared helpers moved to lib/commercial/c
 lib/commercial/sales_screens.dart. Cards: Sales (orders; Customers and Invoices from its app bar), Supplier payables, Finance, Expenses, each shown by existing permissions. Screens: customer list/new; order list (status filter)/create (SKU lines, price prefilled from list price, discount, estimate only)/detail (confirm, dispatch, cancel, customer return with restock option, invoice link); invoice list/detail (record payment, refund when refund due); supplier payables list with totals and pay; expense list with total and add (optional batch allocation); finance summary (this month / all time, margins by batch, costing rule shown). Online only; payment and refund dialogs create a client UUID per attempt and the server's unique reference rule blocks a double entry if a reply was lost. Server refusals (insufficient stock, discount needs approval, exceeds balance) are shown in a dialog.
 Not yet: recall and trace screens, commercial report viewer/export screens; not run on a device; no widget tests.
 
+## Phase 7F-4 (Flutter: trace and recall) - 2026-12-10
+lib/commercial/trace_screens.dart; Trace and Recall buttons on the lot screen; cards Trace a pack and Recalls (by permission). Screens: trace by pack serial (genealogy tree and customers), lot trace both directions, recall list/detail (affected lots, blocked orders, customers, record action, close). Recalls are started from a lot with a reason.
+Not yet: commercial report viewer/export screens; not run on a device; no widget tests.
+
 ## Next task
 Run docs/DEVICE_TEST_PHASE5.md on a device (Phase 5 gate), run Release 1 acceptance AC-01..04,06,07 with evidence, obtain approval before commercial release; then Phase 7.
 Assumptions to confirm: supervisors = administrator accounts; escalation after 3 days overdue; SMS/push providers undecided (email is opt-in via EHMS_NOTIFY_EMAIL=1); the template sendSMS has legacy hard-coded credentials and is deliberately NOT used.
