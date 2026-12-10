@@ -511,9 +511,9 @@ class _HoneyHomeState extends State<HoneyHome> {
       body: pages[_tab],
       bottomNavigationBar: ColoredBox(
         color: AppColors.logoGreen,
-        child: ShimmerHoneycomb(
+        child: CustomPaint(
           // The system strip below this bar carries the same comb on.
-          drop: MediaQuery.of(context).viewPadding.bottom,
+          painter: HoneycombPainter(header: true, drop: MediaQuery.of(context).viewPadding.bottom),
           child: NavigationBar(
             height: 66,
             selectedIndex: _tab,

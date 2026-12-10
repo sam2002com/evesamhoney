@@ -46,7 +46,7 @@ class HoneycombPainter extends CustomPainter {
         }
         canvas.drawPath(path..close(), paint);
         // Only whole cells clear of the title take the shimmer.
-        if (strength > 0.1 && x < size.width - r && (drop != null ? y > 0 && y < size.height : y > r / 2 && y < size.height - r / 2)) cells.add(MapEntry(path, Offset(x, y)));
+        if (strength > 0.1 && x < size.width - r && y > r / 2 && y < size.height - r / 2) cells.add(MapEntry(path, Offset(x, y)));
       }
     }
     _shimmer(canvas, cells, r);
@@ -57,8 +57,7 @@ class HoneycombPainter extends CustomPainter {
     final t = glint?.value ?? 0;
     if (t <= 0 || t >= 1 || cells.isEmpty) return;
     final random = math.Random(seed);
-    // Gentler on the bottom bars, where labels sit on top.
-    final fade = math.sin(math.pi * t) * (drop == null ? 1 : 0.6);
+    final fade = math.sin(math.pi * t);
     const light = Color(0xFFFFE7A8);
     for (var n = math.min(2 + random.nextInt(3), cells.length); n > 0; n--) {
       final cell = cells.removeAt(random.nextInt(cells.length));
@@ -100,8 +99,7 @@ class HoneycombBar extends StatelessWidget {
 /// time. Stays still when the phone asks for reduced motion.
 class ShimmerHoneycomb extends StatefulWidget {
   final Widget child;
-  final double? drop;
-  const ShimmerHoneycomb({Key? key, required this.child, this.drop}) : super(key: key);
+  const ShimmerHoneycomb({Key? key, required this.child}) : super(key: key);
 
   @override
   State<ShimmerHoneycomb> createState() => _ShimmerHoneycombState();
@@ -139,5 +137,5 @@ class _ShimmerHoneycombState extends State<ShimmerHoneycomb> with SingleTickerPr
 
   @override
   Widget build(BuildContext context) =>
-      ClipRect(child: CustomPaint(painter: HoneycombPainter(header: true, glint: _glint, seed: _seed, drop: widget.drop), child: widget.child));
+      ClipRect(child: CustomPaint(painter: HoneycombPainter(header: true, glint: _glint, seed: _seed), child: widget.child));
 }

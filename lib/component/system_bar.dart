@@ -29,7 +29,7 @@ class GreenSystemBar extends StatelessWidget {
                 right: 0,
                 bottom: 0,
                 height: bottom,
-                child: const ShimmerHoneycomb(drop: 0, child: SizedBox.expand())),
+                child: const CustomPaint(painter: HoneycombPainter(header: true, drop: 0))),
           Positioned.fill(
             bottom: bottom,
             child: MediaQuery.removePadding(context: context, removeBottom: true, child: child),
