@@ -31,6 +31,8 @@ function connect_DB()
 	{
 		echo "Failed to connect to MySQL: " . mysqli_connect_error();
 	}
+	/* Same lenient mode as the development MariaDB: legacy queries fail under MySQL 8's strict defaults. */
+	else { mysqli_query($con, "SET SESSION sql_mode='NO_ZERO_IN_DATE,NO_ZERO_DATE,NO_ENGINE_SUBSTITUTION'"); }
 	return $con;
 }
 ?>

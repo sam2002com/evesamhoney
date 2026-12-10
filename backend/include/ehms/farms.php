@@ -132,7 +132,7 @@ function ehms_farm_create($actor, $in, $ip)
 		throw new ApiError(422, 'validation_failed', 'Some fields are invalid.', array('name' => 'This farmer already has a farm with that name.'));
 	}
 	try {
-		hq("insert into farm (uuid,farmerid,name,county_id,county,subcounty_id,subcounty,area,gps_lat,gps_lng,gps_accuracy_m,created_by) values (?,?,?,?,?,?,?,?,?,?,?,?,?)",
+		hq("insert into farm (uuid,farmerid,name,county_id,county,subcounty_id,subcounty,area,gps_lat,gps_lng,gps_accuracy_m,created_by) values (?,?,?,?,?,?,?,?,?,?,?,?)",
 			array($uuid, (int)$farmer['id'], $v['name'], $v['county_id'], $v['county'], $v['subcounty_id'], $v['subcounty'], $v['area'], $v['lat'], $v['lng'], $v['gps_accuracy_m'], (int)$actor['id']));
 	} catch (mysqli_sql_exception $e) {
 		if ((int)$e->getCode() === 1062) { throw new ApiError(409, 'uuid_conflict', 'A farm with this UUID already exists.'); }
