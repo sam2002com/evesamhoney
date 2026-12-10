@@ -108,3 +108,52 @@
 
 /* Complaint wizard keeps one column so its steps stay aligned */
 .um[data-page="add-complaints"] form.cmxform .form-group{width:100%;max-width:640px;float:none;margin-left:auto;margin-right:auto}
+
+/* Farmer profile */
+.um tr.um-open{cursor:pointer}
+.um tr.um-open:hover>td{background:var(--tint)}
+.um .fp{max-width:1280px;padding:95px 15px 15px}
+.um .fp [hidden]{display:none!important}
+.um .fp-back{display:inline-block;margin-bottom:14px;color:var(--muted);font-weight:600}
+.um .fp-card{background:#fff;border:1px solid var(--line);border-radius:16px;box-shadow:0 4px 16px rgba(60,40,10,.05);margin-bottom:18px}
+.um .fp h3{margin:0 0 14px;font-size:15px;font-weight:700;color:var(--ink)}
+.um .fp-note{background:#eef7ee;border:1px solid #cfe6cf;color:#256029;border-radius:12px;padding:12px 16px;margin-bottom:14px}
+.um .fp-note.fp-bad{background:#fdecea;border-color:#f5c6c2;color:var(--bad)}
+.um .fp-hero{overflow:hidden}
+.um .fp-cover{height:92px;background:linear-gradient(120deg,#6b4308,#b26a00 60%,#e0a42a)}
+.um .fp-id{display:flex;flex-wrap:wrap;gap:16px;align-items:flex-end;padding:0 24px}
+.um .fp-avatar{width:96px;height:96px;margin-top:-44px;border-radius:50%;border:4px solid #fff;background:var(--tint);color:var(--honey);display:flex;align-items:center;justify-content:center;font-size:32px;font-weight:700}
+.um .fp-name{flex:1;min-width:220px}
+.um .fp-name h1{margin:12px 0 2px;font-size:24px;font-weight:700;color:var(--ink)}
+.um .fp-name p{margin:0;color:var(--muted);font-size:13px}
+.um .fp-actions{display:flex;flex-wrap:wrap;gap:8px}
+.um .fp-contact{display:flex;flex-wrap:wrap;gap:24px;margin:16px 24px 0;padding:14px 0;border-top:1px solid var(--line);color:var(--ink)}
+.um .fp-contact i{color:var(--honey);margin-right:6px}
+.um .fp-badge{display:inline-block;vertical-align:middle;padding:3px 10px;border-radius:20px;font-size:12px;font-weight:600;background:#e7f4e8;color:#256029}
+.um .fp-badge.fp-off{background:#fdecea;color:var(--bad)}
+.um .fp-panel{padding:22px 24px}
+.um .fp-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px;margin-bottom:16px}
+.um .fp-fields label{margin:0;font-size:13px;color:var(--ink)}
+.um .fp-fields .form-control{margin-top:6px}
+.um .fp-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:18px;margin-bottom:18px}
+.um .fp-stats .fp-card{margin:0;padding:18px 20px}
+.um .fp-stats i{float:right;font-size:18px;color:var(--honey);background:var(--tint);border-radius:10px;padding:10px}
+.um .fp-stats b{display:block;font-size:24px;color:var(--ink)}
+.um .fp-stats span{color:var(--muted);font-size:13px}
+.um .fp-tabs{display:flex;flex-wrap:wrap;gap:4px;align-items:center;padding:10px 14px 0;border-bottom:1px solid var(--line)}
+.um .fp-tabs button{background:none;border:0;border-bottom:3px solid transparent;padding:10px 14px;font-weight:600;color:var(--muted)}
+.um .fp-tabs button.on{color:var(--honey);border-bottom-color:var(--honey)}
+.um .fp-tabs em{font-style:normal;font-size:12px;background:var(--tint);color:var(--honey);border-radius:10px;padding:1px 8px;margin-left:4px}
+.um .fp-tabs .fp-add{margin-left:auto;color:var(--honey)}
+.um .fp-scroll{overflow-x:auto}
+.um .fp-table{width:100%}
+.um .fp-table th{padding:12px 18px;font-size:12px;text-transform:uppercase;color:var(--muted);background:#faf6ec}
+.um .fp-table td{padding:13px 18px;border-top:1px solid var(--line);color:var(--ink)}
+.um .fp-link{white-space:nowrap;font-weight:600;color:var(--honey)}
+.um .fp-empty{padding:30px;text-align:center;color:var(--muted)}
+.um .fp-manage{display:grid;grid-template-columns:1fr auto;gap:16px;align-items:center;padding:20px 24px}
+.um .fp-manage h3{margin:0 0 3px}
+.um .fp-manage p{margin:0;color:var(--muted);font-size:13px}
+.um .fp-manage form{margin:0;text-align:right}
+.um .fp-manage .btn{min-width:120px}
+.um .fp-danger{color:var(--bad);border-color:#f0c4c0}
