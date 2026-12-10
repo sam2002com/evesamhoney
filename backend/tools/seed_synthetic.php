@@ -10,7 +10,7 @@ $db = honey_db()->query("select database()")->fetch_row()[0];
 if (strtolower((string)getenv('EHMS_ENV')) === 'production' || preg_match('/prod|live/i', (string)$db)) {
 	fwrite(STDERR, "Refusing to seed synthetic accounts into '$db'.\n"); exit(2);
 }
-const DEMO_PASSWORD = 'Demo#12345';
+const DEMO_PASSWORD = '123456';
 
 $ids = array();
 $mobile = 700000100;

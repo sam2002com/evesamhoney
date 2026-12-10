@@ -79,9 +79,7 @@ class Globals {
   static String http_proto = "http";
   static String https_proto = "https";
 
-  /// Server host for the debug API. The default reaches the XAMPP on this PC from an Android emulator.
-  /// On a real device pass the PC's LAN address: flutter run --dart-define=EHMS_HOST=192.168.x.x
-  static String host_ip = const String.fromEnvironment('EHMS_HOST', defaultValue: '10.0.2.2');
+  static String host_ip = "10.230.103.129";
 
   static String host_url = "supersoko.co.ke";
   //static String host_url="laquetesafaris.supersoko.co.ke";
