@@ -7,6 +7,7 @@ import '../component/app_tile.dart';
 import '../config.dart';
 import '../theme/app_theme.dart';
 import 'nearby.dart';
+import '../component/honeycomb.dart';
 
 /// Hives, apiaries and farms on a map, nearest first.
 class SiteMapScreen extends StatefulWidget {
@@ -139,7 +140,7 @@ class _SiteMapState extends State<SiteMapScreen> {
     // The tapped site leads the list.
     final rows = [if (shown.contains(_selected)) _selected!, ...shown.where((s) => s != _selected)];
     return Scaffold(
-      appBar: AppBar(
+      appBar: AppBar(flexibleSpace: const HoneycombBar(), 
         title: const Text('Nearby map'),
         backgroundColor: Globals.swatchColor,
         actions: [IconButton(tooltip: 'My location', icon: const Icon(Icons.my_location), onPressed: _locate)],

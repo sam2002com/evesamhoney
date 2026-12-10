@@ -5,6 +5,7 @@ import '../api/api_client.dart';
 import '../config.dart';
 import 'commercial_common.dart';
 import '../component/app_tile.dart';
+import '../component/honeycomb.dart';
 
 /// Sales officer, accountant and dispatch screens (FR-18, FR-19). Online only. Totals, tax, discount approval,
 /// stock reservation and payment limits are all decided by the server; its message is shown when it refuses.
@@ -125,7 +126,7 @@ class _CustomerListState extends State<CustomerListScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Customers'), backgroundColor: Globals.swatchColor),
+      appBar: AppBar(flexibleSpace: const HoneycombBar(), title: const Text('Customers'), backgroundColor: Globals.swatchColor),
       floatingActionButton: cCan('customer.manage')
           ? FloatingActionButton(
               backgroundColor: Globals.swatchColor,
@@ -184,7 +185,7 @@ class _OrderListState extends State<SalesOrderListScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Sales orders'), backgroundColor: Globals.swatchColor, actions: [
+      appBar: AppBar(flexibleSpace: const HoneycombBar(), title: const Text('Sales orders'), backgroundColor: Globals.swatchColor, actions: [
         if (cCan('customer.read')) IconButton(tooltip: 'Customers', icon: const Icon(Icons.people), onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const CustomerListScreen()))),
         IconButton(tooltip: 'Invoices', icon: const Icon(Icons.receipt_long), onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const InvoiceListScreen()))),
       ]),
@@ -330,7 +331,7 @@ class _OrderFormState extends State<SalesOrderFormScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('New order'), backgroundColor: Globals.swatchColor),
+      appBar: AppBar(flexibleSpace: const HoneycombBar(), title: const Text('New order'), backgroundColor: Globals.swatchColor),
       body: ListView(padding: const EdgeInsets.all(16), children: [
         Row(children: [
           Expanded(
@@ -468,7 +469,7 @@ class _OrderDetailState extends State<SalesOrderDetailScreen> {
   Widget build(BuildContext context) {
     final o = _o;
     return Scaffold(
-      appBar: AppBar(title: Text(o == null ? 'Order' : "${o['number']}"), backgroundColor: Globals.swatchColor),
+      appBar: AppBar(flexibleSpace: const HoneycombBar(), title: Text(o == null ? 'Order' : "${o['number']}"), backgroundColor: Globals.swatchColor),
       body: _error != null
           ? Center(child: Text(_error!))
           : o == null
@@ -548,7 +549,7 @@ class _InvoiceListState extends State<InvoiceListScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Invoices'), backgroundColor: Globals.swatchColor),
+      appBar: AppBar(flexibleSpace: const HoneycombBar(), title: const Text('Invoices'), backgroundColor: Globals.swatchColor),
       body: _first
           ? const Center(child: CircularProgressIndicator())
           : _p.error != null && _p.rows.isEmpty
@@ -627,7 +628,7 @@ class _InvoiceDetailState extends State<InvoiceDetailScreen> {
   Widget build(BuildContext context) {
     final i = _i;
     return Scaffold(
-      appBar: AppBar(title: Text(i == null ? 'Invoice' : "${i['number']}"), backgroundColor: Globals.swatchColor),
+      appBar: AppBar(flexibleSpace: const HoneycombBar(), title: Text(i == null ? 'Invoice' : "${i['number']}"), backgroundColor: Globals.swatchColor),
       body: _error != null
           ? Center(child: Text(_error!))
           : i == null
@@ -700,7 +701,7 @@ class _PayableListState extends State<PayableListScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Supplier payables'), backgroundColor: Globals.swatchColor),
+      appBar: AppBar(flexibleSpace: const HoneycombBar(), title: const Text('Supplier payables'), backgroundColor: Globals.swatchColor),
       body: _first
           ? const Center(child: CircularProgressIndicator())
           : _p.error != null && _p.rows.isEmpty
@@ -810,7 +811,7 @@ class _ExpenseListState extends State<ExpenseListScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Expenses'), backgroundColor: Globals.swatchColor),
+      appBar: AppBar(flexibleSpace: const HoneycombBar(), title: const Text('Expenses'), backgroundColor: Globals.swatchColor),
       floatingActionButton: cCan('finance.expense') ? FloatingActionButton(backgroundColor: Globals.swatchColor, onPressed: _add, child: const Icon(Icons.add)) : null,
       body: _first
           ? const Center(child: CircularProgressIndicator())
@@ -877,7 +878,7 @@ class _FinanceSummaryState extends State<FinanceSummaryScreen> {
   Widget build(BuildContext context) {
     final s = _s;
     return Scaffold(
-      appBar: AppBar(title: const Text('Finance'), backgroundColor: Globals.swatchColor),
+      appBar: AppBar(flexibleSpace: const HoneycombBar(), title: const Text('Finance'), backgroundColor: Globals.swatchColor),
       body: _error != null
           ? Center(child: Text(_error!))
           : s == null

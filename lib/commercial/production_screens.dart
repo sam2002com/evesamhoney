@@ -7,6 +7,7 @@ import '../config.dart';
 import 'commercial_common.dart';
 import 'commercial_screens.dart';
 import '../component/app_tile.dart';
+import '../component/honeycomb.dart';
 
 /// Production officer screens (FR-15, FR-16): processing work orders, SKUs and packaging runs. Online only; the
 /// server checks released lots, stock, and mass/weight balance, and its message is shown when it refuses.
@@ -45,7 +46,7 @@ class _ProcessingListState extends State<ProcessingListScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Processing'), backgroundColor: Globals.swatchColor),
+      appBar: AppBar(flexibleSpace: const HoneycombBar(), title: const Text('Processing'), backgroundColor: Globals.swatchColor),
       floatingActionButton: cCan('processing.manage')
           ? FloatingActionButton(
               backgroundColor: Globals.swatchColor,
@@ -144,7 +145,7 @@ class _ProcessingFormState extends State<ProcessingFormScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('New work order'), backgroundColor: Globals.swatchColor),
+      appBar: AppBar(flexibleSpace: const HoneycombBar(), title: const Text('New work order'), backgroundColor: Globals.swatchColor),
       body: ListView(padding: const EdgeInsets.all(16), children: [
         Text('Select released input lots (honey and wax cannot be mixed)', style: Theme.of(context).textTheme.titleMedium),
         if (_available.isEmpty && _error == null) const Padding(padding: EdgeInsets.all(12), child: Text('No released stock available. Release lots in the quality queue first.')),
@@ -309,7 +310,7 @@ class _ProcessingDetailState extends State<ProcessingDetailScreen> {
   Widget build(BuildContext context) {
     final w = _w;
     return Scaffold(
-      appBar: AppBar(title: Text(w == null ? 'Work order' : "${w['number']}"), backgroundColor: Globals.swatchColor),
+      appBar: AppBar(flexibleSpace: const HoneycombBar(), title: Text(w == null ? 'Work order' : "${w['number']}"), backgroundColor: Globals.swatchColor),
       body: _error != null
           ? Center(child: Text(_error!))
           : w == null
@@ -435,7 +436,7 @@ class _SkuListState extends State<SkuListScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('SKUs'), backgroundColor: Globals.swatchColor),
+      appBar: AppBar(flexibleSpace: const HoneycombBar(), title: const Text('SKUs'), backgroundColor: Globals.swatchColor),
       floatingActionButton: cCan('packaging.manage') ? FloatingActionButton(backgroundColor: Globals.swatchColor, onPressed: () => _edit(), child: const Icon(Icons.add)) : null,
       body: _first
           ? const Center(child: CircularProgressIndicator())
@@ -482,7 +483,7 @@ class _RunListState extends State<PackagingRunListScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Packaging'), backgroundColor: Globals.swatchColor, actions: [
+      appBar: AppBar(flexibleSpace: const HoneycombBar(), title: const Text('Packaging'), backgroundColor: Globals.swatchColor, actions: [
         if (cCan('packaging.read')) IconButton(tooltip: 'SKUs', icon: const Icon(Icons.sell), onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const SkuListScreen()))),
       ]),
       floatingActionButton: cCan('packaging.run')
@@ -612,7 +613,7 @@ class _RunFormState extends State<PackagingRunFormScreen> {
   Widget build(BuildContext context) {
     final locs = (_bulkRow?['locations'] as Map?)?.keys.cast<String>().toList() ?? <String>[];
     return Scaffold(
-      appBar: AppBar(title: const Text('New packaging run'), backgroundColor: Globals.swatchColor),
+      appBar: AppBar(flexibleSpace: const HoneycombBar(), title: const Text('New packaging run'), backgroundColor: Globals.swatchColor),
       body: ListView(padding: const EdgeInsets.all(16), children: [
         DropdownButtonFormField<String>(
           value: _sku,
@@ -686,7 +687,7 @@ class _RunDetailState extends State<PackagingRunDetailScreen> {
   Widget build(BuildContext context) {
     final r = _r;
     return Scaffold(
-      appBar: AppBar(title: Text(r == null ? 'Packaging run' : "${r['number']}"), backgroundColor: Globals.swatchColor),
+      appBar: AppBar(flexibleSpace: const HoneycombBar(), title: Text(r == null ? 'Packaging run' : "${r['number']}"), backgroundColor: Globals.swatchColor),
       body: _error != null
           ? Center(child: Text(_error!))
           : r == null

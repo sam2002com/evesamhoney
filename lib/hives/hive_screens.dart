@@ -15,6 +15,7 @@ import '../lifecycle/lifecycle_screens.dart';
 import '../sync/outbox.dart';
 import '../sync/sync_screens.dart';
 import '../component/app_tile.dart';
+import '../component/honeycomb.dart';
 
 bool _can(String a) => ApiClient.instance.session?.can('hive.$a') ?? false;
 
@@ -65,7 +66,7 @@ class _HiveListScreenState extends State<HiveListScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
+      appBar: AppBar(flexibleSpace: const HoneycombBar(), 
         title: const Text('Hives'),
         backgroundColor: Globals.swatchColor,
         actions: [
@@ -163,7 +164,7 @@ class _HiveScanScreenState extends State<HiveScanScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Scan hive QR'), backgroundColor: Globals.swatchColor),
+      appBar: AppBar(flexibleSpace: const HoneycombBar(), title: const Text('Scan hive QR'), backgroundColor: Globals.swatchColor),
       body: MobileScanner(onDetect: _onScan),
     );
   }
@@ -294,7 +295,7 @@ class _HiveDetailScreenState extends State<HiveDetailScreen> {
   Widget build(BuildContext context) {
     final h = _h;
     return Scaffold(
-      appBar: AppBar(
+      appBar: AppBar(flexibleSpace: const HoneycombBar(), 
         title: const Text('Hive'),
         backgroundColor: Globals.swatchColor,
         actions: [
@@ -508,7 +509,7 @@ class _HiveFormScreenState extends State<HiveFormScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
+      appBar: AppBar(flexibleSpace: const HoneycombBar(), 
         title: Text(widget.existing == null ? 'New hive' : 'Edit hive'),
         backgroundColor: Globals.swatchColor,
       ),

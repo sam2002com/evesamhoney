@@ -12,6 +12,7 @@ import '../location/nearby.dart';
 import '../config.dart';
 import '../hives/hive_screens.dart';
 import '../component/app_tile.dart';
+import '../component/honeycomb.dart';
 
 bool _can(String a) => ApiClient.instance.session?.can('apiary.$a') ?? false;
 
@@ -77,7 +78,7 @@ class _ApiaryListScreenState extends State<ApiaryListScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Apiaries'), backgroundColor: Globals.swatchColor),
+      appBar: AppBar(flexibleSpace: const HoneycombBar(), title: const Text('Apiaries'), backgroundColor: Globals.swatchColor),
       floatingActionButton: widget.farmUuid != null && _can('create')
           ? FloatingActionButton(
               backgroundColor: Globals.swatchColor2,
@@ -181,7 +182,7 @@ class _ApiaryDetailScreenState extends State<ApiaryDetailScreen> {
         ? null
         : LatLng((a['latitude'] as num).toDouble(), (a['longitude'] as num).toDouble());
     return Scaffold(
-      appBar: AppBar(
+      appBar: AppBar(flexibleSpace: const HoneycombBar(), 
         title: const Text('Apiary'),
         backgroundColor: Globals.swatchColor,
         actions: [
@@ -275,7 +276,7 @@ class _PolygonEditorScreenState extends State<PolygonEditorScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
+      appBar: AppBar(flexibleSpace: const HoneycombBar(), 
         title: Text('Boundary (${_pts.length} points)'),
         backgroundColor: Globals.swatchColor,
         actions: [
@@ -382,7 +383,7 @@ class _ApiaryFormScreenState extends State<ApiaryFormScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
+      appBar: AppBar(flexibleSpace: const HoneycombBar(), 
         title: Text(widget.existing == null ? 'New apiary' : 'Edit apiary'),
         backgroundColor: Globals.swatchColor,
       ),

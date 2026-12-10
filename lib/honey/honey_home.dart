@@ -23,6 +23,7 @@ import '../commercial/sales_screens.dart';
 import '../commercial/trace_screens.dart';
 import '../commercial/commercial_report_screens.dart';
 import '../theme/app_theme.dart';
+import '../component/honeycomb.dart';
 
 const _honeyGold = Color(0xFFE8A317);
 
@@ -288,7 +289,7 @@ class _HoneyHomeState extends State<HoneyHome> {
     final name = (_session?.name ?? '').trim();
     final role = (_session?.role ?? '').replaceAll('_', ' ');
     return Container(
-      padding: EdgeInsets.fromLTRB(20, MediaQuery.of(context).padding.top + 16, 12, 28),
+      clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
         borderRadius: const BorderRadius.vertical(bottom: Radius.circular(28)),
         gradient: LinearGradient(
@@ -297,7 +298,11 @@ class _HoneyHomeState extends State<HoneyHome> {
           colors: AppColors.headerGradient,
         ),
       ),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      child: CustomPaint(
+        painter: const HoneycombPainter(header: true),
+        child: Padding(
+          padding: EdgeInsets.fromLTRB(20, MediaQuery.of(context).padding.top + 16, 12, 28),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(children: [
           Image.asset('assets/images/splash_screen.png', height: 44, semanticLabel: 'Evesam Honey'),
           const Spacer(),
@@ -331,7 +336,9 @@ class _HoneyHomeState extends State<HoneyHome> {
             ),
           Text(_today, style: const TextStyle(color: Colors.white70, fontSize: 12)),
         ]),
-      ]),
+          ]),
+        ),
+      ),
     );
   }
 
@@ -448,7 +455,7 @@ class _HoneyHomeState extends State<HoneyHome> {
   }
 
   Widget _account() => Scaffold(
-        appBar: AppBar(title: const Text('Account'), backgroundColor: Globals.swatchColor),
+        appBar: AppBar(flexibleSpace: const HoneycombBar(), title: const Text('Account'), backgroundColor: Globals.swatchColor),
         body: ListView(padding: appListPadding(context, top: 16, bottom: 16), children: [
           Center(
             child: CircleAvatar(

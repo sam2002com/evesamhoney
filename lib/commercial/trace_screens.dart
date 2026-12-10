@@ -6,6 +6,7 @@ import '../config.dart';
 import 'commercial_common.dart';
 import 'commercial_screens.dart';
 import '../component/app_tile.dart';
+import '../component/honeycomb.dart';
 
 /// Traceability and recall (FR-20). Internal screens: they show farm, hive, supplier and customer references.
 
@@ -95,7 +96,7 @@ class _TraceSerialState extends State<TraceSerialScreen> {
   Widget build(BuildContext context) {
     final t = _t;
     return Scaffold(
-      appBar: AppBar(title: const Text('Trace a pack'), backgroundColor: Globals.swatchColor),
+      appBar: AppBar(flexibleSpace: const HoneycombBar(), title: const Text('Trace a pack'), backgroundColor: Globals.swatchColor),
       body: ListView(padding: const EdgeInsets.all(12), children: [
         TextField(
           controller: _serial,
@@ -151,7 +152,7 @@ class _LotTraceState extends State<LotTraceScreen> {
   Widget build(BuildContext context) {
     final up = _up, down = _down;
     return Scaffold(
-      appBar: AppBar(title: Text(up == null ? 'Trace' : "Trace ${up['lot_no']}"), backgroundColor: Globals.swatchColor),
+      appBar: AppBar(flexibleSpace: const HoneycombBar(), title: Text(up == null ? 'Trace' : "Trace ${up['lot_no']}"), backgroundColor: Globals.swatchColor),
       body: _error != null
           ? Center(child: Text(_error!))
           : up == null || down == null
@@ -216,7 +217,7 @@ class _RecallListState extends State<RecallListScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Recalls'), backgroundColor: Globals.swatchColor),
+      appBar: AppBar(flexibleSpace: const HoneycombBar(), title: const Text('Recalls'), backgroundColor: Globals.swatchColor),
       body: _first
           ? const Center(child: CircularProgressIndicator())
           : _p.error != null && _p.rows.isEmpty
@@ -339,7 +340,7 @@ class _RecallDetailState extends State<RecallDetailScreen> {
   Widget build(BuildContext context) {
     final r = _r;
     return Scaffold(
-      appBar: AppBar(title: Text(r == null ? 'Recall' : "${r['number']}"), backgroundColor: Globals.swatchColor),
+      appBar: AppBar(flexibleSpace: const HoneycombBar(), title: Text(r == null ? 'Recall' : "${r['number']}"), backgroundColor: Globals.swatchColor),
       body: _error != null
           ? Center(child: Text(_error!))
           : r == null

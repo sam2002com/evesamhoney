@@ -6,6 +6,7 @@ import '../location/nearby.dart';
 import '../apiaries/apiary_screens.dart';
 import '../config.dart';
 import '../component/app_tile.dart';
+import '../component/honeycomb.dart';
 
 bool _can(String a) => ApiClient.instance.session?.can('farm.$a') ?? false;
 
@@ -57,7 +58,7 @@ class _FarmListScreenState extends State<FarmListScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Farms'), backgroundColor: Globals.swatchColor),
+      appBar: AppBar(flexibleSpace: const HoneycombBar(), title: const Text('Farms'), backgroundColor: Globals.swatchColor),
       floatingActionButton: widget.farmerUuid != null && _can('create')
           ? FloatingActionButton(
               backgroundColor: Globals.swatchColor2,
@@ -149,7 +150,7 @@ class _FarmDetailScreenState extends State<FarmDetailScreen> {
   Widget build(BuildContext context) {
     final f = _f;
     return Scaffold(
-      appBar: AppBar(
+      appBar: AppBar(flexibleSpace: const HoneycombBar(), 
         title: const Text('Farm'),
         backgroundColor: Globals.swatchColor,
         actions: [
@@ -327,7 +328,7 @@ class _FarmFormScreenState extends State<FarmFormScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
+      appBar: AppBar(flexibleSpace: const HoneycombBar(), 
         title: Text(widget.existing == null ? 'New farm' : 'Edit farm'),
         backgroundColor: Globals.swatchColor,
       ),

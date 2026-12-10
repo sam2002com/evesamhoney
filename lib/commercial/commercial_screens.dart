@@ -6,6 +6,7 @@ import '../config.dart';
 import 'commercial_common.dart';
 import 'trace_screens.dart';
 import '../component/app_tile.dart';
+import '../component/honeycomb.dart';
 
 /// Storekeeper and quality officer screens (FR-13, FR-14, FR-17). They work online only: the server owns stock
 /// integrity, so a rejected action (insufficient stock, no passing sample...) is shown as the server's message.
@@ -73,7 +74,7 @@ class _StockLotListState extends State<StockLotListScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: Text(widget.title), backgroundColor: Globals.swatchColor, actions: [
+      appBar: AppBar(flexibleSpace: const HoneycombBar(), title: Text(widget.title), backgroundColor: Globals.swatchColor, actions: [
         if (cCan('packaging.receive')) IconButton(tooltip: 'Receive packaging', icon: const Icon(Icons.inventory_2), onPressed: _receiveMaterial),
       ]),
       body: Column(children: [
@@ -332,7 +333,7 @@ class _LotDetailState extends State<LotDetailScreen> {
   Widget build(BuildContext context) {
     final l = _lot;
     return Scaffold(
-      appBar: AppBar(title: Text(l == null ? 'Lot' : "${l['lot_no']}"), backgroundColor: Globals.swatchColor),
+      appBar: AppBar(flexibleSpace: const HoneycombBar(), title: Text(l == null ? 'Lot' : "${l['lot_no']}"), backgroundColor: Globals.swatchColor),
       body: _error != null
           ? Center(child: Text(_error!))
           : l == null
@@ -474,7 +475,7 @@ class _SampleFormState extends State<SampleFormScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: Text("Sample for ${widget.lot['lot_no']}"), backgroundColor: Globals.swatchColor),
+      appBar: AppBar(flexibleSpace: const HoneycombBar(), title: Text("Sample for ${widget.lot['lot_no']}"), backgroundColor: Globals.swatchColor),
       body: ListView(padding: const EdgeInsets.all(16), children: [
         TextField(controller: _method, decoration: InputDecoration(labelText: 'Test method', errorText: _fe('method'))),
         if (_honey)
@@ -518,7 +519,7 @@ class _DeliveryListState extends State<DeliveryListScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Deliveries'), backgroundColor: Globals.swatchColor),
+      appBar: AppBar(flexibleSpace: const HoneycombBar(), title: const Text('Deliveries'), backgroundColor: Globals.swatchColor),
       floatingActionButton: cCan('procurement.receive')
           ? FloatingActionButton(
               backgroundColor: Globals.swatchColor,
@@ -669,7 +670,7 @@ class _DeliveryFormState extends State<DeliveryFormScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Receive delivery'), backgroundColor: Globals.swatchColor),
+      appBar: AppBar(flexibleSpace: const HoneycombBar(), title: const Text('Receive delivery'), backgroundColor: Globals.swatchColor),
       body: ListView(padding: const EdgeInsets.all(16), children: [
         Row(children: [
           Expanded(
@@ -751,7 +752,7 @@ class _DeliveryDetailState extends State<DeliveryDetailScreen> {
   Widget build(BuildContext context) {
     final d = _d;
     return Scaffold(
-      appBar: AppBar(title: Text(d == null ? 'Delivery' : "${d['number']}"), backgroundColor: Globals.swatchColor),
+      appBar: AppBar(flexibleSpace: const HoneycombBar(), title: Text(d == null ? 'Delivery' : "${d['number']}"), backgroundColor: Globals.swatchColor),
       body: _error != null
           ? Center(child: Text(_error!))
           : d == null

@@ -8,6 +8,7 @@ import '../api/api_client.dart';
 import '../config.dart';
 import '../lifecycle/lifecycle_screens.dart';
 import '../component/app_tile.dart';
+import '../component/honeycomb.dart';
 
 String _fmt(DateTime d) =>
     "${d.year.toString().padLeft(4, '0')}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}";
@@ -36,7 +37,7 @@ class _ReportListState extends State<ReportListScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Reports'), backgroundColor: Globals.swatchColor),
+      appBar: AppBar(flexibleSpace: const HoneycombBar(), title: const Text('Reports'), backgroundColor: Globals.swatchColor),
       body: _error != null
           ? Center(child: Text(_error!))
           : ListView(children: [
@@ -177,7 +178,7 @@ class _ReportViewState extends State<ReportViewScreen> {
     final groups = _groups[widget.name];
     final canExport = ApiClient.instance.session?.can('reports.export') ?? false;
     return Scaffold(
-      appBar: AppBar(title: Text(widget.title), backgroundColor: Globals.swatchColor, actions: [
+      appBar: AppBar(flexibleSpace: const HoneycombBar(), title: Text(widget.title), backgroundColor: Globals.swatchColor, actions: [
         if (canExport)
           PopupMenuButton<String>(
             enabled: !_exporting,

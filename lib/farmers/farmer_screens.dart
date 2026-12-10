@@ -4,6 +4,7 @@ import '../api/api_client.dart';
 import '../config.dart';
 import '../farms/farm_screens.dart';
 import '../component/app_tile.dart';
+import '../component/honeycomb.dart';
 
 Future<dynamic> _get(String path, [Map<String, String>? q]) =>
     ApiClient.instance.request("GET", path, query: q);
@@ -58,7 +59,7 @@ class _FarmerListScreenState extends State<FarmerListScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
+      appBar: AppBar(flexibleSpace: const HoneycombBar(), 
         title: const Text('Farmers'),
         backgroundColor: Globals.swatchColor,
         actions: [
@@ -190,7 +191,7 @@ class _FarmerDetailScreenState extends State<FarmerDetailScreen> {
   Widget build(BuildContext context) {
     final f = _f;
     return Scaffold(
-      appBar: AppBar(
+      appBar: AppBar(flexibleSpace: const HoneycombBar(), 
         title: const Text('Farmer'),
         backgroundColor: Globals.swatchColor,
         actions: [
@@ -291,7 +292,7 @@ class _FarmerFormScreenState extends State<FarmerFormScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
+      appBar: AppBar(flexibleSpace: const HoneycombBar(), 
         title: Text(widget.existing == null ? 'New farmer' : 'Edit farmer'),
         backgroundColor: Globals.swatchColor,
       ),

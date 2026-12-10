@@ -164,6 +164,7 @@ Rebuilt settings/home.php; role-based cards in include/ehms/dashboard_cards.php 
 - Open: web admin photo upload for apiaries saves outside app storage, so the app does not show it.
 - Home and login show the logo without a white background; login drops the duplicate title (2026-12-10). Checked in a test render only.
 - Smaller logo on login, splash and home; login shares the splash honeycomb background (2026-12-10). Checked in test renders only.
+- Honeycomb on the home header and every app bar (lib/component/honeycomb.dart, 2026-12-10). Flutter tests (4); checked in test renders only.
 
 ## Next task
 Run docs/DEVICE_TEST_PHASE5.md on a device (Phase 5 gate), run Release 1 acceptance AC-01..04,06,07 with evidence, obtain approval before commercial release; then Phase 7.

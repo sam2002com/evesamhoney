@@ -7,6 +7,7 @@ import '../config.dart';
 import '../lifecycle/lifecycle_screens.dart';
 import 'outbox.dart';
 import '../component/app_tile.dart';
+import '../component/honeycomb.dart';
 
 String _fmt(DateTime d) =>
     "${d.year.toString().padLeft(4, '0')}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}";
@@ -158,7 +159,7 @@ class _InspectionFormState extends State<InspectionFormScreen> with _FormBits {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: Text('Inspect ${widget.hiveLabel}'), backgroundColor: Globals.swatchColor),
+      appBar: AppBar(flexibleSpace: const HoneycombBar(), title: Text('Inspect ${widget.hiveLabel}'), backgroundColor: Globals.swatchColor),
       body: ListView(padding: const EdgeInsets.all(16), children: [
         AppTile(
           contentPadding: EdgeInsets.zero,
@@ -239,7 +240,7 @@ class _HarvestFormState extends State<HarvestFormScreen> with _FormBits {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: Text('Harvest ${widget.hiveLabel}'), backgroundColor: Globals.swatchColor),
+      appBar: AppBar(flexibleSpace: const HoneycombBar(), title: Text('Harvest ${widget.hiveLabel}'), backgroundColor: Globals.swatchColor),
       body: ListView(padding: const EdgeInsets.all(16), children: [
         AppTile(
           contentPadding: EdgeInsets.zero,
@@ -285,7 +286,7 @@ class HiveActionScreen extends StatelessWidget {
     final label = "${hive['number']}";
     void go(Widget w) => Navigator.of(context).push(MaterialPageRoute(builder: (_) => w));
     return Scaffold(
-      appBar: AppBar(title: Text('Hive $label'), backgroundColor: Globals.swatchColor),
+      appBar: AppBar(flexibleSpace: const HoneycombBar(), title: Text('Hive $label'), backgroundColor: Globals.swatchColor),
       body: ListView(children: [
         AppTile(title: Text("$label · ${hive['apiary']['name']}"), subtitle: Text("${hive['farm']['name']} · ${hive['farmer']['name']}\nState: ${"${hive['state']}".replaceAll('_', ' ')} (as of the last download)"), isThreeLine: true),
         const AppTile(leading: Icon(Icons.cloud_off), title: Text('Offline: records are saved on this device and sent when you are connected.')),
@@ -350,7 +351,7 @@ class _SyncStatusState extends State<SyncStatusScreen> {
   Widget build(BuildContext context) {
     final ob = Outbox.instance;
     return Scaffold(
-      appBar: AppBar(title: const Text('Sync status'), backgroundColor: Globals.swatchColor),
+      appBar: AppBar(flexibleSpace: const HoneycombBar(), title: const Text('Sync status'), backgroundColor: Globals.swatchColor),
       body: Column(children: [
         AppTile(
           title: Text(_ops.isEmpty ? 'Everything is synced' : '${_ops.length} record(s) not confirmed by the server'),

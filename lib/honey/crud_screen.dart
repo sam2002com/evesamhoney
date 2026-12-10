@@ -9,6 +9,7 @@ import '../config.dart';
 import 'honey_api.dart';
 import 'honey_entities.dart';
 import '../component/app_tile.dart';
+import '../component/honeycomb.dart';
 
 void _toast(BuildContext c, String m) =>
     ScaffoldMessenger.of(c).showSnackBar(SnackBar(content: Text(m)));
@@ -88,7 +89,7 @@ class _CrudListScreenState extends State<CrudListScreen> {
       return r.values.any((v) => v.toString().toLowerCase().contains(_q));
     }).toList();
     return Scaffold(
-      appBar: AppBar(
+      appBar: AppBar(flexibleSpace: const HoneycombBar(), 
           title: Text(e.title), backgroundColor: Globals.swatchColor),
       floatingActionButton: FloatingActionButton(
         backgroundColor: Globals.swatchColor,
@@ -291,7 +292,7 @@ class _CrudFormScreenState extends State<CrudFormScreen> {
   Widget build(BuildContext context) {
     final e = widget.entity;
     return Scaffold(
-      appBar: AppBar(
+      appBar: AppBar(flexibleSpace: const HoneycombBar(), 
         title: Text('${widget.row == null ? 'New' : 'Edit'} ${e.singular}'),
         backgroundColor: Globals.swatchColor,
       ),

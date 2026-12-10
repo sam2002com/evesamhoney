@@ -5,6 +5,7 @@ import '../config.dart';
 import '../sync/outbox.dart';
 import '../component/app_tile.dart';
 import '../theme/app_theme.dart';
+import '../component/honeycomb.dart';
 
 bool _can(String p) => ApiClient.instance.session?.can(p) ?? false;
 
@@ -157,7 +158,7 @@ class _HiveTimelineScreenState extends State<HiveTimelineScreen> {
   Widget build(BuildContext context) {
     final t = _t;
     return Scaffold(
-      appBar: AppBar(title: Text(t == null ? 'Lifecycle' : "Hive ${t['hive']['number']}"), backgroundColor: Globals.swatchColor),
+      appBar: AppBar(flexibleSpace: const HoneycombBar(), title: Text(t == null ? 'Lifecycle' : "Hive ${t['hive']['number']}"), backgroundColor: Globals.swatchColor),
       floatingActionButton: t != null && _can('lifecycle.record')
           ? FloatingActionButton.extended(onPressed: _record, icon: const Icon(Icons.add), label: const Text('Record event'))
           : null,
@@ -355,7 +356,7 @@ class _EventFormScreenState extends State<EventFormScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Record event'), backgroundColor: Globals.swatchColor),
+      appBar: AppBar(flexibleSpace: const HoneycombBar(), title: const Text('Record event'), backgroundColor: Globals.swatchColor),
       body: ListView(padding: const EdgeInsets.all(16), children: [
         _dd('Event', _type, _types, (v) => setState(() {
               _type = v!;
@@ -414,7 +415,7 @@ class _TaskListScreenState extends State<TaskListScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Tasks'), backgroundColor: Globals.swatchColor),
+      appBar: AppBar(flexibleSpace: const HoneycombBar(), title: const Text('Tasks'), backgroundColor: Globals.swatchColor),
       body: Column(children: [
         SingleChildScrollView(
           scrollDirection: Axis.horizontal,
@@ -513,7 +514,7 @@ class _NotificationListScreenState extends State<NotificationListScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Notifications'), backgroundColor: Globals.swatchColor),
+      appBar: AppBar(flexibleSpace: const HoneycombBar(), title: const Text('Notifications'), backgroundColor: Globals.swatchColor),
       body: _loading
           ? const Center(child: CircularProgressIndicator())
           : _error != null

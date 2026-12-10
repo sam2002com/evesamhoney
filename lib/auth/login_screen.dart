@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../api/api_client.dart';
-import '../component/splash_view.dart';
+import '../component/honeycomb.dart';
 import '../theme/app_theme.dart';
 import '../honey/honey_home.dart';
 

@@ -4,6 +4,7 @@ import '../api/api_client.dart';
 import '../config.dart';
 import '../hives/hive_screens.dart';
 import '../component/app_tile.dart';
+import '../component/honeycomb.dart';
 
 bool _can(String a) => ApiClient.instance.session?.can('harvest.$a') ?? false;
 
@@ -55,7 +56,7 @@ class _HarvestListState extends State<HarvestListScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Harvests'), backgroundColor: Globals.swatchColor),
+      appBar: AppBar(flexibleSpace: const HoneycombBar(), title: const Text('Harvests'), backgroundColor: Globals.swatchColor),
       floatingActionButton: _can('create')
           ? FloatingActionButton.extended(
               backgroundColor: Globals.swatchColor2,
@@ -151,7 +152,7 @@ class _HarvestDetailState extends State<HarvestDetailScreen> {
   Widget build(BuildContext context) {
     final h = _h;
     return Scaffold(
-      appBar: AppBar(title: Text(h == null ? 'Harvest' : "${h['batch_no']}"), backgroundColor: Globals.swatchColor),
+      appBar: AppBar(flexibleSpace: const HoneycombBar(), title: Text(h == null ? 'Harvest' : "${h['batch_no']}"), backgroundColor: Globals.swatchColor),
       body: h == null
           ? Center(child: _error != null ? Text(_error!) : const CircularProgressIndicator())
           : ListView(children: [

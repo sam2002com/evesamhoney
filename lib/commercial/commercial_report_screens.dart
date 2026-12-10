@@ -8,6 +8,7 @@ import '../api/api_client.dart';
 import '../config.dart';
 import 'commercial_common.dart';
 import '../component/app_tile.dart';
+import '../component/honeycomb.dart';
 
 /// Commercial reports (FR-21): stock, expiry, processing yield, sales and receivables, with CSV/Excel/PDF export.
 
@@ -26,7 +27,7 @@ class CommercialReportListScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Stock and sales reports'), backgroundColor: Globals.swatchColor),
+      appBar: AppBar(flexibleSpace: const HoneycombBar(), title: const Text('Stock and sales reports'), backgroundColor: Globals.swatchColor),
       body: ListView(children: [
         for (final r in _reports)
           AppTile(
@@ -124,7 +125,7 @@ class _ReportState extends State<CommercialReportScreen> {
     // The server sends an empty list (not an object) when a report has no totals.
     final totals = rep?['totals'] is Map ? rep!['totals'] as Map : const {};
     return Scaffold(
-      appBar: AppBar(title: Text(widget.title), backgroundColor: Globals.swatchColor, actions: [
+      appBar: AppBar(flexibleSpace: const HoneycombBar(), title: Text(widget.title), backgroundColor: Globals.swatchColor, actions: [
         if (cCan('creports.export'))
           PopupMenuButton<String>(
             icon: const Icon(Icons.share),
