@@ -405,7 +405,7 @@ class SplashScreenState extends State<splash> {
                                     builder: (BuildContext context) {
                                       return AlertDialog(
                                         title: Text("App Update"),
-                                        content:  Text("Contact LaQuete system administrator for update"),
+                                        content:  Text("Contact the Evesam Honey system administrator for update"),
                                         actions: <Widget>[
                                           TextButton(child: Text('Ok'),
                                             onPressed: () {

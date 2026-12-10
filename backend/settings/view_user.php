@@ -138,7 +138,7 @@
 						/* The password itself is no longer in the message. It sat
 						   in the phone's message store, in the gateway's logs and
 						   in its delivery reports indefinitely. */
-						sendSMS($mobile,"Your LaQuete portal password has been changed. If this was not you, contact your administrator immediately.","".@$_SESSION["ownerid"]."");
+						sendSMS($mobile,"Your Evesam Honey portal password has been changed. If this was not you, contact your administrator immediately.","".@$_SESSION["ownerid"]."");
 						header("location:home.php?".encryptGET("act=view-user"));
 						exit;
 					} 

@@ -2070,7 +2070,7 @@ function complaint_categories()
 }
 
 /* The channel app-raised complaints are recorded under. */
-function complaint_app_channel(){ return "LaQuete app"; }
+function complaint_app_channel(){ return "Evesam Honey app"; }
 
 /* Find one complaint wherever it currently lives.
 
@@ -2168,7 +2168,7 @@ function reset_client_password($clientid)
 	$hashed=hash('sha256',$plain);
 	fetchValue_query("update `client` set password='$hashed' where id='$clientid'","");
 
-	$message="Your LaQuete Safaris password has been reset. Your temporary password is $plain - please change it after signing in.";
+	$message="Your Evesam Honey password has been reset. Your temporary password is $plain - please change it after signing in.";
 	if(trim($mobile)!=""){ @sendSMS($mobile,$message,@$_SESSION["ownerid"]); }
 	if(trim($email)!=""){ @send_notification_email($email,"Your password has been reset","Password reset",$message); }
 
@@ -2284,8 +2284,8 @@ function send_notification_email($to,$subject,$title,$body)
 	$to=trim((string)$to);
 	if($to=="" || !filter_var($to,FILTER_VALIDATE_EMAIL)){ return false; }
 
-	$from = "LaQuete Safaris <no-reply@".preg_replace('/^www\./','',(string)@$_SERVER['HTTP_HOST']).">";
-	if(strpos($from,"@>")!==false){ $from = "LaQuete Safaris <no-reply@laquetesafaris.com>"; }
+	$from = "Evesam Honey <no-reply@".preg_replace('/^www\./','',(string)@$_SERVER['HTTP_HOST']).">";
+	if(strpos($from,"@>")!==false){ $from = "Evesam Honey <no-reply@localhost>"; }
 
 	$safe_title = htmlspecialchars($title,ENT_QUOTES,'UTF-8');
 	$safe_body  = nl2br(htmlspecialchars($body,ENT_QUOTES,'UTF-8'));
@@ -2294,11 +2294,11 @@ function send_notification_email($to,$subject,$title,$body)
 		. "font-family:Arial,Helvetica,sans-serif;color:#1f2421;\">"
 		. "<div style=\"max-width:560px;margin:0 auto;background:#ffffff;border-radius:12px;"
 		. "padding:24px;border:1px solid #e3e7e3;\">"
-		. "<h2 style=\"margin:0 0 12px;font-size:18px;color:#062C05;\">".$safe_title."</h2>"
+		. "<h2 style=\"margin:0 0 12px;font-size:18px;color:#6b4308;\">".$safe_title."</h2>"
 		. "<p style=\"margin:0;font-size:14px;line-height:1.6;color:#3c443e;\">".$safe_body."</p>"
 		. "<hr style=\"border:none;border-top:1px solid #e3e7e3;margin:20px 0;\">"
 		. "<p style=\"margin:0;font-size:11px;color:#8a938c;\">"
-		. "You are receiving this because you have a booking with LaQuete Safaris. "
+		. "You are receiving this because you have an Evesam Honey account. "
 		. "Open the app to see the details.</p>"
 		. "</div></body></html>";
 

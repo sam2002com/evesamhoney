@@ -69,10 +69,10 @@ function signup_code_deliver($channel,$mobile,$email,$code)
 	if($channel==="sms"){
 		$number=signup_sms_number($mobile);
 		if($number===""){ return false; }
-		$response=sendSMS($number,"Your LaQuete Safaris code is ".$code.". It expires in 10 minutes.");
+		$response=sendSMS($number,"Your Evesam Honey code is ".$code.". It expires in 10 minutes.");
 		return strpos((string)$response,"Message successfully queued")>0;
 	}
-	return send_notification_email($email,"Your LaQuete Safaris code","Confirm your email",
+	return send_notification_email($email,"Your Evesam Honey code","Confirm your email",
 		"Your code is ".$code.". It expires in 10 minutes. If you did not ask for it, ignore this message.");
 }
 

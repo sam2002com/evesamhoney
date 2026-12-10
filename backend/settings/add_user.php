@@ -88,7 +88,7 @@
 								/* The password is not in the message. It used to be,
 								   and it stayed in the handset, the gateway's logs
 								   and its delivery reports for good. */
-								sendSMS($mobile,"Your LaQuete portal account has been created. Your sign-in name is $username. Your administrator will give you your password separately.","".@$_SESSION["ownerid"]."");  
+								sendSMS($mobile,"Your Evesam Honey portal account has been created. Your sign-in name is $username. Your administrator will give you your password separately.","".@$_SESSION["ownerid"]."");  
 								
 								 
 								//$temp=@json_decode($curl_response,true); 
