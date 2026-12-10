@@ -1,0 +1,82 @@
+/* Users Management pages. Everything is scoped to .um so no other screen changes. */
+.um{--ink:#1f1a12;--muted:#6f675a;--line:#eee8dc;--honey:#99600a;--tint:#fdf3df;--bad:#b3261e}
+.um .wrapper{max-width:1280px}
+.um .gallery{padding:0}
+.um .gallery>h2.w3ls_head{display:none}
+
+.um-head{display:flex;flex-wrap:wrap;gap:16px;align-items:center;justify-content:space-between;margin-bottom:20px}
+.um-title{display:flex;align-items:center;gap:14px}
+.um-title>i{width:48px;height:48px;border-radius:14px;display:flex;align-items:center;justify-content:center;font-size:20px;color:#fff;background:linear-gradient(135deg,#b26a00,#6b4308);box-shadow:0 8px 18px rgba(107,67,8,.22)}
+.um-title h1{margin:0;font-size:24px;font-weight:700;color:var(--ink)}
+.um-title p{margin:2px 0 0;font-size:13px;color:var(--muted)}
+.um-head .um-actions{display:flex;gap:10px;flex-wrap:wrap}
+
+.um .btn{border-radius:10px;padding:10px 18px}
+.um .btn-primary{background:linear-gradient(135deg,#b26a00,#7d4e08)!important;border:0;color:#fff;box-shadow:0 6px 14px rgba(125,78,8,.22)}
+.um .btn-primary:hover,.um .btn-primary:focus{filter:brightness(1.08)}
+
+/* Cards */
+.um .panel-body,.um form.cmxform,.um .um-card{background:#fff;border:1px solid var(--line);border-radius:16px;box-shadow:0 4px 16px rgba(60,40,10,.05)}
+.um .panel,.um .table-agile-info,.um .agileinfo-grap,.um .gallery-grids{background:transparent;border:0!important;box-shadow:none;overflow:visible}
+.um .panel-body{padding:24px}
+.um .panel-body form.cmxform,.um .panel-body .panel-body{border:0;box-shadow:none;padding:0}
+.um .um-list.panel-body{background:transparent;border:0;box-shadow:none;padding:0}
+.um h4{font-size:16px;font-weight:600;margin:0 0 14px}
+
+/* Forms */
+.um form.cmxform{padding:28px 28px 12px;margin-bottom:22px}
+.um form.cmxform .form-group{display:block;float:left;width:50%;margin:0 0 18px;padding:0 12px}
+.um form.cmxform .form-group>[class*="col-"]{float:none;width:100%;margin-left:0;padding:0}
+.um form.cmxform .form-group>label{text-align:left;margin-bottom:6px;color:var(--ink);font-size:13px;padding-top:0}
+.um form.cmxform .form-group>label:first-letter{text-transform:uppercase}
+.um form.cmxform .um-wide{width:100%;clear:both}
+.um form.cmxform:after,.um .form:after{content:"";display:table;clear:both}
+.um .form-control{min-height:44px;border-radius:10px;background:#fdfcf9}
+.um .form-control:focus{background:#fff}
+
+/* Permission tiles */
+.um form.cmxform .um-group:before,.um form.cmxform .um-group:after,.um form.cmxform .um-perms:before,.um form.cmxform .um-perms:after,.um form.cmxform .um-perm:before,.um form.cmxform .um-perm:after{display:none}
+.um-all{white-space:nowrap}
+.um form.cmxform .um-group{display:flex;align-items:center;justify-content:space-between;margin:6px 0 10px;border-top:1px solid var(--line);padding-top:16px}
+.um form.cmxform .um-group>label{width:auto;margin:0;font-size:14px;font-weight:700}
+.um-all{border:0;background:var(--tint);color:var(--honey);border-radius:20px;padding:5px 14px;font-size:12px;font-weight:600}
+.um form.cmxform .um-perms{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px;border:0}
+.um form.cmxform .um-perms .um-perm{display:flex;flex-direction:row-reverse;justify-content:flex-end;align-items:center;gap:10px;float:none;width:auto;margin:0;padding:11px 14px;border:1px solid var(--line);border-radius:10px;background:#fdfcf9}
+.um form.cmxform .um-perm:hover{border-color:#e6cf9c;background:var(--tint)}
+.um form.cmxform .um-perm>label{width:auto;margin:0;flex:1;cursor:pointer;font-weight:500}
+.um form.cmxform .um-perm>[class*="col-"]{width:auto;flex:none}
+.um input[type=checkbox]{width:17px;height:17px;margin:0;accent-color:#99600a;cursor:pointer}
+
+/* Toolbar and tables */
+.um-tools{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding:14px 18px;background:#fff;border:1px solid var(--line);border-bottom:0;border-radius:16px 16px 0 0}
+.um-search{position:relative;flex:0 1 340px}
+.um-search i{position:absolute;left:14px;top:13px;color:var(--muted)}
+.um-search input{width:100%;height:40px;border:1px solid var(--line);border-radius:30px;background:#faf7f0;padding:0 14px 0 38px;outline:0}
+.um-search input:focus{border-color:#b26a00;background:#fff;box-shadow:0 0 0 3px rgba(178,106,0,.15)}
+.um-count{font-size:12px;font-weight:600;color:var(--honey);background:var(--tint);padding:5px 12px;border-radius:20px}
+.um-scroll{overflow-x:auto;background:#fff;border:1px solid var(--line);border-radius:0 0 16px 16px;box-shadow:0 4px 16px rgba(60,40,10,.05);margin-bottom:18px}
+.um .um-scroll table.table{margin:0;width:100%;border:0!important;box-shadow:none}
+.um .um-scroll .table>thead>tr>th{background:#faf6ec;padding:13px 18px;white-space:nowrap}
+.um .um-scroll .table>tbody>tr>td{padding:12px 18px;border-top:1px solid #f1ece0!important;font-size:13px}
+.um .um-scroll .table>tbody>tr:hover{background:#fdf8ee}
+.um-person{display:flex;align-items:center;gap:10px;font-weight:600}
+.um-avatar{width:34px;height:34px;border-radius:50%;flex:none;display:flex;align-items:center;justify-content:center;background:var(--tint);color:var(--honey);font-size:12px;font-weight:700}
+.um td.um-acts{white-space:nowrap}
+.um td.um-acts a,.um td.um-acts button{cursor:pointer;display:inline-flex;align-items:center;gap:5px;margin:0 6px 0 0;padding:6px 12px;border-radius:8px;border:1px solid var(--line);background:#fff!important;border:1px solid var(--line)!important;padding:6px 12px!important;font-size:12px!important;font-weight:600!important;color:var(--ink)}
+.um td.um-acts form{display:inline}
+.um td.um-acts a *,.um td.um-acts button *{font-family:inherit;color:inherit!important}
+.um td.um-acts a .fa,.um td.um-acts button .fa{font-family:FontAwesome}
+.um td.um-acts a:hover,.um td.um-acts button:hover{filter:brightness(.97);background:var(--tint);border-color:#e6cf9c;color:var(--honey)}
+.um td.um-acts a.um-danger,.um td.um-acts button.um-danger{color:var(--bad)!important;border-color:#f2c4c0!important}
+.um td.um-acts a.um-danger:hover,.um td.um-acts button.um-danger:hover{background:#fdeceb;border-color:#f2c4c0}
+.um-none{padding:30px;text-align:center;color:var(--muted)}
+
+/* Pager */
+.um table.table_footer{margin:-6px 0 20px;background:transparent;border:0;box-shadow:none;font-size:12.5px;color:var(--muted)}
+.um table.table_footer td{padding:6px 4px;border:0}
+.um table.table_footer a{display:inline-block;padding:4px 10px;border:1px solid var(--line);border-radius:8px;background:#fff}
+
+@media(max-width:900px){
+  .um form.cmxform .form-group{width:100%}
+  .um form.cmxform{padding:20px 10px 6px}
+}

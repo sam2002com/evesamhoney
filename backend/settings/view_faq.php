@@ -139,7 +139,7 @@
 		</div>
 		<div class="form-group">
 			<div class="col-lg-offset-3 col-lg-6">
-				<button class="btn btn-primary" name="btnSave" type="submit" style="min-width:170px; background-color:#000099;">
+				<button class="btn btn-primary" name="btnSave" type="submit" style="min-width:170px;">
 					<?php echo $edit["id"]!=="" ? "Save changes" : "Add entry"; ?>
 				</button>
 				<?php if($edit["id"]!==""){ ?>

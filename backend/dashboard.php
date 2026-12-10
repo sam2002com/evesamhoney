@@ -78,6 +78,7 @@ if(@$title=="")
 <link href="css/style.css?<?php echo "r=".time();?>" rel='stylesheet' type='text/css' />
 <link href="css/style-responsive.css" rel="stylesheet"/>
 <link href="css/staff_theme.css?v=4" rel="stylesheet"/>
+<link href="css/user_mgmt.css?v=5" rel="stylesheet"/>
 <!--<link href='//fonts.googleapis.com/css?family=Roboto:400,100,100italic,300,300italic,400italic,500,500italic,700,700italic,900,900italic' rel='stylesheet' type='text/css'>-->
 <link rel="stylesheet" href="css/font.css" type="text/css"/>
 <link href="css/font-awesome.css" rel="stylesheet"> 
@@ -1023,7 +1024,8 @@ function activateGalleryParentMenu(){
 </aside>
 <!--sidebar end-->
 <!--main content start-->
-<section id="main-content">
+<?php $umPage = in_array(@$_GET['act'], array('view-user','add-user','view-rights','view-roles','add-role','view-section','add-section','view-faq'), true) ? $_GET['act'] : ''; ?>
+<section id="main-content"<?php if ($umPage) { echo ' class="um" data-page="' . $umPage . '"'; } ?>>
 <?php
 		$module = @$_GET['act']; 
 		//menu__item--current
@@ -1296,6 +1298,7 @@ case "payment-method-details":
 <script src="js/bootstrap.js"></script>
 <script src="js/jquery.dcjqaccordion.2.7.js"></script>
 <script src="js/scripts.js"></script>
+<script src="js/user_mgmt.js?v=5"></script>
 <script src="js/jquery.slimscroll.js"></script>
 <script src="js/jquery.nicescroll.js"></script>
 <!--[if lte IE 8]><script language="javascript" type="text/javascript" src="js/flot-chart/excanvas.min.js"></script><![endif]-->
