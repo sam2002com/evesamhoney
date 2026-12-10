@@ -82,14 +82,14 @@ flutter_launcher_icons:
   android: true
   ios: true
   remove_alpha_ios: true
-  adaptive_icon_background: "#0B3D1C"
+  adaptive_icon_background: "#2B1D0A"
   adaptive_icon_foreground: "assets/images/icon.png"
   adaptive_icon_foreground_inset: 12
   web:
     generate: true
     image_path: "assets/branding/evesam_app_icon.png"
-    background_color: "#0B3D1C"
-    theme_color: "#0B3D1C"
+    background_color: "#2B1D0A"
+    theme_color: "#2B1D0A"
   windows:
     generate: true
     image_path: "assets/branding/evesam_app_icon.png"

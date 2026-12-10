@@ -2,6 +2,6 @@
 <resources>
     <!-- The colour the Flutter splash paints, so the handover from the
          native launch screen is invisible rather than a white flash. -->
-    <color name="launch_background">#062C05</color>
-	<color name="ic_launcher_background">#0B3D1C</color>
+    <color name="launch_background">#2B1D0A</color>
+	<color name="ic_launcher_background">#2B1D0A</color>
 </resources>

@@ -6,6 +6,7 @@ import '../api/api_client.dart';
 import '../config.dart';
 import '../lifecycle/lifecycle_screens.dart';
 import 'outbox.dart';
+import '../component/app_tile.dart';
 
 String _fmt(DateTime d) =>
     "${d.year.toString().padLeft(4, '0')}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}";
@@ -159,7 +160,7 @@ class _InspectionFormState extends State<InspectionFormScreen> with _FormBits {
     return Scaffold(
       appBar: AppBar(title: Text('Inspect ${widget.hiveLabel}'), backgroundColor: Globals.swatchColor),
       body: ListView(padding: const EdgeInsets.all(16), children: [
-        ListTile(
+        AppTile(
           contentPadding: EdgeInsets.zero,
           title: Text('Date: ${_fmt(_on)}'),
           trailing: const Icon(Icons.calendar_today),
@@ -240,7 +241,7 @@ class _HarvestFormState extends State<HarvestFormScreen> with _FormBits {
     return Scaffold(
       appBar: AppBar(title: Text('Harvest ${widget.hiveLabel}'), backgroundColor: Globals.swatchColor),
       body: ListView(padding: const EdgeInsets.all(16), children: [
-        ListTile(
+        AppTile(
           contentPadding: EdgeInsets.zero,
           title: Text('Date: ${_fmt(_on)}'),
           trailing: const Icon(Icons.calendar_today),
@@ -286,11 +287,11 @@ class HiveActionScreen extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(title: Text('Hive $label'), backgroundColor: Globals.swatchColor),
       body: ListView(children: [
-        ListTile(title: Text("$label · ${hive['apiary']['name']}"), subtitle: Text("${hive['farm']['name']} · ${hive['farmer']['name']}\nState: ${"${hive['state']}".replaceAll('_', ' ')} (as of the last download)"), isThreeLine: true),
-        const ListTile(leading: Icon(Icons.cloud_off), title: Text('Offline: records are saved on this device and sent when you are connected.')),
-        if (_can('inspection.create')) ListTile(leading: const Icon(Icons.fact_check), title: const Text('Record inspection'), onTap: () => go(InspectionFormScreen(hiveUuid: "${hive['uuid']}", hiveLabel: label))),
-        if (_can('harvest.create')) ListTile(leading: const Icon(Icons.opacity), title: const Text('Record harvest'), onTap: () => go(HarvestFormScreen(hiveUuid: "${hive['uuid']}", hiveLabel: label))),
-        if (_can('lifecycle.record')) ListTile(leading: const Icon(Icons.add_task), title: const Text('Record lifecycle event'), onTap: () => go(EventFormScreen(hiveUuid: "${hive['uuid']}", state: "${hive['state']}"))),
+        AppTile(title: Text("$label · ${hive['apiary']['name']}"), subtitle: Text("${hive['farm']['name']} · ${hive['farmer']['name']}\nState: ${"${hive['state']}".replaceAll('_', ' ')} (as of the last download)"), isThreeLine: true),
+        const AppTile(leading: Icon(Icons.cloud_off), title: Text('Offline: records are saved on this device and sent when you are connected.')),
+        if (_can('inspection.create')) AppTile(leading: const Icon(Icons.fact_check), title: const Text('Record inspection'), onTap: () => go(InspectionFormScreen(hiveUuid: "${hive['uuid']}", hiveLabel: label))),
+        if (_can('harvest.create')) AppTile(leading: const Icon(Icons.opacity), title: const Text('Record harvest'), onTap: () => go(HarvestFormScreen(hiveUuid: "${hive['uuid']}", hiveLabel: label))),
+        if (_can('lifecycle.record')) AppTile(leading: const Icon(Icons.add_task), title: const Text('Record lifecycle event'), onTap: () => go(EventFormScreen(hiveUuid: "${hive['uuid']}", state: "${hive['state']}"))),
       ]),
     );
   }
@@ -351,7 +352,7 @@ class _SyncStatusState extends State<SyncStatusScreen> {
     return Scaffold(
       appBar: AppBar(title: const Text('Sync status'), backgroundColor: Globals.swatchColor),
       body: Column(children: [
-        ListTile(
+        AppTile(
           title: Text(_ops.isEmpty ? 'Everything is synced' : '${_ops.length} record(s) not confirmed by the server'),
           subtitle: Text([if (ob.lastSyncAt != null) 'Last attempt ${ob.lastSyncAt}', if (ob.lastError != null) ob.lastError!, if (_msg != null) _msg!].join('\n')),
           isThreeLine: ob.lastError != null || _msg != null,
@@ -367,7 +368,7 @@ class _SyncStatusState extends State<SyncStatusScreen> {
             for (final o in _ops)
               Builder(builder: (_) {
                 final (icon, color, text) = _look(o);
-                return ListTile(
+                return AppTile(
                   leading: Icon(icon, color: color),
                   title: Text(o.label),
                   subtitle: Text(o.message == null ? text : '$text\n${o.message}'),

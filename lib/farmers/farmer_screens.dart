@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../api/api_client.dart';
 import '../config.dart';
 import '../farms/farm_screens.dart';
+import '../component/app_tile.dart';
 
 Future<dynamic> _get(String path, [Map<String, String>? q]) =>
     ApiClient.instance.request("GET", path, query: q);
@@ -113,7 +114,7 @@ class _FarmerListScreenState extends State<FarmerListScreen> {
                             itemCount: _rows.length,
                             itemBuilder: (_, i) {
                               final f = _rows[i] as Map;
-                              return ListTile(
+                              return AppTile(
                                 leading: const Icon(Icons.person),
                                 title: Text("${f['name']}"),
                                 subtitle: Text(
@@ -209,14 +210,14 @@ class _FarmerDetailScreenState extends State<FarmerDetailScreen> {
           : f == null
               ? const Center(child: CircularProgressIndicator())
               : ListView(children: [
-                  ListTile(title: Text("${f['name']}"), subtitle: Text("${f['farmer_no']}")),
-                  ListTile(leading: const Icon(Icons.phone), title: Text("${f['mobile']}")),
+                  AppTile(title: Text("${f['name']}"), subtitle: Text("${f['farmer_no']}")),
+                  AppTile(leading: const Icon(Icons.phone), title: Text("${f['mobile']}")),
                   if ((f['email'] ?? '').toString().isNotEmpty)
-                    ListTile(leading: const Icon(Icons.email), title: Text("${f['email']}")),
-                  ListTile(
+                    AppTile(leading: const Icon(Icons.email), title: Text("${f['email']}")),
+                  AppTile(
                       leading: const Icon(Icons.event),
                       title: Text("Registered ${f['registered_on']}")),
-                  ListTile(
+                  AppTile(
                       leading: const Icon(Icons.landscape),
                       title: Text("${f['farm_count']} farm(s)"),
                       trailing: const Icon(Icons.chevron_right),
@@ -225,7 +226,7 @@ class _FarmerDetailScreenState extends State<FarmerDetailScreen> {
                             builder: (_) => FarmListScreen(farmerUuid: widget.uuid)));
                         _load();
                       }),
-                  ListTile(
+                  AppTile(
                       leading: const Icon(Icons.verified_user),
                       title: Text("${f['status']}")),
                   if (_can('deactivate'))

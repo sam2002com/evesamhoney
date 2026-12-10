@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import '../api/api_client.dart';
 import '../config.dart';
 import '../sync/outbox.dart';
+import '../component/app_tile.dart';
+import '../theme/app_theme.dart';
 
 bool _can(String p) => ApiClient.instance.session?.can(p) ?? false;
 
@@ -34,13 +36,13 @@ String _state(String s) => s.replaceAll('_', ' ');
 Color _statusColor(String? s) {
   switch (s) {
     case 'overdue':
-      return Colors.red;
+      return AppColors.danger;
     case 'due':
-      return Colors.orange;
+      return AppColors.warning;
     case 'upcoming':
-      return Colors.amber.shade700;
+      return AppColors.honey;
     default:
-      return Colors.green;
+      return AppColors.success;
   }
 }
 
@@ -167,7 +169,7 @@ class _HiveTimelineScreenState extends State<HiveTimelineScreen> {
                   onRefresh: _load,
                   child: ListView(padding: const EdgeInsets.only(bottom: 88), children: [
                     _summary(t['projection'] as Map),
-                    const ListTile(title: Text('History', style: TextStyle(fontWeight: FontWeight.w700))),
+                    const AppTile(title: Text('History', style: TextStyle(fontWeight: FontWeight.w700))),
                     for (final e in (t['events'] as List).reversed) _eventTile(e as Map),
                   ]),
                 ),
@@ -185,7 +187,7 @@ class _HiveTimelineScreenState extends State<HiveTimelineScreen> {
       if (p['reason'] != null) "${p['reason']}",
       if (e['type'] == 'CORRECTION' && e['reason'] != null) "${e['reason']}",
     ];
-    return ListTile(
+    return AppTile(
       leading: Icon(e['type'] == 'CORRECTION' ? Icons.edit_note : Icons.circle, size: 20, color: voided ? Colors.grey : Globals.swatchColor),
       title: Text(_eventLabels["${e['type']}"] ?? "${e['type']}",
           style: TextStyle(decoration: voided ? TextDecoration.lineThrough : null)),
@@ -360,7 +362,7 @@ class _EventFormScreenState extends State<EventFormScreen> {
               _error = null;
               _fieldErrors = {};
             }), 'type'),
-        ListTile(
+        AppTile(
           contentPadding: EdgeInsets.zero,
           title: Text('Date: ${_fmt(_on)}'),
           trailing: const Icon(Icons.calendar_today),
@@ -447,7 +449,7 @@ class _TaskListScreenState extends State<TaskListScreen> {
                             itemBuilder: (_, i) {
                               final t = _rows[i] as Map;
                               final od = (t['days_overdue'] ?? 0) as int;
-                              return ListTile(
+                              return AppTile(
                                 leading: Icon(Icons.flag, color: _statusColor("${t['status']}")),
                                 title: Text("${t['label']} · ${t['hive']['number']}"),
                                 subtitle: Text("${t['apiary']['name']} · ${t['farm']['name']}\nDue ${t['due_on']}${od > 0 ? ' ($od days overdue)' : ''}"),
@@ -526,7 +528,7 @@ class _NotificationListScreenState extends State<NotificationListScreen> {
                         itemBuilder: (_, i) {
                           final n = _rows[i] as Map;
                           final unread = n['read_at'] == null;
-                          return ListTile(
+                          return AppTile(
                             leading: Icon(unread ? Icons.notifications_active : Icons.notifications_none,
                                 color: unread ? Globals.swatchColor : Colors.grey),
                             title: Text("${n['title']}", style: TextStyle(fontWeight: unread ? FontWeight.w700 : FontWeight.w400)),

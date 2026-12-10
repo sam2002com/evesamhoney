@@ -19,7 +19,7 @@ class AppBackground extends StatelessWidget {
   }) : super(key: key);
 
   /// The ground colour on its own, for a Scaffold that sits under this.
-  static const Color ground = Color(0xFFE6EAE6);
+  static const Color ground = Color(0xFFF6F4EF);
 
   static const BoxDecoration decoration = BoxDecoration(
     color: ground,

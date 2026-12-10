@@ -13,22 +13,29 @@ class AppColors {
   static Color get brand => Globals.swatchColor;
   static Color get accent => Globals.swatchColor2;
 
-  static const Color background = Color(0xFFF8F7F3);
+  static const Color background = Color(0xFFF6F4EF);
   static const Color surface = Colors.white;
-  static const Color outline = Color(0xFFE3E7E3);
-  static const Color textPrimary = Color(0xFF1B241B);
-  static const Color textSecondary = Color(0xFF5C675C);
-  static const Color textMuted = Color(0xFF8A938A);
 
-  static const Color success = Color(0xFF0B7A4B);
-  static const Color warning = Color(0xFFB26A00);
-  static const Color danger = Color(0xFFC0392B);
-  static const Color info = Color(0xFF62839B);
+  /* The web admin's colours (backend/css/user_mgmt.css). */
+  static const Color honey = Color(0xFF99600A);
+  static const Color honeyDark = Color(0xFF9A6200);
+  static const Color gold = Color(0xFFE0A42A);
+  static const Color tint = Color(0xFFFDF3DF);
+  static const List<Color> headerGradient = [Color(0xFF2B1D0A), Color(0xFF6B4308), Color(0xFF99600A)];
+  static const Color outline = Color(0xFFEEE8DC);
+  static const Color textPrimary = Color(0xFF1F1A12);
+  static const Color textSecondary = Color(0xFF6F675A);
+  static const Color textMuted = Color(0xFF9A9284);
 
-  static const Color successSoft = Color(0xFFE6F4EC);
-  static const Color warningSoft = Color(0xFFFFF3E0);
+  static const Color success = Color(0xFF256029);
+  static const Color warning = Color(0xFF8A5A00);
+  static const Color danger = Color(0xFFB3261E);
+  static const Color info = Color(0xFF5B6B7A);
+
+  static const Color successSoft = Color(0xFFE7F4E8);
+  static const Color warningSoft = Color(0xFFFDF3DF);
   static const Color dangerSoft = Color(0xFFFDECEA);
-  static const Color infoSoft = Color(0xFFE8EFF4);
+  static const Color infoSoft = Color(0xFFEDF0F3);
 }
 
 class AppSpacing {
@@ -56,7 +63,7 @@ class AppShadows {
 
   static List<BoxShadow> get card => [
         BoxShadow(
-          color: const Color(0xFF062C05).withValues(alpha: 0.06),
+          color: const Color(0xFF3C280A).withValues(alpha: 0.06),
           blurRadius: 16,
           offset: const Offset(0, 4),
         ),
@@ -67,7 +74,7 @@ class AppTheme {
   AppTheme._();
 
   static ThemeData light() {
-    final brand = AppColors.brand;
+    final brand = AppColors.honey;
     final scheme = ColorScheme.fromSeed(
       seedColor: brand,
       brightness: Brightness.light,
@@ -124,7 +131,7 @@ class AppTheme {
         space: 1,
       ),
       appBarTheme: AppBarTheme(
-        backgroundColor: brand,
+        backgroundColor: AppColors.brand,
         foregroundColor: Colors.white,
         elevation: 0,
         scrolledUnderElevation: 0,
@@ -236,7 +243,7 @@ class AppTheme {
       ),
       snackBarTheme: SnackBarThemeData(
         behavior: SnackBarBehavior.floating,
-        backgroundColor: const Color(0xFF1B241B),
+        backgroundColor: const Color(0xFF231808),
         contentTextStyle: const TextStyle(color: Colors.white, fontSize: 14),
         shape: shape,
       ),
@@ -263,8 +270,12 @@ class AppTheme {
         elevation: 12,
       ),
       listTileTheme: const ListTileThemeData(
-        iconColor: AppColors.textSecondary,
+        iconColor: AppColors.honeyDark,
         contentPadding: EdgeInsets.symmetric(horizontal: 16),
+      ),
+      floatingActionButtonTheme: const FloatingActionButtonThemeData(
+        backgroundColor: AppColors.gold,
+        foregroundColor: Color(0xFF241800),
       ),
       progressIndicatorTheme: ProgressIndicatorThemeData(
         color: brand,

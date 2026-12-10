@@ -6,6 +6,7 @@ import '../api/api_client.dart';
 import '../config.dart';
 import 'commercial_common.dart';
 import 'commercial_screens.dart';
+import '../component/app_tile.dart';
 
 /// Production officer screens (FR-15, FR-16): processing work orders, SKUs and packaging runs. Online only; the
 /// server checks released lots, stock, and mass/weight balance, and its message is shown when it refuses.
@@ -63,7 +64,7 @@ class _ProcessingListState extends State<ProcessingListScreen> {
                   child: ListView(children: [
                     if (_p.rows.isEmpty) const Padding(padding: EdgeInsets.all(32), child: Center(child: Text('No work orders yet.'))),
                     for (final w in _p.rows)
-                      ListTile(
+                      AppTile(
                         title: Text("${w['number']}  ·  ${w['family']}"),
                         subtitle: Text("In ${cKg(w['input_kg'])}${w['output_kg'] != null ? '  ·  out ${cKg(w['output_kg'])}  ·  yield ${w['yield_pct']}%' : ''}\nPlanned ${w['planned_on']}"),
                         isThreeLine: true,
@@ -335,12 +336,12 @@ class _ProcessingDetailState extends State<ProcessingDetailScreen> {
                     const Divider(height: 28),
                     Text('Inputs', style: Theme.of(context).textTheme.titleMedium),
                     for (final i in w['inputs'] as List)
-                      ListTile(dense: true, contentPadding: EdgeInsets.zero, title: Text("${i['lot_no']}  ·  ${cKg(i['qty_kg'])} from ${i['location']}"), subtitle: Text("${"${i['item']}".replaceAll('_', ' ')}  ·  batch ${i['batch_no'] ?? '-'}")),
+                      AppTile(dense: true, contentPadding: EdgeInsets.zero, title: Text("${i['lot_no']}  ·  ${cKg(i['qty_kg'])} from ${i['location']}"), subtitle: Text("${"${i['item']}".replaceAll('_', ' ')}  ·  batch ${i['batch_no'] ?? '-'}")),
                     if ((w['outputs'] as List).isNotEmpty) ...[
                       const Divider(height: 28),
                       Text('Output lots (open to sample and release)', style: Theme.of(context).textTheme.titleMedium),
                       for (final o in w['outputs'] as List)
-                        ListTile(
+                        AppTile(
                             dense: true,
                             contentPadding: EdgeInsets.zero,
                             title: Text("${o['lot_no']}  ·  ${cKg(o['qty_kg'])}"),
@@ -353,7 +354,7 @@ class _ProcessingDetailState extends State<ProcessingDetailScreen> {
                     if ((w['steps'] as List).isNotEmpty) ...[
                       const Divider(height: 28),
                       Text('Steps', style: Theme.of(context).textTheme.titleMedium),
-                      for (final s in w['steps'] as List) ListTile(dense: true, contentPadding: EdgeInsets.zero, title: Text("${s['kind']}  ·  ${s['performed_on']}"), subtitle: Text("${s['operator'] ?? ''} ${s['notes'] ?? ''}")),
+                      for (final s in w['steps'] as List) AppTile(dense: true, contentPadding: EdgeInsets.zero, title: Text("${s['kind']}  ·  ${s['performed_on']}"), subtitle: Text("${s['operator'] ?? ''} ${s['notes'] ?? ''}")),
                     ],
                   ]),
                 ),
@@ -443,7 +444,7 @@ class _SkuListState extends State<SkuListScreen> {
               : ListView(children: [
                   if (_p.rows.isEmpty) const Padding(padding: EdgeInsets.all(32), child: Center(child: Text('No SKUs yet.'))),
                   for (final s in _p.rows)
-                    ListTile(
+                    AppTile(
                       title: Text("${s['code']}  ·  ${s['name']}"),
                       subtitle: Text("${s['pack_size_g']} g${s['list_price'] != null ? '  ·  KES ${cKg(s['list_price'], '')}' : ''}${s['shelf_life_days'] != null ? '  ·  shelf life ${s['shelf_life_days']} d' : ''}"),
                       trailing: cChip("${s['status']}" == 'active' ? 'released' : 'closed'),
@@ -502,7 +503,7 @@ class _RunListState extends State<PackagingRunListScreen> {
                   child: ListView(children: [
                     if (_p.rows.isEmpty) const Padding(padding: EdgeInsets.all(32), child: Center(child: Text('No packaging runs yet.'))),
                     for (final r in _p.rows)
-                      ListTile(
+                      AppTile(
                         title: Text("${r['number']}  ·  ${r['sku']['name']}"),
                         subtitle: Text("${r['packs']} packs  ·  packed ${r['packed_on']}${r['expiry_on'] != null ? '  ·  BB ${r['expiry_on']}' : ''}"),
                         trailing: cChip("${r['finished_lot']['status']}"),
@@ -704,18 +705,18 @@ class _RunDetailState extends State<PackagingRunDetailScreen> {
                       ]),
                     ),
                   ),
-                  ListTile(
+                  AppTile(
                     contentPadding: EdgeInsets.zero,
                     title: Text("Finished lot ${r['finished_lot']['lot_no']}"),
                     trailing: cChip("${r['finished_lot']['status']}"),
                     onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => LotDetailScreen(uuid: "${r['finished_lot']['uuid']}"))),
                   ),
-                  ListTile(contentPadding: EdgeInsets.zero, title: Text("Bulk lot ${r['bulk_lot']['lot_no']}"), subtitle: Text("Material ${r['material_lot']['name'] ?? ''} ${r['material_lot']['lot_no']}")),
+                  AppTile(contentPadding: EdgeInsets.zero, title: Text("Bulk lot ${r['bulk_lot']['lot_no']}"), subtitle: Text("Material ${r['material_lot']['name'] ?? ''} ${r['material_lot']['lot_no']}")),
                   const Divider(),
                   Text("Serials and QR tokens ($_serialTotal)", style: Theme.of(context).textTheme.titleMedium),
                   const Text('Tap a serial to copy its QR token for label printing.', style: TextStyle(fontSize: 12)),
                   for (final s in _serials)
-                    ListTile(
+                    AppTile(
                       dense: true,
                       contentPadding: EdgeInsets.zero,
                       title: Text("${s['serial']}"),

@@ -7,6 +7,7 @@ import 'package:share_plus/share_plus.dart';
 import '../api/api_client.dart';
 import '../config.dart';
 import 'commercial_common.dart';
+import '../component/app_tile.dart';
 
 /// Commercial reports (FR-21): stock, expiry, processing yield, sales and receivables, with CSV/Excel/PDF export.
 
@@ -28,7 +29,7 @@ class CommercialReportListScreen extends StatelessWidget {
       appBar: AppBar(title: const Text('Stock and sales reports'), backgroundColor: Globals.swatchColor),
       body: ListView(children: [
         for (final r in _reports)
-          ListTile(
+          AppTile(
             leading: const Icon(Icons.table_chart),
             title: Text(r[1]),
             subtitle: Text(r[2]),

@@ -366,8 +366,8 @@ class SplashScreenState extends State<splash> {
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
                         Container(
-                            padding: EdgeInsets.fromLTRB(20, 20, 20,20),
-                            color: Color(0xFF006600),
+                            padding: const EdgeInsets.fromLTRB(20, 20, 20, 20),
+                            color: Globals.swatchColor,
                             margin: EdgeInsets.fromLTRB(0, 0, 0, 20),
                             child: Center(child: Text("New update available", style: TextStyle(fontWeight: FontWeight.bold, color: Colors.white, fontSize: 20, decoration: TextDecoration.none ),))),
                         Container(

@@ -5,6 +5,7 @@ import '../api/api_client.dart';
 import '../config.dart';
 import 'commercial_common.dart';
 import 'commercial_screens.dart';
+import '../component/app_tile.dart';
 
 /// Traceability and recall (FR-20). Internal screens: they show farm, hive, supplier and customer references.
 
@@ -14,7 +15,7 @@ Widget _distribution(BuildContext context, List rows) => Column(crossAxisAlignme
       Text('Customers who received packs', style: Theme.of(context).textTheme.titleMedium),
       if (rows.isEmpty) const Padding(padding: EdgeInsets.symmetric(vertical: 8), child: Text('None dispatched.')),
       for (final d in rows)
-        ListTile(
+        AppTile(
           dense: true,
           contentPadding: EdgeInsets.zero,
           title: Text("${d['customer_name']}  ·  ${d['packs']} packs${(d['returned'] as num) > 0 ? ' (${d['returned']} returned)' : ''}"),
@@ -46,7 +47,7 @@ List<Widget> _node(Map n, [int depth = 0]) {
   return [
     Padding(
       padding: EdgeInsets.only(left: depth * 16.0),
-      child: ListTile(
+      child: AppTile(
         dense: true,
         contentPadding: EdgeInsets.zero,
         leading: Icon(depth == 0 ? Icons.inventory_2 : Icons.subdirectory_arrow_right),
@@ -162,7 +163,7 @@ class _LotTraceState extends State<LotTraceScreen> {
                   Text('Everything made from it', style: Theme.of(context).textTheme.titleMedium),
                   Text("${down['finished_packs_on_hand']} finished packs on hand"),
                   for (final l in down['lots'] as List)
-                    ListTile(
+                    AppTile(
                         dense: true,
                         contentPadding: EdgeInsets.zero,
                         title: Text("${l['lot_no']}  ·  ${_name(l['item'])}"),
@@ -225,7 +226,7 @@ class _RecallListState extends State<RecallListScreen> {
                   child: ListView(children: [
                     if (_p.rows.isEmpty) const Padding(padding: EdgeInsets.all(32), child: Center(child: Text('No recalls. To start one, open the affected lot from Stock.'))),
                     for (final r in _p.rows)
-                      ListTile(
+                      AppTile(
                         title: Text("${r['number']}  ·  lot ${r['root_lot']['lot_no']}"),
                         subtitle: Text("${r['reason']}\n${r['created_at']}"),
                         isThreeLine: true,
@@ -357,7 +358,7 @@ class _RecallDetailState extends State<RecallDetailScreen> {
                     const Divider(height: 24),
                     Text('Affected lots (open one to dispose of its stock)', style: Theme.of(context).textTheme.titleMedium),
                     for (final l in r['lots'] as List)
-                      ListTile(
+                      AppTile(
                         dense: true,
                         contentPadding: EdgeInsets.zero,
                         title: Text("${l['lot_no']}  ·  ${_name(l['item'])}"),
@@ -375,7 +376,7 @@ class _RecallDetailState extends State<RecallDetailScreen> {
                       const Divider(height: 24),
                       Text('Actions taken', style: Theme.of(context).textTheme.titleMedium),
                       for (final a in r['actions'] as List)
-                        ListTile(dense: true, contentPadding: EdgeInsets.zero, title: Text("${_name(a['action'])}${a['lot_no'] != null ? '  ·  ${a['lot_no']}' : ''}"), subtitle: Text("${a['note'] ?? ''}\n${a['created_at']}")),
+                        AppTile(dense: true, contentPadding: EdgeInsets.zero, title: Text("${_name(a['action'])}${a['lot_no'] != null ? '  ·  ${a['lot_no']}' : ''}"), subtitle: Text("${a['note'] ?? ''}\n${a['created_at']}")),
                     ],
                   ]),
                 ),

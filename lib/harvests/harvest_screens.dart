@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../api/api_client.dart';
 import '../config.dart';
 import '../hives/hive_screens.dart';
+import '../component/app_tile.dart';
 
 bool _can(String a) => ApiClient.instance.session?.can('harvest.$a') ?? false;
 
@@ -66,7 +67,7 @@ class _HarvestListState extends State<HarvestListScreen> {
         onRefresh: () => _load(reset: true),
         child: ListView(padding: const EdgeInsets.only(bottom: 88), children: [
           for (final h in _rows)
-            ListTile(
+            AppTile(
               leading: const Icon(Icons.opacity),
               title: Text("${h['batch_no']} · ${h['honey_net_kg']} kg honey"),
               subtitle: Text("${h['harvested_on']} · Hive ${h['hive']['number']}"),
@@ -144,7 +145,7 @@ class _HarvestDetailState extends State<HarvestDetailScreen> {
   }
 
   Widget _row(String label, dynamic v) =>
-      ListTile(dense: true, title: Text(label), trailing: Text(v == null || "$v".isEmpty ? '-' : "$v"));
+      AppTile(dense: true, title: Text(label), trailing: Text(v == null || "$v".isEmpty ? '-' : "$v"));
 
   @override
   Widget build(BuildContext context) {
@@ -154,18 +155,23 @@ class _HarvestDetailState extends State<HarvestDetailScreen> {
       body: h == null
           ? Center(child: _error != null ? Text(_error!) : const CircularProgressIndicator())
           : ListView(children: [
-              _row('Status', h['status']),
-              _row('Hive', h['hive']['number']),
-              _row('Date', h['harvested_on']),
-              _row('Honey net (kg)', h['honey_net_kg']),
-              _row('Wax (kg)', h['wax_kg']),
-              _row('Gross comb (kg)', h['gross_comb_kg']),
-              _row('Moisture %', h['moisture_pct']),
-              _row('Method', h['method']),
-              _row('Comb condition', h['comb_condition']),
-              _row('Completed the cycle', h['cycle_completed'] == true ? 'Yes' : 'No'),
-              _row('Notes', h['notes']),
-              if (h['status'] == 'reversed') _row('Reversal reason', h['reversal_reason']),
+              Card(
+                margin: const EdgeInsets.all(12),
+                child: Column(children: [
+                  _row('Status', h['status']),
+                  _row('Hive', h['hive']['number']),
+                  _row('Date', h['harvested_on']),
+                  _row('Honey net (kg)', h['honey_net_kg']),
+                  _row('Wax (kg)', h['wax_kg']),
+                  _row('Gross comb (kg)', h['gross_comb_kg']),
+                  _row('Moisture %', h['moisture_pct']),
+                  _row('Method', h['method']),
+                  _row('Comb condition', h['comb_condition']),
+                  _row('Completed the cycle', h['cycle_completed'] == true ? 'Yes' : 'No'),
+                  _row('Notes', h['notes']),
+                  if (h['status'] == 'reversed') _row('Reversal reason', h['reversal_reason']),
+                ]),
+              ),
               if (_error != null)
                 Padding(padding: const EdgeInsets.symmetric(horizontal: 16), child: Text(_error!, style: const TextStyle(color: Colors.red))),
               if (_can('reverse') && h['status'] == 'posted')

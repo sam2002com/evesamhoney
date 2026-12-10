@@ -9,6 +9,7 @@ import 'package:latlong2/latlong.dart';
 import '../api/api_client.dart';
 import '../config.dart';
 import '../hives/hive_screens.dart';
+import '../component/app_tile.dart';
 
 bool _can(String a) => ApiClient.instance.session?.can('apiary.$a') ?? false;
 
@@ -104,7 +105,7 @@ class _ApiaryListScreenState extends State<ApiaryListScreen> {
                             itemCount: _rows.length,
                             itemBuilder: (_, i) {
                               final a = _rows[i] as Map;
-                              return ListTile(
+                              return AppTile(
                                 leading: const Icon(Icons.home_work),
                                 title: Text("${a['name']}"),
                                 subtitle: Text("${a['number']} · ${a['farm']['name']}"),
@@ -224,8 +225,8 @@ class _ApiaryDetailScreenState extends State<ApiaryDetailScreen> {
                       ),
                     ),
                   if (_img != null) Image.memory(_img!, height: 180, fit: BoxFit.cover),
-                  ListTile(title: Text("${a['name']}"), subtitle: Text("${a['number']} · ${a['farm']['name']} · ${a['farmer']['name']}")),
-                  ListTile(
+                  AppTile(title: Text("${a['name']}"), subtitle: Text("${a['number']} · ${a['farm']['name']} · ${a['farmer']['name']}")),
+                  AppTile(
                       leading: const Icon(Icons.hive),
                       title: Text(a['capacity'] != null ? "${a['hive_count']} of ${a['capacity']} hives" : "${a['hive_count']} hives"),
                       trailing: const Icon(Icons.chevron_right),
@@ -234,13 +235,13 @@ class _ApiaryDetailScreenState extends State<ApiaryDetailScreen> {
                             builder: (_) => HiveListScreen(apiaryUuid: widget.uuid)));
                         _load();
                       }),
-                  if (a['established_on'] != null) ListTile(leading: const Icon(Icons.event), title: Text("Established ${a['established_on']}")),
+                  if (a['established_on'] != null) AppTile(leading: const Icon(Icons.event), title: Text("Established ${a['established_on']}")),
                   if (a['geofence_override_reason'] != null)
-                    ListTile(
+                    AppTile(
                         leading: const Icon(Icons.warning_amber, color: Colors.orange),
                         title: const Text('Point outside boundary (override)'),
                         subtitle: Text("${a['geofence_override_reason']}")),
-                  ListTile(leading: const Icon(Icons.verified_user), title: Text("${a['status']}")),
+                  AppTile(leading: const Icon(Icons.verified_user), title: Text("${a['status']}")),
                   if (_can('deactivate'))
                     Padding(
                       padding: const EdgeInsets.all(16),
@@ -382,14 +383,14 @@ class _ApiaryFormScreenState extends State<ApiaryFormScreen> {
             controller: _established,
             decoration: InputDecoration(labelText: 'Established (YYYY-MM-DD, optional)', errorText: _fieldErrors['established_on'])),
         const SizedBox(height: 8),
-        ListTile(
+        AppTile(
           contentPadding: EdgeInsets.zero,
           leading: const Icon(Icons.crop_free),
           title: Text(_poly.isEmpty ? 'No boundary drawn' : "Boundary: ${_poly.length} points"),
           subtitle: _fieldErrors['polygon'] != null ? Text("${_fieldErrors['polygon']}", style: const TextStyle(color: Colors.red)) : null,
           trailing: TextButton(onPressed: _editPoly, child: const Text('Draw')),
         ),
-        ListTile(
+        AppTile(
           contentPadding: EdgeInsets.zero,
           leading: const Icon(Icons.location_on),
           title: Text(_lat == null ? 'No apiary point' : "${_lat!.toStringAsFixed(6)}, ${_lng!.toStringAsFixed(6)}"),

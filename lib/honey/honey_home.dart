@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../api/api_client.dart';
 import '../auth/login_screen.dart';
+import '../component/app_tile.dart';
 import '../config.dart';
 import '../apiaries/apiary_screens.dart';
 import '../farmers/farmer_screens.dart';
@@ -143,7 +144,7 @@ class _HoneyHomeState extends State<HoneyHome> {
         gradient: LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: [Globals.swatchColor, const Color(0xFF1F4D17)],
+          colors: AppColors.headerGradient,
         ),
       ),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -309,19 +310,23 @@ class _HoneyHomeState extends State<HoneyHome> {
   }
 
   Widget _account() => Scaffold(
-        appBar: AppBar(
-          title: const Text('Account'),
-          backgroundColor: Globals.swatchColor,
-        ),
-        body: ListView(children: [
-          ListTile(
-              leading: const Icon(Icons.person),
+        appBar: AppBar(title: const Text('Account'), backgroundColor: Globals.swatchColor),
+        body: ListView(padding: appListPadding(context, top: 16, bottom: 16), children: [
+          Center(
+            child: CircleAvatar(
+              radius: 38,
+              backgroundColor: AppColors.tint,
+              child: Text(
+                  (_session?.name ?? '').trim().isEmpty ? '?' : _session!.name.trim()[0].toUpperCase(),
+                  style: const TextStyle(fontSize: 30, fontWeight: FontWeight.w700, color: AppColors.honey)),
+            ),
+          ),
+          const SizedBox(height: 16),
+          AppTile(
+              leading: const Icon(Icons.person_outline),
               title: Text(_session?.name ?? ''),
               subtitle: Text((_session?.role ?? '').replaceAll('_', ' '))),
-          ListTile(
-              leading: const Icon(Icons.logout),
-              title: const Text('Log out'),
-              onTap: _logout),
+          AppTile(leading: const Icon(Icons.logout), title: const Text('Log out'), onTap: _logout),
         ]),
       );
 

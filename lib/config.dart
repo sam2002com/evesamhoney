@@ -118,8 +118,8 @@ class Globals {
   static bool canpaycash = false;
   static bool loggedin = false;
   static bool has_account = false;
-  static Color swatchColor = Color(0xFF062C05);
-  static Color swatchColor2 = Color(0xFFD09E5F);
+  static Color swatchColor = Color(0xFF6B4308);
+  static Color swatchColor2 = Color(0xFFE0A42A);
   static String subscription_fee = "";
   static String daily_subscription_fee = "";
   static double exchange_rate = 1.0;

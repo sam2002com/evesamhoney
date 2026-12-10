@@ -4,6 +4,7 @@ import 'package:uuid/uuid.dart';
 import '../api/api_client.dart';
 import '../config.dart';
 import 'commercial_common.dart';
+import '../component/app_tile.dart';
 
 /// Sales officer, accountant and dispatch screens (FR-18, FR-19). Online only. Totals, tax, discount approval,
 /// stock reservation and payment limits are all decided by the server; its message is shown when it refuses.
@@ -139,7 +140,7 @@ class _CustomerListState extends State<CustomerListScreen> {
               ? Center(child: Text(_p.error!))
               : ListView(children: [
                   if (_p.rows.isEmpty) const Padding(padding: EdgeInsets.all(32), child: Center(child: Text('No customers yet.'))),
-                  for (final c in _p.rows) ListTile(title: Text("${c['number']}  ·  ${c['name']}"), subtitle: Text("${c['kind']}${c['phone'] != null ? '  ·  ${c['phone']}' : ''}")),
+                  for (final c in _p.rows) AppTile(title: Text("${c['number']}  ·  ${c['name']}"), subtitle: Text("${c['kind']}${c['phone'] != null ? '  ·  ${c['phone']}' : ''}")),
                   if (_p.more)
                     TextButton(
                         onPressed: () async {
@@ -225,7 +226,7 @@ class _OrderListState extends State<SalesOrderListScreen> {
                       child: ListView(children: [
                         if (_p.rows.isEmpty) const Padding(padding: EdgeInsets.all(32), child: Center(child: Text('No orders.'))),
                         for (final o in _p.rows)
-                          ListTile(
+                          AppTile(
                             title: Text("${o['number']}  ·  ${o['customer']['name']}"),
                             subtitle: Text("${_money(o['total'])}  ·  ${o['order_date']}"),
                             trailing: cChip(_orderColor("${o['status']}") == 'closed' ? 'closed' : "${o['status']}"),
@@ -480,7 +481,7 @@ class _OrderDetailState extends State<SalesOrderDetailScreen> {
                     if (o['cancel_reason'] != null) Text("Cancelled: ${o['cancel_reason']}"),
                     const SizedBox(height: 8),
                     for (final l in o['lines'] as List)
-                      ListTile(
+                      AppTile(
                         dense: true,
                         contentPadding: EdgeInsets.zero,
                         title: Text("${l['qty']} x ${l['sku']['name']}"),
@@ -492,7 +493,7 @@ class _OrderDetailState extends State<SalesOrderDetailScreen> {
                     Text("Total ${_money(o['total'])}", style: Theme.of(context).textTheme.titleMedium),
                     if ((o['reservations'] as List).isNotEmpty) Text("Stock: ${(o['reservations'] as List).map((r) => "${r['qty']} from ${r['lot_no']} (${r['state']})").join(', ')}", style: Theme.of(context).textTheme.bodySmall),
                     if (o['invoice'] != null)
-                      ListTile(
+                      AppTile(
                         contentPadding: EdgeInsets.zero,
                         title: Text("Invoice ${o['invoice']['number']}"),
                         subtitle: Text("Paid ${_money(o['invoice']['paid'])}  ·  balance ${_money(o['invoice']['balance'])}"),
@@ -557,7 +558,7 @@ class _InvoiceListState extends State<InvoiceListScreen> {
                   child: ListView(children: [
                     if (_p.rows.isEmpty) const Padding(padding: EdgeInsets.all(32), child: Center(child: Text('No invoices yet.'))),
                     for (final i in _p.rows)
-                      ListTile(
+                      AppTile(
                         title: Text("${i['number']}  ·  ${i['customer']['name']}"),
                         subtitle: Text("Total ${_money(i['total'])}  ·  balance ${_money(i['balance'])}${(i['refund_due'] as num) > 0 ? '  ·  refund due ${_money(i['refund_due'])}' : ''}"),
                         trailing: cChip(i['status'] == 'paid' ? 'released' : (i['status'] == 'void' ? 'rejected' : 'quarantine')),
@@ -649,7 +650,7 @@ class _InvoiceDetailState extends State<InvoiceDetailScreen> {
                   ]),
                   const Divider(height: 28),
                   Text('Payments and refunds', style: Theme.of(context).textTheme.titleMedium),
-                  for (final p in i['payments'] as List) ListTile(dense: true, contentPadding: EdgeInsets.zero, title: Text("${p['kind']}  ${_money(p['amount'])}  (${p['method']})"), subtitle: Text("${p['reference']}  ·  ${p['paid_on']}")),
+                  for (final p in i['payments'] as List) AppTile(dense: true, contentPadding: EdgeInsets.zero, title: Text("${p['kind']}  ${_money(p['amount'])}  (${p['method']})"), subtitle: Text("${p['reference']}  ·  ${p['paid_on']}")),
                 ]),
     );
   }
@@ -710,7 +711,7 @@ class _PayableListState extends State<PayableListScreen> {
                     if (_meta != null) Padding(padding: const EdgeInsets.all(12), child: Text("Owed ${_money(_meta!['balance'])} of ${_money(_meta!['amount'])} (paid ${_money(_meta!['paid'])})", style: Theme.of(context).textTheme.titleMedium)),
                     if (_p.rows.isEmpty) const Padding(padding: EdgeInsets.all(32), child: Center(child: Text('Nothing payable yet. Payables appear when a delivery is accepted.'))),
                     for (final p in _p.rows)
-                      ListTile(
+                      AppTile(
                         title: Text("${p['supplier']['name']}  ·  ${p['delivery']['number']}"),
                         subtitle: Text("${_money(p['amount'])}  ·  paid ${_money(p['paid'])}  ·  balance ${_money(p['balance'])}"),
                         trailing: (p['balance'] as num) > 0 && cCan('payable.pay') ? TextButton(onPressed: () => _pay(p), child: const Text('Pay')) : cChip(p['status'] == 'paid' ? 'released' : 'quarantine'),
@@ -821,7 +822,7 @@ class _ExpenseListState extends State<ExpenseListScreen> {
                     if (_meta != null) Padding(padding: const EdgeInsets.all(12), child: Text("Total ${_money(_meta!['amount'])}", style: Theme.of(context).textTheme.titleMedium)),
                     if (_p.rows.isEmpty) const Padding(padding: EdgeInsets.all(32), child: Center(child: Text('No expenses recorded.'))),
                     for (final e in _p.rows)
-                      ListTile(title: Text("${e['category']}  ·  ${_money(e['amount'])}"), subtitle: Text("${e['expense_on']}  ${e['payee'] ?? ''}  ${e['batch_no'] != null ? '· batch ${e['batch_no']}' : ''}\n${e['description'] ?? ''}"), isThreeLine: true),
+                      AppTile(title: Text("${e['category']}  ·  ${_money(e['amount'])}"), subtitle: Text("${e['expense_on']}  ${e['payee'] ?? ''}  ${e['batch_no'] != null ? '· batch ${e['batch_no']}' : ''}\n${e['description'] ?? ''}"), isThreeLine: true),
                     if (_p.more)
                       TextButton(
                           onPressed: () async {
@@ -922,7 +923,7 @@ class _FinanceSummaryState extends State<FinanceSummaryScreen> {
                     if ((_m?['batches'] as List?)?.isNotEmpty ?? false) ...[
                       Text('Margin by batch', style: Theme.of(context).textTheme.titleMedium),
                       for (final b in _m!['batches'] as List)
-                        ListTile(dense: true, contentPadding: EdgeInsets.zero, title: Text("${b['batch_no']}  ·  ${b['packs']} packs"), subtitle: Text("Revenue ${_money(b['revenue_net'])}, cost ${_money(b['cost_of_goods'])}"), trailing: Text("${_money(b['gross_margin'])}${b['gross_margin_pct'] != null ? ' (${b['gross_margin_pct']}%)' : ''}")),
+                        AppTile(dense: true, contentPadding: EdgeInsets.zero, title: Text("${b['batch_no']}  ·  ${b['packs']} packs"), subtitle: Text("Revenue ${_money(b['revenue_net'])}, cost ${_money(b['cost_of_goods'])}"), trailing: Text("${_money(b['gross_margin'])}${b['gross_margin_pct'] != null ? ' (${b['gross_margin_pct']}%)' : ''}")),
                     ],
                     const SizedBox(height: 8),
                     Text("${s['costing_rule']}", style: Theme.of(context).textTheme.bodySmall),

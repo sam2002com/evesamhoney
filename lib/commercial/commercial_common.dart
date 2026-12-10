@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../theme/app_theme.dart';
 
 import '../api/api_client.dart';
 
@@ -23,21 +24,21 @@ String cKg(dynamic v, [String unit = 'kg']) {
 Color cStatusColor(String s) {
   switch (s) {
     case 'released':
-      return Colors.green.shade700;
+      return AppColors.success;
     case 'quarantine':
-      return Colors.orange.shade800;
+      return AppColors.warning;
     case 'rejected':
     case 'recalled':
-      return Colors.red.shade700;
+      return AppColors.danger;
     default:
-      return Colors.grey.shade700;
+      return AppColors.textSecondary;
   }
 }
 
 Widget cChip(String s) => Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-      decoration: BoxDecoration(color: cStatusColor(s), borderRadius: BorderRadius.circular(10)),
-      child: Text(s.replaceAll('_', ' '), style: const TextStyle(color: Colors.white, fontSize: 12)),
+      decoration: BoxDecoration(color: cStatusColor(s).withValues(alpha: 0.12), borderRadius: BorderRadius.circular(10)),
+      child: Text(s.replaceAll('_', ' '), style: TextStyle(color: cStatusColor(s), fontSize: 12, fontWeight: FontWeight.w600)),
     );
 
 Future<String?> cAskReason(BuildContext c, String title, {String hint = 'Reason (at least 5 characters)'}) {

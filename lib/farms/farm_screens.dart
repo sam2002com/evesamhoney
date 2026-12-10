@@ -4,6 +4,7 @@ import 'package:geolocator/geolocator.dart';
 import '../api/api_client.dart';
 import '../apiaries/apiary_screens.dart';
 import '../config.dart';
+import '../component/app_tile.dart';
 
 bool _can(String a) => ApiClient.instance.session?.can('farm.$a') ?? false;
 
@@ -86,7 +87,7 @@ class _FarmListScreenState extends State<FarmListScreen> {
                             itemCount: _rows.length,
                             itemBuilder: (_, i) {
                               final f = _rows[i] as Map;
-                              return ListTile(
+                              return AppTile(
                                 leading: const Icon(Icons.landscape),
                                 title: Text("${f['name']}"),
                                 subtitle: Text(
@@ -167,18 +168,18 @@ class _FarmDetailScreenState extends State<FarmDetailScreen> {
           : f == null
               ? const Center(child: CircularProgressIndicator())
               : ListView(children: [
-                  ListTile(title: Text("${f['name']}"), subtitle: Text("Farmer: ${f['farmer']['name']} (${f['farmer']['farmer_no']})")),
-                  ListTile(
+                  AppTile(title: Text("${f['name']}"), subtitle: Text("Farmer: ${f['farmer']['name']} (${f['farmer']['farmer_no']})")),
+                  AppTile(
                       leading: const Icon(Icons.place),
                       title: Text([f['county'], f['subcounty'], f['ward']].where((e) => e != null).join(' › '))),
                   if (f['area'] != null)
-                    ListTile(leading: const Icon(Icons.crop_square), title: Text("${f['area']} acres")),
+                    AppTile(leading: const Icon(Icons.crop_square), title: Text("${f['area']} acres")),
                   if (f['latitude'] != null)
-                    ListTile(
+                    AppTile(
                         leading: const Icon(Icons.my_location),
                         title: Text("${f['latitude']}, ${f['longitude']}"),
                         subtitle: f['gps_accuracy_m'] != null ? Text("±${f['gps_accuracy_m']} m") : null),
-                  ListTile(
+                  AppTile(
                       leading: const Icon(Icons.home_work),
                       title: Text("${f['apiary_count']} apiaries"),
                       trailing: const Icon(Icons.chevron_right),
@@ -187,7 +188,7 @@ class _FarmDetailScreenState extends State<FarmDetailScreen> {
                             builder: (_) => ApiaryListScreen(farmUuid: widget.uuid)));
                         _load();
                       }),
-                  ListTile(leading: const Icon(Icons.verified_user), title: Text("${f['status']}")),
+                  AppTile(leading: const Icon(Icons.verified_user), title: Text("${f['status']}")),
                   if (_can('deactivate'))
                     Padding(
                       padding: const EdgeInsets.all(16),
@@ -351,7 +352,7 @@ class _FarmFormScreenState extends State<FarmFormScreen> {
         else if (_county != null)
           TextField(controller: _wardText, decoration: const InputDecoration(labelText: 'Ward')),
         const SizedBox(height: 12),
-        ListTile(
+        AppTile(
           contentPadding: EdgeInsets.zero,
           leading: const Icon(Icons.my_location),
           title: Text(_lat == null ? 'No GPS captured' : "${_lat!.toStringAsFixed(6)}, ${_lng!.toStringAsFixed(6)}"),

@@ -12,6 +12,7 @@ import '../config.dart';
 import '../lifecycle/lifecycle_screens.dart';
 import '../sync/outbox.dart';
 import '../sync/sync_screens.dart';
+import '../component/app_tile.dart';
 
 bool _can(String a) => ApiClient.instance.session?.can('hive.$a') ?? false;
 
@@ -100,7 +101,7 @@ class _HiveListScreenState extends State<HiveListScreen> {
                             itemCount: _rows.length,
                             itemBuilder: (_, i) {
                               final h = _rows[i] as Map;
-                              return ListTile(
+                              return AppTile(
                                 leading: const Icon(Icons.hive),
                                 title: Text("${h['number']} · ${h['type']?['name'] ?? ''}"),
                                 subtitle: Text("${h['apiary']['name']} · ${h['farm']['name']}"),
@@ -275,7 +276,7 @@ class _HiveDetailScreenState extends State<HiveDetailScreen> {
   }
 
   Widget _row(IconData i, String t, [String? s]) =>
-      ListTile(leading: Icon(i), title: Text(t), subtitle: s == null ? null : Text(s));
+      AppTile(leading: Icon(i), title: Text(t), subtitle: s == null ? null : Text(s));
 
   @override
   Widget build(BuildContext context) {
@@ -303,7 +304,7 @@ class _HiveDetailScreenState extends State<HiveDetailScreen> {
               ? const Center(child: CircularProgressIndicator())
               : ListView(children: [
                   if (_img != null) Image.memory(_img!, height: 180, fit: BoxFit.cover),
-                  ListTile(
+                  AppTile(
                       title: Text("${h['number']} · ${h['type']?['name'] ?? ''}"),
                       subtitle: Text("${h['apiary']['name']} · ${h['farm']['name']} · ${h['farmer']['name']}")),
                   _row(Icons.verified_user, "${h['status']}"),
@@ -314,12 +315,12 @@ class _HiveDetailScreenState extends State<HiveDetailScreen> {
                   if (h['honey_chamber_on'] != null) _row(Icons.opacity, "Honey chamber ${h['honey_chamber_on']}"),
                   if (h['latitude'] != null) _row(Icons.my_location, "${h['latitude']}, ${h['longitude']}"),
                   if (h['geofence_override_reason'] != null)
-                    ListTile(
+                    AppTile(
                         leading: const Icon(Icons.warning_amber, color: Colors.orange),
                         title: const Text('Point outside boundary (override)'),
                         subtitle: Text("${h['geofence_override_reason']}")),
                   if (ApiClient.instance.session?.can('lifecycle.read') ?? false)
-                    ListTile(
+                    AppTile(
                       leading: const Icon(Icons.timeline),
                       title: const Text('Lifecycle timeline'),
                       subtitle: const Text('State, next task, events and corrections'),
@@ -335,10 +336,10 @@ class _HiveDetailScreenState extends State<HiveDetailScreen> {
                   if (_can('regenerate_qr'))
                     TextButton(onPressed: () => _post('qr-regenerate'), child: const Text('Regenerate QR code')),
                   const Divider(),
-                  const ListTile(title: Text('Relocation history', style: TextStyle(fontWeight: FontWeight.w700))),
-                  if (_history.isEmpty) const ListTile(title: Text('Never moved')),
+                  const AppTile(title: Text('Relocation history', style: TextStyle(fontWeight: FontWeight.w700))),
+                  if (_history.isEmpty) const AppTile(title: Text('Never moved')),
                   for (final r in _history)
-                    ListTile(
+                    AppTile(
                         leading: const Icon(Icons.swap_horiz),
                         title: Text("${r['from']['name']} → ${r['to']['name']}"),
                         subtitle: Text("${r['moved_on']} · ${r['reason']}")),
@@ -507,7 +508,7 @@ class _HiveFormScreenState extends State<HiveFormScreen> {
             ),
           ),
         const SizedBox(height: 12),
-        ListTile(
+        AppTile(
           contentPadding: EdgeInsets.zero,
           leading: const Icon(Icons.my_location),
           title: Text(_lat == null ? 'No GPS captured (optional)' : "${_lat!.toStringAsFixed(6)}, ${_lng!.toStringAsFixed(6)}"),

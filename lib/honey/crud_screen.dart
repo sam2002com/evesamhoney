@@ -8,6 +8,7 @@ import 'package:image_picker/image_picker.dart';
 import '../config.dart';
 import 'honey_api.dart';
 import 'honey_entities.dart';
+import '../component/app_tile.dart';
 
 void _toast(BuildContext c, String m) =>
     ScaffoldMessenger.of(c).showSnackBar(SnackBar(content: Text(m)));
@@ -127,7 +128,7 @@ class _CrudListScreenState extends State<CrudListScreen> {
                                 const Divider(height: 1),
                             itemBuilder: (c, i) {
                               final r = shown[i];
-                              return ListTile(
+                              return AppTile(
                                 title: Text(r[e.titleKey]?.toString() ?? ''),
                                 subtitle:
                                     Text(r[e.subtitleKey]?.toString() ?? ''),

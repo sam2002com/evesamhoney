@@ -5,6 +5,7 @@ import '../api/api_client.dart';
 import '../config.dart';
 import 'commercial_common.dart';
 import 'trace_screens.dart';
+import '../component/app_tile.dart';
 
 /// Storekeeper and quality officer screens (FR-13, FR-14, FR-17). They work online only: the server owns stock
 /// integrity, so a rejected action (insufficient stock, no passing sample...) is shown as the server's message.
@@ -129,7 +130,7 @@ class _StockLotListState extends State<StockLotListScreen> {
                       child: ListView(children: [
                         if (_p.rows.isEmpty) const Padding(padding: EdgeInsets.all(32), child: Center(child: Text('No lots match.'))),
                         for (final l in _p.rows)
-                          ListTile(
+                          AppTile(
                             title: Text("${l['lot_no']}  ·  ${"${l['item']}".replaceAll('_', ' ')}"),
                             subtitle: Text("Batch ${l['batch_no'] ?? '-'}  ·  ${cKg(l['qty_kg'], "${l['unit']}")}${l['expiry_on'] != null ? '  ·  BB ${l['expiry_on']}' : ''}"),
                             trailing: cChip("${l['status']}"),
@@ -376,7 +377,7 @@ class _LotDetailState extends State<LotDetailScreen> {
                       const Divider(height: 28),
                       Text('Quality samples', style: Theme.of(context).textTheme.titleMedium),
                       for (final s in _samples)
-                        ListTile(
+                        AppTile(
                           dense: true,
                           contentPadding: EdgeInsets.zero,
                           title: Text("${s['sample_no']}  ·  ${s['tested_on']}  ·  ${s['method']}"),
@@ -387,12 +388,12 @@ class _LotDetailState extends State<LotDetailScreen> {
                     if (_decisions.isNotEmpty) ...[
                       const Divider(height: 28),
                       Text('Decisions', style: Theme.of(context).textTheme.titleMedium),
-                      for (final d in _decisions) ListTile(dense: true, contentPadding: EdgeInsets.zero, title: Text("${d['action']}: ${d['from_status']} -> ${d['to_status']}"), subtitle: Text("${d['reason'] ?? ''}\n${d['created_at']}")),
+                      for (final d in _decisions) AppTile(dense: true, contentPadding: EdgeInsets.zero, title: Text("${d['action']}: ${d['from_status']} -> ${d['to_status']}"), subtitle: Text("${d['reason'] ?? ''}\n${d['created_at']}")),
                     ],
                     const Divider(height: 28),
                     Text('Ledger (cannot be edited)', style: Theme.of(context).textTheme.titleMedium),
                     for (final r in _ledger)
-                      ListTile(
+                      AppTile(
                         dense: true,
                         contentPadding: EdgeInsets.zero,
                         title: Text("${r['kind']}  ${cKg(r['qty_kg'], '')}  @ ${r['location']}"),
@@ -536,7 +537,7 @@ class _DeliveryListState extends State<DeliveryListScreen> {
                   child: ListView(children: [
                     if (_p.rows.isEmpty) const Padding(padding: EdgeInsets.all(32), child: Center(child: Text('No deliveries yet.'))),
                     for (final d in _p.rows)
-                      ListTile(
+                      AppTile(
                         title: Text("${d['number']}  ·  ${d['supplier']['name']}"),
                         subtitle: Text("${"${d['item']}".replaceAll('_', ' ')}  ·  ${cKg(d['net_kg'])}  ·  KES ${cKg(d['amount'], '')}\nLot ${d['lot']['lot_no']} (${d['lot']['status']})"),
                         isThreeLine: true,
@@ -763,7 +764,7 @@ class _DeliveryDetailState extends State<DeliveryDetailScreen> {
                   Text("Received ${d['delivery_date']}"),
                   if (d['source_batch'] != null) Text("Supplier batch ${d['source_batch']}"),
                   const SizedBox(height: 12),
-                  ListTile(
+                  AppTile(
                     contentPadding: EdgeInsets.zero,
                     title: Text("Lot ${d['lot']['lot_no']}"),
                     subtitle: const Text('Open the lot to sample, release or move it'),
@@ -774,7 +775,7 @@ class _DeliveryDetailState extends State<DeliveryDetailScreen> {
                     },
                   ),
                   if (d['payable'] != null)
-                    Card(child: ListTile(title: Text("Payable KES ${cKg(d['payable']['amount'], '')}"), subtitle: Text("Paid ${cKg(d['payable']['paid'], '')}, balance ${cKg(d['payable']['balance'], '')}  (${d['payable']['status']})"))),
+                    Card(child: AppTile(title: Text("Payable KES ${cKg(d['payable']['amount'], '')}"), subtitle: Text("Paid ${cKg(d['payable']['paid'], '')}, balance ${cKg(d['payable']['balance'], '')}  (${d['payable']['status']})"))),
                   if (_busy) const LinearProgressIndicator(),
                   if (d['status'] == 'received' && cCan('procurement.decide'))
                     Padding(
