@@ -56,21 +56,8 @@ class _LoginScreenState extends State<LoginScreen> {
               child: ConstrainedBox(
                 constraints: const BoxConstraints(maxWidth: 420),
                 child: Column(mainAxisSize: MainAxisSize.min, children: [
-                  Container(
-                    width: 104,
-                    height: 104,
-                    padding: const EdgeInsets.all(8),
-                    decoration: const BoxDecoration(
-                        color: Colors.white, shape: BoxShape.circle),
-                    child: Image.asset('assets/images/splash_screen.png'),
-                  ),
-                  const SizedBox(height: 16),
-                  const Text('Evesam Honey',
-                      style: TextStyle(
-                          fontSize: 26,
-                          fontWeight: FontWeight.w800,
-                          color: Colors.white)),
-                  const SizedBox(height: 4),
+                  Image.asset('assets/images/splash_screen.png', width: 300, semanticLabel: 'Evesam Honey'),
+                  const SizedBox(height: 12),
                   const Text('Sign in to continue',
                       style: TextStyle(color: Colors.white70)),
                   const SizedBox(height: 24),

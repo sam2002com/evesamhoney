@@ -299,11 +299,7 @@ class _HoneyHomeState extends State<HoneyHome> {
       ),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(children: [
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-            decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(AppRadius.md)),
-            child: Image.asset('assets/images/splash_screen.png', height: 36, semanticLabel: 'Evesam Honey'),
-          ),
+          Image.asset('assets/images/splash_screen.png', height: 52, semanticLabel: 'Evesam Honey'),
           const Spacer(),
           if (_can('notification', 'read'))
             IconButton(
