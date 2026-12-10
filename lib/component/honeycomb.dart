@@ -24,11 +24,13 @@ class HoneycombPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    final r = header ? 20.0 : 30.0;
+    // Bars at the foot get a tiny, quiet comb.
+    final foot = drop != null;
+    final r = foot ? 8.0 : (header ? 20.0 : 30.0);
     final w = math.sqrt(3) * r;
     final paint = Paint()
       ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.2;
+      ..strokeWidth = foot ? 0.7 : 1.2;
     final cells = <MapEntry<Path, Offset>>[];
     for (var row = 0; row * r * 1.5 <= size.height + (drop ?? 0) + r; row++) {
       final y = drop == null ? row * r * 1.5 : size.height + drop! - row * r * 1.5;
@@ -37,7 +39,7 @@ class HoneycombPainter extends CustomPainter {
         final x = col * w + (row.isOdd ? w / 2 : 0);
         final strength = header ? x / size.width - 0.35 : (y / size.height - 0.5).abs() * 2 - 0.35;
         if (strength <= 0) continue;
-        paint.color = AppColors.gold.withValues(alpha: math.min(1, (header ? 0.28 : 0.16) * strength));
+        paint.color = AppColors.gold.withValues(alpha: math.min(1, (foot ? 0.13 : header ? 0.28 : 0.16) * strength));
         final path = Path();
         for (var i = 0; i < 6; i++) {
           final a = math.pi / 180 * (60 * i - 30);
