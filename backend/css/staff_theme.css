@@ -17,9 +17,8 @@ body a{color:var(--sp-green-3)} body a:hover{color:var(--sp-green)}
 /* Header and sidebar: the dashboard's honey palette */
 .header.fixed-top{background:#fff;height:80px;border-bottom:1px solid #eee8dc;box-shadow:0 4px 18px rgba(60,40,10,.07)}
 .header .brand{background:transparent}
-.brand a.logo.eh-brand{display:flex;align-items:center;gap:10px;float:left;margin:18px 0 0 16px;color:#2b1d0a;font-size:18px;font-weight:700;letter-spacing:-.01em;line-height:1.1;text-transform:none;white-space:nowrap}
-.eh-brand i{width:40px;height:44px;display:flex;align-items:center;justify-content:center;color:#fff;font-size:18px;
-  background:linear-gradient(150deg,#e0a02c,#99600a);clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%)}
+.brand a.logo.eh-brand{display:flex;align-items:center;gap:10px;float:left;margin:15px 0 0 16px;color:#2b1d0a;font-size:18px;font-weight:700;letter-spacing:-.01em;line-height:1.1;text-transform:none;white-space:nowrap}
+.eh-brand img{width:50px;height:50px;border-radius:12px}
 .eh-brand small{display:block;font-size:11px;font-weight:500;color:#8a7f6c;letter-spacing:.04em}
 .header .sidebar-toggle-box{background:transparent}
 .header .sidebar-toggle-box .fa-bars{background:#fdf3df;color:#99600a;border-radius:10px}

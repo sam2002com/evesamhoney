@@ -22,7 +22,7 @@
 <table width="816"   border="0" cellpadding="0" cellspacing="0" class="style2"  >
       <!--DWLayoutTable--> 
 	  <tr>
-        <td height="58" colspan="9"   valign="top"><div align="center"><span style="font-size:24px;font-weight:bold;color:#6b4308">Evesam Honey</span></div></td>
+        <td height="58" colspan="9"   valign="top"><div align="center"><img src="images/apple-touch-icon.png" height="58" /> <span style="font-size:24px;font-weight:bold;color:#6b4308">Evesam Honey</span></div></td>
   </tr>
 	  <tr>
 	    <td width="110" height="20"></td>

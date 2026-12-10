@@ -77,7 +77,7 @@ if(@$title=="")
 <link rel="stylesheet" href="css/bootstrap.min.css" >
 <link href="css/style.css?<?php echo "r=".time();?>" rel='stylesheet' type='text/css' />
 <link href="css/style-responsive.css" rel="stylesheet"/>
-<link href="css/staff_theme.css?v=3" rel="stylesheet"/>
+<link href="css/staff_theme.css?v=4" rel="stylesheet"/>
 <!--<link href='//fonts.googleapis.com/css?family=Roboto:400,100,100italic,300,300italic,400italic,500,500italic,700,700italic,900,900italic' rel='stylesheet' type='text/css'>-->
 <link rel="stylesheet" href="css/font.css" type="text/css"/>
 <link href="css/font-awesome.css" rel="stylesheet"> 
@@ -91,7 +91,7 @@ if(@$title=="")
 <section id="container" >
 <header class="header fixed-top clearfix" style="top:0; left:0; margin-top:0;">
 <div class="brand" >
-    <a href="home.php" class="logo eh-brand" title="<?php echo htmlspecialchars((string)$title, ENT_QUOTES, 'UTF-8'); ?>"><i class="fa fa-cube"></i><span>Evesam Honey<small>Management system</small></span></a>
+    <a href="home.php" class="logo eh-brand" title="<?php echo htmlspecialchars((string)$title, ENT_QUOTES, 'UTF-8'); ?>"><img src="images/apple-touch-icon.png" alt=""><span>Evesam Honey<small>Management system</small></span></a>
     <div class="sidebar-toggle-box">
         <div class="fa fa-bars"></div>
     </div>

@@ -9,7 +9,7 @@
 <body>
 <center>
 <div>
-	<div style="margin:50px"  align="center"><span style="font:bold 28px Arial,Helvetica,sans-serif;color:#6b4308">Evesam Honey</span> </div>
+	<div style="margin:50px"  align="center"><img src="../images/apple-touch-icon.png" width="80" height="80" alt="" style="display:block;margin:0 auto 8px" /><span style="font:bold 28px Arial,Helvetica,sans-serif;color:#6b4308">Evesam Honey</span> </div>
  	<div  style=" font:Arial, Helvetica, sans-serif; font-size:30px; width:100%;" align="center">Our privacy policy</div>
 </div>
 <div style="margin:10px;  padding:20px; " class="shadow" align="left">
