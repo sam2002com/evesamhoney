@@ -12,7 +12,6 @@ $queries = array(
 	'apiary' => "select a.*, f.county, f.farmerid, fr.name farmer from apiary a join farm f on f.id=a.farmid join farmer fr on fr.id=f.farmerid where a.id=?",
 	'beehive' => "select h.*, a.name apiary, a.farmid, a.capacity, s.name stage_name, datediff(h.stage_due,curdate()) days_left from beehive h
 		join apiary a on a.id=h.apiaryid join lifecycle_stage s on s.stage_no=h.stage_no where h.id=?",
-	'honey_harvest' => "select r.*, h.no, a.name apiary, h.apiaryid from honey_harvest r join beehive h on h.id=r.beehiveid join apiary a on a.id=h.apiaryid where r.id=?",
 );
 $rec = hone($queries[$honey_entity], array($rid));
 if (!$rec) {
@@ -25,11 +24,9 @@ $err = "";
 $op = "";
 
 /* The record each page can add underneath itself: entity, and the field that points back here. */
-$childOf = array('farmer' => array('farm', 'farmerid'), 'farm' => array('apiary', 'farmid'), 'apiary' => array('beehive', 'apiaryid'),
-	'beehive' => array('honey_harvest', 'beehiveid'));
+$childOf = array('farmer' => array('farm', 'farmerid'), 'farm' => array('apiary', 'farmid'), 'apiary' => array('beehive', 'apiaryid'));
 $child = isset($childOf[$honey_entity]) ? $childOf[$honey_entity] : null;
 $canChild = $child && is_allowed($ents[$child[0]]['act']);
-if ($honey_entity === 'beehive' && (int)$rec['stage_no'] < 5) { $canChild = false; }
 $isHive = $honey_entity === 'beehive';
 $canAdvance = $isHive && $rec['status'] === 'active' && is_allowed('honey-monitor');
 $hasStatus = isset($rec['status']) && ($rec['status'] === 'active' || $rec['status'] === 'inactive');
@@ -39,7 +36,7 @@ $blockers = array(
 	'farmer' => "select count(*) c from farm where farmerid=?",
 	'farm' => "select count(*) c from apiary where farmid=?",
 	'apiary' => "select count(*) c from beehive where apiaryid=?",
-	'beehive' => "select (select count(*) from beehive_stage_log where beehiveid=b.id)+(select count(*) from honey_harvest where beehiveid=b.id) c from beehive b where b.id=?",
+	'beehive' => "select (select count(*) from beehive_stage_log where beehiveid=b.id)+(select count(*) from harvest where hive_id=b.id) c from beehive b where b.id=?",
 );
 $blocked = isset($blockers[$honey_entity]) && (int)hone($blockers[$honey_entity], array($rid))['c'] > 0;
 
@@ -122,12 +119,14 @@ $hiveTab = function ($where) use ($name, $due, $rid, &$hives) {
 };
 $kg = 0.0;
 $harvestTab = function ($where) use ($name, $date, $rid, &$kg) {
-	$found = hq("select r.*, concat(a.name,' / Hive ',h.no) hive from honey_harvest r join beehive h on h.id=r.beehiveid join apiary a on a.id=h.apiaryid
-		join farm f on f.id=a.farmid where $where order by r.harvestdate desc,r.id desc", array($rid));
-	$kg = array_sum(array_column($found, 'honey_kg'));
+	$found = hq("select r.*, concat(a.name,' / Hive ',h.no) hive from harvest r join beehive h on h.id=r.hive_id join apiary a on a.id=h.apiaryid
+		join farm f on f.id=a.farmid where $where order by r.harvested_on desc,r.id desc", array($rid));
 	$rows = array();
-	foreach ($found as $r) { $rows[] = array($name('view-harvest', $r['id'], $date($r['harvestdate'])), hh($r['hive']), hh($r['honey_kg']), hh($r['wax_kg'])); }
-	return array('Harvests', array('Date', 'Hive', 'Honey (kg)', 'Wax (kg)'), $rows, 'No harvests recorded yet.');
+	foreach ($found as $r) {
+		if ($r['status'] === 'posted') { $kg += (float)$r['honey_net_kg']; }
+		$rows[] = array($name('view-harvest', $r['id'], $date($r['harvested_on'])), hh($r['hive']), hh($r['honey_net_kg']), hh($r['wax_kg']), hh(ucfirst($r['status'])));
+	}
+	return array('Harvests', array('Date', 'Hive', 'Honey (kg)', 'Wax (kg)', 'Status'), $rows, 'No harvests recorded yet.');
 };
 
 $heading = '';
@@ -178,19 +177,14 @@ case 'beehive':
 	$info = array($item('fa-calendar', 'Installed ' . $date($rec['date_installed'])), $item('fa-bug', 'Bees settled ' . $date($rec['date_bees_settled'])));
 	$history = array();
 	foreach (honey_history($rid) as $h) { $history[] = array((int)$h['stage_no'] . '. ' . hh($h['stage_name']), $date($h['started']), $h['ended'] ? $date($h['ended']) : '<span class="fp-badge">In progress</span>'); }
-	$tabs = array('history' => array('Stage history', array('Stage', 'Started', 'Ended'), $history, 'No stage history.'), 'honey_harvest' => $harvestTab('r.beehiveid=?'));
+	$tabs = array('history' => array('Stage history', array('Stage', 'Started', 'Ended'), $history, 'No stage history.'), 'honey_harvest' => $harvestTab('r.hive_id=?'));
+	if (is_allowed('view-harvest')) { $links[] = array('home.php?' . encryptGET("act=view-harvest&do=add&hive=$rid"), 'fa-balance-scale', 'Record harvest'); }
 	$stats = array(array('fa-refresh', (int)$rec['stage_no'] . '. ' . $rec['stage_name'], 'Current stage'),
 		array('fa-clock-o', $rec['stage_due'] ? $date($rec['stage_due']) : '-', $rec['days_left'] === null ? 'Next step due' : ((int)$rec['days_left'] < 0 ? abs((int)$rec['days_left']) . ' days overdue' : 'Due in ' . (int)$rec['days_left'] . ' days')));
 	break;
-default:
-	$heading = $rec['honey_kg'] . ' kg harvest';
-	$avatar = '<i class="fa fa-balance-scale"></i>';
-	$sub = $date($rec['harvestdate']) . ' &middot; ' . $name('view-beehive', $rec['beehiveid'], 'Hive ' . $rec['no']) . ' &middot; ' . $name('view-apiary', $rec['apiaryid'], $rec['apiary']);
-	$info = array($item('fa-th', (int)$rec['comb_intact'] === 1 ? 'Comb left intact' : 'Comb harvested'));
-	$stats = array(array('fa-balance-scale', $rec['honey_kg'] . ' kg', 'Honey'), array('fa-cube', $rec['wax_kg'] . ' kg', 'Wax'));
 }
 if (isset($tabs['beehive'])) { $stats[] = array('fa-cubes', count($tabs['beehive'][2]), 'Beehives'); }
-if ($honey_entity !== 'honey_harvest') { $stats[] = array('fa-balance-scale', number_format($kg, 1) . ' kg', 'Honey harvested'); }
+$stats[] = array('fa-balance-scale', number_format($kg, 1) . ' kg', 'Honey harvested');
 if (isset($rec['gps_lat']) && $mapUrl($rec) !== '') { $links[] = array($mapUrl($rec), 'fa-map', 'Map'); }
 
 $token = '<input type="hidden" name="token" value="' . hh($_SESSION['fp_token']) . '">';

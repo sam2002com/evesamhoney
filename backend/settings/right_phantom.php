@@ -12,6 +12,8 @@ if (!function_exists("right_is_phantom")) {
 				$src[$f] = file_get_contents($f);
 			}
 		}
+		/* This right is checked under the page name report-commercial (see is_allowed). */
+		if ($act === "commercial-reports") { $act = "report-commercial"; }
 		$q = preg_quote((string)$act, "/");
 		$page = preg_match('/case\s+"' . $q . '"\s*:.*?include\(\'([^\']+)\'\)/s', $src["dashboard.php"], $m) ? $m[1] : "";
 		if ($page === "" || !is_file($page)) { return true; }

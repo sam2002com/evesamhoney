@@ -900,8 +900,7 @@ case "payment-method-details":
 					 include('settings/honey_entity.php');
 					 break;
 				case "view-harvest":
-					 $honey_entity='honey_harvest';
-					 include('settings/honey_entity.php');
+					 include('settings/harvest_pages.php');
 					 break;
 				case "honey-monitor":
 					 include('settings/honey_monitor.php');

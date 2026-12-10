@@ -69,7 +69,7 @@ function test_report_totals()
 {
 	$id = make_hive();
 	for ($i = 0; $i < 4; $i++) { honey_advance($id); }
-	honey_save('honey_harvest', 0, array('beehiveid' => $id, 'harvestdate' => date('Y-m-d'), 'honey_kg' => '5.5', 'wax_kg' => '1'));
+	hq("insert into harvest (uuid,hive_id,colony_cycle_no,production_cycle_no,harvested_on,honey_net_kg,wax_kg,cycle_completed,request_hash,created_at) values (uuid(),?,1,1,curdate(),5.5,1,1,'t',now())", array($id));
 	$r = honey_report();
 	assert_eq(1, $r['totals']['hives']);
 	assert_eq('5.50', $r['totals']['honey_kg']);

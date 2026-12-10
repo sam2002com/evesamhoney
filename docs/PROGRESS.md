@@ -126,6 +126,14 @@ Rebuilt settings/home.php; role-based cards in include/ehms/dashboard_cards.php 
 - Tested: backend suite 174 passed; list pages, exports and most details pages locally. Not tested: overdue/forecast/commercial details, print, non-director sign-in.
 - Open: web Harvests screen and home dashboard use legacy `honey_harvest`; app and reports use `harvest`. Move the web onto `harvest`.
 
+## Web Harvests moved to the app's harvest table (FR-12)
+
+- `settings/harvest_pages.php`: list, record, details and reversal through the same service as the app (lifecycle, batch, stock). No edit/delete; role comes from `client.ehms_role`.
+- Dashboard totals (`honey_report`) and profile harvest tabs read `harvest`.
+- Rights screen: `commercial-reports` no longer marked phantom; `report-*` pages no longer listed as unset.
+- Tested: backend suite 174 passed; record and reverse on a throwaway copy of the dev DB. Not tested: recording as field officer.
+- Open: dashboard stages/overdue and Lifecycle monitor still use legacy `beehive.stage_no`; the app's old `honey_harvest` screen still writes the old table.
+
 ## Next task
 Run docs/DEVICE_TEST_PHASE5.md on a device (Phase 5 gate), run Release 1 acceptance AC-01..04,06,07 with evidence, obtain approval before commercial release; then Phase 7.
 Assumptions to confirm: supervisors = administrator accounts; escalation after 3 days overdue; SMS/push providers undecided (email is opt-in via EHMS_NOTIFY_EMAIL=1); the template sendSMS has legacy hard-coded credentials and is deliberately NOT used.

@@ -268,9 +268,9 @@ function honey_stage_save($stage_no, $d1, $d2)
 
 function honey_report($from = '', $to = '')
 {
-	$w = " where 1=1"; $p = array();
-	if ($from !== '' && honey_valid_date($from)) { $w .= " and r.harvestdate>=?"; $p[] = $from; }
-	if ($to !== '' && honey_valid_date($to)) { $w .= " and r.harvestdate<=?"; $p[] = $to; }
+	$w = " where r.status='posted'"; $p = array();
+	if ($from !== '' && honey_valid_date($from)) { $w .= " and r.harvested_on>=?"; $p[] = $from; }
+	if ($to !== '' && honey_valid_date($to)) { $w .= " and r.harvested_on<=?"; $p[] = $to; }
 	$t = array(
 		'farmers' => hone("select count(*) c from farmer")['c'],
 		'farms' => hone("select count(*) c from farm")['c'],
@@ -278,16 +278,16 @@ function honey_report($from = '', $to = '')
 		'hives' => hone("select count(*) c from beehive")['c'],
 		'overdue' => hone("select count(*) c from beehive where stage_due<curdate()")['c'],
 	);
-	$s = hone("select coalesce(sum(honey_kg),0) h, coalesce(sum(wax_kg),0) x from honey_harvest r $w", $p);
+	$s = hone("select coalesce(sum(honey_net_kg),0) h, coalesce(sum(wax_kg),0) x from harvest r $w", $p);
 	$t['honey_kg'] = $s['h']; $t['wax_kg'] = $s['x'];
 	return array(
 		'totals' => $t,
 		'by_stage' => hq("select s.name stage_name, count(h.id) hives from lifecycle_stage s left join beehive h on h.stage_no=s.stage_no group by s.stage_no order by s.stage_no"),
-		'by_month' => hq("select date_format(r.harvestdate,'%Y-%m') month, sum(r.honey_kg) honey_kg, sum(r.wax_kg) wax_kg from honey_harvest r $w group by month order by month desc", $p),
-		'by_apiary' => hq("select concat(a.name,' (',a.no,')') label, count(distinct h.id) hives, sum(r.honey_kg) honey_kg, sum(r.wax_kg) wax_kg
-			from honey_harvest r join beehive h on h.id=r.beehiveid join apiary a on a.id=h.apiaryid $w group by a.id order by honey_kg desc", $p),
-		'by_farmer' => hq("select fr.name label, sum(r.honey_kg) honey_kg, sum(r.wax_kg) wax_kg
-			from honey_harvest r join beehive h on h.id=r.beehiveid join apiary a on a.id=h.apiaryid join farm f on f.id=a.farmid join farmer fr on fr.id=f.farmerid
+		'by_month' => hq("select date_format(r.harvested_on,'%Y-%m') month, sum(r.honey_net_kg) honey_kg, sum(r.wax_kg) wax_kg from harvest r $w group by month order by month desc", $p),
+		'by_apiary' => hq("select concat(a.name,' (',a.no,')') label, count(distinct h.id) hives, sum(r.honey_net_kg) honey_kg, sum(r.wax_kg) wax_kg
+			from harvest r join beehive h on h.id=r.hive_id join apiary a on a.id=h.apiaryid $w group by a.id order by honey_kg desc", $p),
+		'by_farmer' => hq("select fr.name label, sum(r.honey_net_kg) honey_kg, sum(r.wax_kg) wax_kg
+			from harvest r join beehive h on h.id=r.hive_id join apiary a on a.id=h.apiaryid join farm f on f.id=a.farmid join farmer fr on fr.id=f.farmerid
 			$w group by fr.id order by honey_kg desc", $p),
 	);
 }

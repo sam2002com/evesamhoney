@@ -364,6 +364,8 @@ if ((string)@$_REQUEST['do'] === 'view') { $accessKind = 'right'; include(__DIR_
 		/* Acts that are always permitted answer to no right, so listing them as
 		   "unset" only invites somebody to create a right that does nothing. */
 		$always_allowed=array("dashboard","profile","");
+		/* Report pages answer to honey-reports and commercial-reports, never to their own name. */
+		foreach($rights_list as $k=>$v){ if(strpos(trim($v),"report-")===0){ unset($rights_list[$k]); } }
 		foreach($rights_list as $k=>$v){
 			if(in_array(trim($v),$always_allowed,true)){ unset($rights_list[$k]); }
 		}
