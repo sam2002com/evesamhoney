@@ -87,6 +87,11 @@ Remaining: real-device pass (with Phase 5 device test), widget tests, owner deci
 ## Web dashboard (FR-21) - 2026-12-10
 Rebuilt settings/home.php; role-based cards in include/ehms/dashboard_cards.php (stock, quality, sales, receivables, payables) using the app permission matrix. Assumptions: web director without an app role gets the management view; invoices have no due date, so age counts from issue date. Test: tests/dashboard_cards_test.php. Sidebar highlight fixed in dashboard.php.
 
+## Web admin UI and rights clean-up - 2026-12-10
+- One honey theme and page design for all web admin menus (`css/staff_theme.css`, `css/user_mgmt.css`, `js/user_mgmt.js`, presentation only, applied via `#main-content.um`); rights metadata in `dashboard.php` rewritten for the Evesam menu; phantom rights flagged in `settings/view_rights.php`; FAQ add/edit on its own screen.
+- Tests: page screenshots on local XAMPP and syntax checks. No forms submitted; complaint detail pages not viewed (no local complaints).
+- Open: phantom rights `view-settings`, `view-disabled-client`, `view-client-staff-details`; `honey-reports` right saved twice locally; old phone image on the complaint list filter; legacy "Select a branch" header menu; old company name in database company data.
+
 ## Next task
 Run docs/DEVICE_TEST_PHASE5.md on a device (Phase 5 gate), run Release 1 acceptance AC-01..04,06,07 with evidence, obtain approval before commercial release; then Phase 7.
 Assumptions to confirm: supervisors = administrator accounts; escalation after 3 days overdue; SMS/push providers undecided (email is opt-in via EHMS_NOTIFY_EMAIL=1); the template sendSMS has legacy hard-coded credentials and is deliberately NOT used.
