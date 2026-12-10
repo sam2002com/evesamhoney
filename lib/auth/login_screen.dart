@@ -44,7 +44,10 @@ class _LoginScreenState extends State<LoginScreen> {
     return Scaffold(
       body: Container(
         decoration: const BoxDecoration(
-          gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: AppColors.headerGradient),
+          gradient: LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: AppColors.headerGradient),
         ),
         child: SafeArea(
           child: Center(
@@ -57,13 +60,19 @@ class _LoginScreenState extends State<LoginScreen> {
                     width: 104,
                     height: 104,
                     padding: const EdgeInsets.all(8),
-                    decoration: const BoxDecoration(color: Colors.white, shape: BoxShape.circle),
-                    child: Image.asset('assets/images/icon.png'),
+                    decoration: const BoxDecoration(
+                        color: Colors.white, shape: BoxShape.circle),
+                    child: Image.asset('assets/images/splash_screen.png'),
                   ),
                   const SizedBox(height: 16),
-                  const Text('Evesam Honey', style: TextStyle(fontSize: 26, fontWeight: FontWeight.w800, color: Colors.white)),
+                  const Text('Evesam Honey',
+                      style: TextStyle(
+                          fontSize: 26,
+                          fontWeight: FontWeight.w800,
+                          color: Colors.white)),
                   const SizedBox(height: 4),
-                  const Text('Sign in to continue', style: TextStyle(color: Colors.white70)),
+                  const Text('Sign in to continue',
+                      style: TextStyle(color: Colors.white70)),
                   const SizedBox(height: 24),
                   Card(
                     child: Padding(
@@ -72,7 +81,9 @@ class _LoginScreenState extends State<LoginScreen> {
                         TextField(
                             controller: _id,
                             keyboardType: TextInputType.emailAddress,
-                            decoration: const InputDecoration(labelText: 'Email or phone', prefixIcon: Icon(Icons.person_outline))),
+                            decoration: const InputDecoration(
+                                labelText: 'Email or phone',
+                                prefixIcon: Icon(Icons.person_outline))),
                         const SizedBox(height: 12),
                         TextField(
                             controller: _pw,
@@ -82,13 +93,20 @@ class _LoginScreenState extends State<LoginScreen> {
                                 labelText: 'Password',
                                 prefixIcon: const Icon(Icons.lock_outline),
                                 suffixIcon: IconButton(
-                                    tooltip: _hide ? 'Show password' : 'Hide password',
-                                    icon: Icon(_hide ? Icons.visibility_outlined : Icons.visibility_off_outlined),
-                                    onPressed: () => setState(() => _hide = !_hide)))),
+                                    tooltip: _hide
+                                        ? 'Show password'
+                                        : 'Hide password',
+                                    icon: Icon(_hide
+                                        ? Icons.visibility_outlined
+                                        : Icons.visibility_off_outlined),
+                                    onPressed: () =>
+                                        setState(() => _hide = !_hide)))),
                         if (_error != null)
                           Padding(
                             padding: const EdgeInsets.only(top: 12),
-                            child: Text(_error!, style: const TextStyle(color: AppColors.danger)),
+                            child: Text(_error!,
+                                style:
+                                    const TextStyle(color: AppColors.danger)),
                           ),
                         const SizedBox(height: 20),
                         SizedBox(
@@ -96,7 +114,11 @@ class _LoginScreenState extends State<LoginScreen> {
                           child: ElevatedButton(
                             onPressed: _busy ? null : _submit,
                             child: _busy
-                                ? const SizedBox(height: 18, width: 18, child: CircularProgressIndicator(strokeWidth: 2))
+                                ? const SizedBox(
+                                    height: 18,
+                                    width: 18,
+                                    child: CircularProgressIndicator(
+                                        strokeWidth: 2))
                                 : const Text('Log in'),
                           ),
                         ),
