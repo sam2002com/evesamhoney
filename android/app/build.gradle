@@ -24,6 +24,13 @@ def flutterVersionName = localProperties.getProperty('flutter.versionName')
 if (flutterVersionName == null) {
     flutterVersionName = '1.0'
 }
+
+// Release signing details live outside git: android/key.properties names the keystore and its password.
+def keyProperties = new Properties()
+def keyPropertiesFile = rootProject.file('key.properties')
+if (keyPropertiesFile.exists()) {
+    keyPropertiesFile.withReader('UTF-8') { keyProperties.load(it) }
+}
 
 android {
     namespace "ke.co.evesam.honey"
@@ -65,6 +72,17 @@ android {
         }
     }
 
+    signingConfigs {
+        release {
+            if (keyPropertiesFile.exists()) {
+                storeFile file(keyProperties['storeFile'])
+                storePassword keyProperties['storePassword']
+                keyAlias keyProperties['keyAlias']
+                keyPassword keyProperties['keyPassword']
+            }
+        }
+    }
+
     buildTypes {
         debug {
             // Emulators are x86_64; keep every ABI available for development.
@@ -73,18 +91,9 @@ android {
             }
         }
         release {
-            // WARNING: this release is signed with the DEBUG keystore.
-            //
-            // That keystore ships with the Flutter SDK and its password is
-            // public, so anyone can forge an update that Android will accept as
-            // this app. Google Play will also refuse an upload signed this way.
-            //
-            // Fixing it means generating a release keystore and keeping it
-            // safe - if it is lost, no further update to this app can ever be
-            // published. That is the owner's decision and the owner's secret to
-            // hold, so it is flagged here rather than silently invented.
-            // See qa/bugs.md REL-001.
-            signingConfig signingConfigs.debug
+            // Without key.properties the build falls back to the public debug key,
+            // which is fine for trying a build but must never be distributed.
+            signingConfig keyPropertiesFile.exists() ? signingConfigs.release : signingConfigs.debug
         }
     }
 }
