@@ -5,12 +5,12 @@
 	<div class="gallery-grids">
     <div>
 	<?php
-	/* The answers travellers and guides read in the app and on the website.
+	/* Questions and answers for farmers and staff.
 	   They live in a table rather than in a build so they can be corrected
 	   the moment they go stale, and so all three surfaces read one wording.
 
-	   `audience` keeps a guide-only note about pickup procedure away from
-	   travellers, and `sort_order` because the reading order is editorial. */
+	   `audience` keeps a staff-only note away from
+	   farmers, and `sort_order` because the reading order is editorial. */
 
 	if(@$_REQUEST['do'] == 'del')
 	{
@@ -51,7 +51,7 @@
 		$audience = string_sanitize(trim((string)@$_POST['audience']));
 		$sort     = (int)@$_POST['sort_order'];
 
-		if(!in_array($audience,array("traveller","guide"),true)){ $audience="traveller"; }
+		if(!in_array($audience,array("farmer","staff"),true)){ $audience="farmer"; }
 		if($category===""){ $category="General"; }
 
 		if($question==="" || $answer===""){
@@ -76,7 +76,7 @@
 
 	/* Editing loads the row into the same form that adds one. */
 	$edit=array("id"=>"","category"=>"","question"=>"","answer"=>"",
-	            "audience"=>"traveller","sort_order"=>"0");
+	            "audience"=>"farmer","sort_order"=>"0");
 	if(@$_REQUEST['do']=='edit'){
 		$id=string_sanitize((string)@$_REQUEST['id']);
 		if(preg_match('/^[0-9]+$/',$id)){
@@ -89,14 +89,24 @@
 		}
 	}
 
+	/* Adding and editing have their own screen. A rejected save stays on it,
+	   with what was typed. */
+	if($error!==""){
+		foreach(array("id","category","question","answer","audience","sort_order") as $k){ $edit[$k]=(string)@$_POST[$k]; }
+	}
+	$showForm = $error!=="" || @$_REQUEST['do']=='add' || @$_REQUEST['do']=='edit';
+
 	$filt=string_sanitize(trim((string)@$_REQUEST['aud']));
-	if(!in_array($filt,array("traveller","guide"),true)){ $filt=""; }
+	if(!in_array($filt,array("farmer","staff"),true)){ $filt=""; }
 	$where = $filt!=="" ? " where audience='$filt' " : "";
 	$rows=fetchValue_array("select id,category,question,answer,audience,sort_order,status
 		from `faq` $where order by audience asc, sort_order asc, id asc");
 	?>
 
-	<?php if($error!==""){ ?><center><font color=red><?php echo $error; ?></font></center><?php } ?>
+	<?php if($showForm){ ?>
+	<span class="um-page-title" data-title="<?php echo $edit["id"]!=="" ? "Edit question" : "Add question"; ?>"></span>
+	<a class="btn btn-default um-head-action" href="home.php?<?php echo encryptGET("act=view-faq"); ?>"><i class="fa fa-arrow-left"></i> Back</a>
+	<?php if($error!==""){ ?><div class="alert alert-danger"><?php echo $error; ?></div><?php } ?>
 
 	<form class="cmxform form-horizontal" method="post" action="" style="margin-bottom:25px;">
 		<input type="hidden" name="id" value="<?php echo htmlspecialchars($edit["id"]); ?>" />
@@ -104,15 +114,15 @@
 			<label class="control-label col-lg-3">Audience</label>
 			<div class="col-lg-6">
 				<select class="form-control" name="audience">
-					<option value="traveller" <?php if($edit["audience"]=="traveller"){echo "selected";} ?>>Travellers</option>
-					<option value="guide" <?php if($edit["audience"]=="guide"){echo "selected";} ?>>Tour guides</option>
+					<option value="farmer" <?php if($edit["audience"]=="farmer"){echo "selected";} ?>>Farmers</option>
+					<option value="staff" <?php if($edit["audience"]=="staff"){echo "selected";} ?>>Staff</option>
 				</select>
 			</div>
 		</div>
 		<div class="form-group">
 			<label class="control-label col-lg-3">Category</label>
 			<div class="col-lg-6">
-				<input class="form-control" name="category" placeholder="Booking, Payment, On the trip..."
+				<input class="form-control" name="category" placeholder="Hives, Harvest, Payment..."
 				       value="<?php echo htmlspecialchars($edit["category"]); ?>" />
 			</div>
 		</div>
@@ -142,18 +152,18 @@
 				<button class="btn btn-primary" name="btnSave" type="submit" style="min-width:170px;">
 					<?php echo $edit["id"]!=="" ? "Save changes" : "Add entry"; ?>
 				</button>
-				<?php if($edit["id"]!==""){ ?>
-					<a href="home.php?<?php echo encryptGET("act=view-faq"); ?>" style="margin-left:12px;">Cancel</a>
-				<?php } ?>
+				<a href="home.php?<?php echo encryptGET("act=view-faq"); ?>" style="margin-left:12px;">Cancel</a>
 			</div>
 		</div>
 	</form>
+	<?php }else{ ?>
+	<a class="btn btn-primary um-head-action" href="home.php?<?php echo encryptGET("act=view-faq&do=add"); ?>"><i class="fa fa-plus"></i> Add question</a>
 
 	<div class="form-group" style="margin-bottom:10px;">
 		Showing:
 		<a href="home.php?<?php echo encryptGET("act=view-faq"); ?>" <?php if($filt===""){echo 'style="font-weight:bold"';} ?>>All</a> |
-		<a href="home.php?<?php echo encryptGET("act=view-faq&aud=traveller"); ?>" <?php if($filt==="traveller"){echo 'style="font-weight:bold"';} ?>>Travellers</a> |
-		<a href="home.php?<?php echo encryptGET("act=view-faq&aud=guide"); ?>" <?php if($filt==="guide"){echo 'style="font-weight:bold"';} ?>>Tour guides</a>
+		<a href="home.php?<?php echo encryptGET("act=view-faq&aud=farmer"); ?>" <?php if($filt==="farmer"){echo 'style="font-weight:bold"';} ?>>Farmers</a> |
+		<a href="home.php?<?php echo encryptGET("act=view-faq&aud=staff"); ?>" <?php if($filt==="staff"){echo 'style="font-weight:bold"';} ?>>Staff</a>
 	</div>
 
 	<h4><span><?php echo sizeof($rows); ?> entries</span></h4>
@@ -177,7 +187,7 @@
 		?>
 			<tr <?php if(!$live){ echo 'style="opacity:0.55"'; } ?>>
 				<td><?php echo (int)$r[5]; ?></td>
-				<td><?php echo $r[4]==="guide" ? "Tour guides" : "Travellers"; ?></td>
+				<td><?php echo $r[4]==="staff" ? "Staff" : "Farmers"; ?></td>
 				<td><?php echo htmlspecialchars($r[1]); ?></td>
 				<td><?php echo htmlspecialchars($r[2]); ?></td>
 				<td class="mobile_h_col"><?php echo htmlspecialchars(mb_substr((string)$r[3],0,90)); ?><?php echo mb_strlen((string)$r[3])>90?"...":""; ?></td>
@@ -191,6 +201,7 @@
 		<?php } ?>
 		</tbody>
 	</table>
+	<?php } ?>
 
 	</div>
 	</div>

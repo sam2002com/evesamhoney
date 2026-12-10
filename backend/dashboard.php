@@ -282,615 +282,239 @@ if(@$_GET['txtSearch']!=NULL)
 <!--sidebar start-->
 
 <?php
-//#rights section 
-$ehmsMenu = array(
-	'view-farmer'=>'honey', 'view-farm'=>'honey', 'view-apiary'=>'honey', 'view-beehive'=>'honey',
-	'view-harvest'=>'honey', 'honey-monitor'=>'honey', 'view-client-staff'=>'client',
-	'honey-lifecycle'=>'settings', 'honey-reports'=>'reports'
-);
-if(@$_REQUEST['act'] =='my-account')
+//#rights section
+/* One branch per page. The Rights screen reads the <!Settings Group-Title-value-index !>
+   note in each branch to prefill its Add form, so no part may contain a hyphen. */
+if(@$_REQUEST['act'] =='dashboard')
 {
-	//<ExclSettings GroupTitle-Title-groupvalue-index Excl> <!Settings Dashboard-View dashboard-dashboard-0 !>
+	//<!Settings Dashboard-View dashboard-dashboard-0 !>
 	$dashboard="active";
-}
-else if(@$_REQUEST['act'] =='add-user')
+}else if(@$_REQUEST['act'] =='my-account')
 {
-	//<ExclSettings GroupTitle-Title-groupvalue-index Excl> <!Settings User-Add User-user-1 !>
-	$user="active";
-	$adduser="active";
-}
-else if(@$_REQUEST['act'] =='view-user')
+	//<!Settings Account-Change password-account-1 !>
+	$dashboard="active";
+}else if(@$_REQUEST['act'] =='view-user')
 {
-	//<ExclSettings GroupTitle-Title-groupvalue-index Excl> <!Settings User-View User-user-2 !>
+	//<!Settings Users Management-View User-user-1 !>
 	$user="active";
 	$viewuser="active";
-} 
-else if(@$_REQUEST['act'] =='view-rights')
+}else if(@$_REQUEST['act'] =='add-user')
 {
-	//<ExclSettings GroupTitle-Title-groupvalue-index Excl> <!Settings Rights-View Rights-rights-0 !>
+	//<!Settings Users Management-Add User-user-2 !>
+	$user="active";
+	$adduser="active";
+}else if(@$_REQUEST['act'] =='view-disabled-client')
+{
+	//<!Settings Users Management-View Disabled Users-user-3 !>
+	$user="active";
+	$viewdisabledclient="active";
+}else if(@$_REQUEST['act'] =='view-rights')
+{
+	//<!Settings Users Management-Rights settings-user-4 !>
 	$user="active";
 	$viewrights="active";
 }else if(@$_REQUEST['act'] =='view-roles')
 {
-	//<ExclSettings GroupTitle-Title-groupvalue-index Excl> <!Settings Roles-View Roles-roles-0 !>
+	//<!Settings Users Management-Roles settings-user-5 !>
 	$user="active";
 	$viewroles="active";
 }else if(@$_REQUEST['act'] =='add-role')
 {
-	//<ExclSettings GroupTitle-Title-groupvalue-index Excl> <!Settings Roles-Add Roles-role-1 !>
+	//<!Settings Users Management-Add Role-user-6 !>
 	$user="active";
 	$viewroles="active";
-}else if(@$_REQUEST['act'] =='view-faq')
-{
-	//<ExclSettings GroupTitle-Title-groupvalue-index Excl> <!Settings Section-FAQ-section-9 !>
-	$user="active";
-	$viewfaq="active";
-}else if(@$_REQUEST['act'] =='view-sightings')
-{
-	$operations="active";
-	$viewsightings="active";
-}else if(@$_REQUEST['act'] =='view-fleet')
-{
-	$operations="active";
-	$viewfleet="active";
 }else if(@$_REQUEST['act'] =='view-section')
 {
-	//<ExclSettings GroupTitle-Title-groupvalue-index Excl> <!Settings Section-View Section-section-0 !>
+	//<!Settings Users Management-Section settings-user-7 !>
 	$user="active";
 	$viewsection="active";
 }else if(@$_REQUEST['act'] =='add-section')
 {
-	//<ExclSettings GroupTitle-Title-groupvalue-index Excl> <!Settings Section-Add Section-section-1 !>
+	//<!Settings Users Management-Add Section-user-8 !>
 	$user="active";
 	$viewsection="active";
-}else if(@$_REQUEST['act'] =='view-new-client')
+}else if(@$_REQUEST['act'] =='view-faq')
 {
-	//<ExclSettings GroupTitle-Title-groupvalue-index Excl> <!Settings Client-View New Client-client-0 !>
-	$client="active";
-	$viewnewclient="active";
-} else if(@$_REQUEST['act'] =='add-client' )
-{
-	//<ExclSettings GroupTitle-Title-groupvalue-index Excl> <!Settings  Client-Add Client-client-1 !>
-	$client="active";
-	if(  @$_GET['t'] =='b')
-	{
-		$viewclientb="active";
-	}else if(  @$_GET['t'] =='f'){
-		$viewclientf="active";
-	}else if(  @$_GET['t'] =='s'){
-		$viewclients="active";
-	}else if(  @$_GET['t'] =='h'){
-		$viewclientg="active";
-	}
-}else if(@$_REQUEST['act'] =='view-pending-client')
-{
-	//<ExclSettings GroupTitle-Title-groupvalue-index Excl> <!Settings  Client-View Pending Clients-client-1 !>
-	$client="active";
-	$viewclientpb="active";
-}else if(@$_REQUEST['act'] =='view-client-driver')
-{
-	//<ExclSettings GroupTitle-Title-groupvalue-index Excl> <!Settings  Client-View Drivers-client-1 !>
-	$client="active";
-	$viewclientb="active";
-}
-else if(@$_REQUEST['act'] =='client-driver-details')
-{
-	//<ExclSettings GroupTitle-Title-groupvalue-index Excl> <!Settings  Client-Drivers Details-client-1 !>
-	$client="active";
-	$viewclientb="active";
-}  
-else if(@$_REQUEST['act'] =='view-client-conductor')
-{
-	//<ExclSettings GroupTitle-Title-groupvalue-index Excl> <!Settings Client-View Conductors-client-1 !>
-	$client="active";
-	$viewclientf="active";
-}
-else if(@$_REQUEST['act'] =='client-conductor-details')
-{
-	//<ExclSettings GroupTitle-Title-groupvalue-index Excl> <!Settings Client-Conductors Details-client-1 !>
-	$client="active";
-	$viewclientf="active";
-}
-else if(@$_REQUEST['act'] =='view-client-host')
-{
-	//<ExclSettings GroupTitle-Title-groupvalue-index Excl> <!Settings Client-View Tour Guides-client-1 !>
-	$client="active";
-	$viewclientg="active";
-}
-else if(@$_REQUEST['act'] =='client-host-details')
-{
-	//<ExclSettings GroupTitle-Title-groupvalue-index Excl> <!Settings Client-Tour Guide Details-client-1 !>
-	$client="active";
-	$viewclientg="active";
-}  
-else if(@$_REQUEST['act'] =='view-disabled-client')
-{
-	//<ExclSettings GroupTitle-Title-groupvalue-index Excl> <!Settings Client-View Disabled Client-client-2 !>
+	//<!Settings Users Management-FAQ-user-9 !>
 	$user="active";
-	$viewdisabledclient="active";
-} 
- 
-else if(@$_REQUEST['act'] =='view-client-tourist')
+	$viewfaq="active";
+}else if(@$_REQUEST['act'] =='view-farmer')
 {
-	//<ExclSettings GroupTitle-Title-groupvalue-index Excl> <!Settings  Client-View Stage Operator-client-1 !>
+	//<!Settings Honey-Farmers-honey-1 !>
+	$honey="active";
+}else if(@$_REQUEST['act'] =='view-farm')
+{
+	//<!Settings Honey-Farms-honey-2 !>
+	$honey="active";
+}else if(@$_REQUEST['act'] =='view-apiary')
+{
+	//<!Settings Honey-Apiaries-honey-3 !>
+	$honey="active";
+}else if(@$_REQUEST['act'] =='view-beehive')
+{
+	//<!Settings Honey-Beehives-honey-4 !>
+	$honey="active";
+}else if(@$_REQUEST['act'] =='view-harvest')
+{
+	//<!Settings Honey-Harvests-honey-5 !>
+	$honey="active";
+}else if(@$_REQUEST['act'] =='honey-monitor')
+{
+	//<!Settings Honey-Lifecycle monitor-honey-6 !>
+	$honey="active";
+}else if(@$_REQUEST['act'] =='view-client-tourist')
+{
+	//<!Settings App Users-Field officers-client-1 !>
 	$client="active";
-	$viewclients="active";
-}
-else if(@$_REQUEST['act'] =='client-tourist-details')
+}else if(@$_REQUEST['act'] =='client-tourist-details')
 {
-	//<ExclSettings GroupTitle-Title-groupvalue-index Excl> <!Settings  Client-Stage Operator Details-client-1 !>
+	//<!Settings App Users-Field officer details-client-2 !>
 	$client="active";
-	$viewclients="active";
-} 
-else if(@$_REQUEST['act'] =='view-client-director')
+}else if(@$_REQUEST['act'] =='view-client-director')
 {
-	//<ExclSettings GroupTitle-Title-groupvalue-index Excl> <!Settings  Client-View Director-client-1 !>
+	//<!Settings App Users-Directors-client-3 !>
 	$client="active";
-	$viewclientd="active";
-}
-else if(@$_REQUEST['act'] =='client-director-details')
+}else if(@$_REQUEST['act'] =='client-director-details')
 {
-	//<ExclSettings GroupTitle-Title-groupvalue-index Excl> <!Settings  Client-Director Details-client-1 !>
+	//<!Settings App Users-Director details-client-4 !>
 	$client="active";
-	$viewclientd="active";
-}  
-else if(@$_REQUEST['act'] =='view-contacts')
+}else if(@$_REQUEST['act'] =='view-client-staff')
 {
-	//<ExclSettings GroupTitle-Title-groupvalue-index Excl> <!Settings Settings-View Contacts-settings-0 !>
-	$settings="active";
-	$viewcontacts="active";
-} else if(@$_REQUEST['act'] =='add-contacts')
+	//<!Settings App Users-Staff-client-5 !>
+	$client="active";
+}else if(@$_REQUEST['act'] =='view-client-staff-details')
 {
-	//<ExclSettings GroupTitle-Title-groupvalue-index Excl> <!Settings Settings-Add Contacts-settings-1 !>
-	$settings="active";
-	$viewcontacts="active";
-} else if(@$_REQUEST['act'] =='view-settings')
+	//<!Settings App Users-Staff details-client-6 !>
+	$client="active";
+}else if(@$_REQUEST['act'] =='add-client')
 {
-	//<ExclSettings GroupTitle-Title-groupvalue-index Excl> <!Settings Settings-View Settings-settings-2 !>
-	$settings="active";
-	$viewsettings="active";
-}else if(@$_REQUEST['act'] =='view-hotel')
+	//<!Settings App Users-Add app user-client-7 !>
+	$client="active";
+}else if(@$_REQUEST['act'] =='add-complaints')
 {
-	//<ExclSettings GroupTitle-Title-groupvalue-index Excl> <!Settings Settings-View Settings-settings-2 !>
-	$settings="active";
-	$viewhotel="active";
-}else if(@$_REQUEST['act'] =='add-booking-line')
+	//<!Settings Complaints-Add New Complaints-complaints-1 !>
+	$complaints="active";
+	$addcomplaints="active";
+}else if(@$_REQUEST['act'] =='view-added-ticket')
 {
-	//<ExclSettings GroupTitle-Title-groupvalue-index Excl> <!Settings Settings-View Settings-settings-2 !>
-	$settings="active";
-	$viewhotel="active";
-}
-
-
-else if(@$_REQUEST['act'] =='add-stock-items')
-{
-	//<ExclSettings GroupTitle-Title-groupvalue-index Excl> <!Settings Settings-Add Stock Item-settings-0 !>
-	$settings="active";
-	$viewcharges="active";
-}else if(@$_REQUEST['act'] =='view-charges')
-{
-	//<ExclSettings GroupTitle-Title-groupvalue-index Excl> <!Settings Settings-View Stock Item-settings-1 !>
-	$settings="active";
-	$viewcharges="active";
-}else if(@$_REQUEST['act'] =='add-charges')
-{
-	//<ExclSettings GroupTitle-Title-groupvalue-index Excl> <!Settings Settings-View Stock Item-settings-1 !>
-	$settings="active";
-	$viewcharges="active";
-}else if(@$_REQUEST['act'] =='view-booking-reservation')
-{
-	//<ExclSettings GroupTitle-Title-groupvalue-index Excl> <!Settings Kitchen-View Approved Ingredient-kitchen-2 !>
-	$booking="active";
-	$viewbookingreservation="active";
-}else if(@$_REQUEST['act'] =='view-amenity-reservation')
-{
-	//<ExclSettings GroupTitle-Title-groupvalue-index Excl> <!Settings Booking-Amenity Reservations-booking-1 !>
-	$booking="active";
-	$viewamenityreservation="active";
-}else if(@$_REQUEST['act'] =='booking-reservation-details')
-{
-	//<ExclSettings GroupTitle-Title-groupvalue-index Excl> <!Settings Kitchen-View Approved Ingredient-kitchen-2 !>
-	$booking="active";
-	$viewbookingreservation="active";
-}else if(@$_REQUEST['act'] =='view-age-groups')
-{
-	//<ExclSettings GroupTitle-Title-groupvalue-index Excl> <!Settings Settings-Age Groups-settings-5 !>
-	$settings="active";
-	$viewagegroups="active";
-}else if(@$_REQUEST['act'] =='view-vehicle-calendar')
-{
-	//<ExclSettings GroupTitle-Title-groupvalue-index Excl> <!Settings Operations-Vehicle Calendar-complaints-2 !>
-	$operations="active";
-	$viewvehiclecalendar="active";
-}else if(@$_REQUEST['act'] =='view-invoices-verification')
-{
-	//<ExclSettings GroupTitle-Title-groupvalue-index Excl> <!Settings Invoices-Pending Verification-invoices-0 !>
-	/* Each invoice queue is its own branch. The accordion reopens the group
-	   whose link carries class="active", so an act missing from this chain
-	   collapses the whole sidebar when it is clicked - and the rights
-	   detector, which reads one comparison per branch, cannot see an act
-	   folded into a combined condition. */
-	$invoices="active";
-	$inv_verification="active";
-}else if(@$_REQUEST['act'] =='view-invoices-payment')
-{
-	//<ExclSettings GroupTitle-Title-groupvalue-index Excl> <!Settings Invoices-Pending Payment-invoices-1 !>
-	$invoices="active";
-	$inv_payment="active";
-}else if(@$_REQUEST['act'] =='view-invoices-paid')
-{
-	//<ExclSettings GroupTitle-Title-groupvalue-index Excl> <!Settings Invoices-Paid Invoices-invoices-2 !>
-	$invoices="active";
-	$inv_paid="active";
-}else if(@$_REQUEST['act'] =='view-invoices-cancelled')
-{
-	//<ExclSettings GroupTitle-Title-groupvalue-index Excl> <!Settings Invoices-Cancelled Invoices-invoices-3 !>
-	$invoices="active";
-	$inv_cancelled="active";
-}else if(@$_REQUEST['act'] =='view-invoices-archived')
-{
-	//<ExclSettings GroupTitle-Title-groupvalue-index Excl> <!Settings Invoices-Archived Invoices-invoices-4 !>
-	$invoices="active";
-	$inv_archived="active";
-}else if(@$_REQUEST['act'] =='view-booking-invoice')
-{
-	//<ExclSettings GroupTitle-Title-groupvalue-index Excl> <!Settings Kitchen-View Approved Ingredient-kitchen-2 !>
-	$booking="active";
-	$viewbookinginvoice="active";
-}else if(@$_REQUEST['act'] =='booking-invoice-details')
-{
-	//<ExclSettings GroupTitle-Title-groupvalue-index Excl> <!Settings Kitchen-View Approved Ingredient-kitchen-2 !>
-	$booking="active";
-	$viewbookinginvoice="active";
-}else if(@$_REQUEST['act'] =='view-new-booking')
-{
-	//<ExclSettings GroupTitle-Title-groupvalue-index Excl> <!Settings Kitchen-View Approved Ingredient-kitchen-2 !>
-	$booking="active";
-	$viewnewbooking="active";
-}else if(@$_REQUEST['act'] =='new-booking-details')
-{
-	//<ExclSettings GroupTitle-Title-groupvalue-index Excl> <!Settings Kitchen-View Approved Ingredient-kitchen-2 !>
-	$booking="active";
-	$viewnewbooking="active";
-}else if(@$_REQUEST['act'] =='view-site')
-{
-	//<ExclSettings GroupTitle-Title-groupvalue-index Excl> <!Settings Company-View Company-company-0 !>
-	$settings="active";
-	$viewsite="active";
-}else if(@$_REQUEST['act'] =='add-site')
-{
-	//<ExclSettings GroupTitle-Title-groupvalue-index Excl> <!Settings Company-View Company-company-0 !>
-	$settings="active";
-	$viewsite="active";
-}else if(@$_REQUEST['act'] =='site-details')
-{
-	//<ExclSettings GroupTitle-Title-groupvalue-index Excl> <!Settings Company-View Company-company-0 !>
-	$settings="active";
-	$viewsite="active";
-}else if(@$_REQUEST['act'] =='add-site-charges')
-{
-	//<ExclSettings GroupTitle-Title-groupvalue-index Excl> <!Settings Company-View Company-company-0 !>
-	$settings="active";
-	$viewsite="active";
-}else if(@$_REQUEST['act'] =='view-site-activity')
-{
-	//<ExclSettings GroupTitle-Title-groupvalue-index Excl> <!Settings Company-View Company-company-0 !>
-	$settings="active";
-	$viewsite="active";
-}else if(@$_REQUEST['act'] =='add-site-activity')
-{
-	//<ExclSettings GroupTitle-Title-groupvalue-index Excl> <!Settings Company-View Company-company-0 !>
-	$settings="active";
-	$viewsite="active";
-}else if(@$_REQUEST['act'] =='site-activity-details')
-{
-	//<ExclSettings GroupTitle-Title-groupvalue-index Excl> <!Settings Company-View Company-company-0 !>
-	$settings="active";
-	$viewsite="active";
-}else if(@$_REQUEST['act'] =='view-airport' || @$_REQUEST['act'] =='add-airport')
-{
-	$settings="active";
-	$viewairport="active";
-}else if(@$_REQUEST['act'] =='view-sgr-station' || @$_REQUEST['act'] =='add-sgr-station')
-{
-	$settings="active";
-	$viewsgrstation="active";
-}else if(in_array(@$_REQUEST['act'],array('view-flight-routes','view-sgr-routes','flight-route-details','sgr-route-details','add-flight-route','add-sgr-route'),true))
-{
-	$settings="active";
-	$viewtransitroutes="active";
-}else if(in_array(@$_REQUEST['act'],array('view-payment-methods','payment-method-details'),true))
-{
-	$settings="active";
-	$viewpaymentmethods="active";}else if(@$_REQUEST['act'] =='add-hotel')
-{
-	//<ExclSettings GroupTitle-Title-groupvalue-index Excl> <!Settings Company-View Company-company-0 !>
-	$settings="active";
-	$viewhotel="active";
-}else if(@$_REQUEST['act'] =='hotel-details')
-{
-	//<ExclSettings GroupTitle-Title-groupvalue-index Excl> <!Settings Company-View Company-company-0 !>
-	$settings="active";
-	$viewhotel="active";
-}else if(@$_REQUEST['act'] =='add-room-charges')
-{
-	//<ExclSettings GroupTitle-Title-groupvalue-index Excl> <!Settings Company-View Company-company-0 !>
-	$settings="active";
-	$viewhotel="active";
-}else if(@$_REQUEST['act'] =='view-hotel-activity')
-{
-	//<ExclSettings GroupTitle-Title-groupvalue-index Excl> <!Settings Company-View Company-company-0 !>
-	$settings="active";
-	$viewhotel="active";
-}else if(@$_REQUEST['act'] =='add-hotel-activity')
-{
-	//<ExclSettings GroupTitle-Title-groupvalue-index Excl> <!Settings Company-View Company-company-0 !>
-	$settings="active";
-	$viewhotel="active";
-}else if(@$_REQUEST['act'] =='hotel-activity-details')
-{
-	//<ExclSettings GroupTitle-Title-groupvalue-index Excl> <!Settings Company-View Company-company-0 !>
-	$settings="active";
-	$viewhotel="active";
-}else if(@$_REQUEST['act'] =='view-company')
-{
-	//<ExclSettings GroupTitle-Title-groupvalue-index Excl> <!Settings Company-View Company-company-0 !>
-	$settings="active";
-	$viewcompany="active";
-}else if(@$_REQUEST['act'] =='add-company')
-{
-	//<ExclSettings GroupTitle-Title-groupvalue-index Excl> <!Settings Company-View Company-company-0 !>
-	$settings="active";
-	$viewcompany="active";
-}else if(@$_REQUEST['act'] =='view-branch')
-{
-	//<ExclSettings GroupTitle-Title-groupvalue-index Excl> <!Settings Company-View Branch-company-0 !>
-	$settings="active";
-	$viewcompany="active";
-}else if(@$_REQUEST['act'] =='add-branch')
-{
-	//<ExclSettings GroupTitle-Title-groupvalue-index Excl> <!Settings Company-View Company-company-0 !>
-	$settings="active";
-	$viewcompany="active";
-}
-
-
-else if(@$_REQUEST['act'] =='view-vehicles')
-{
-	//<ExclSettings GroupTitle-Title-groupvalue-index Excl> <!Settings Vehicles-View Vehicle-vehicle-3 !>
-	$transport="active";
-	$viewvehicle="active";
-}else if(@$_REQUEST['act'] =='view-archived-vehicle')
-{
-	//<ExclSettings GroupTitle-Title-groupvalue-index Excl> <!Settings Vehicles-View Archived Vehicle-vehicle-3 !>
-	$transport="active";
-	$viewarchivedvehicle="active";
-}else if(@$_REQUEST['act'] =='vehicle-details')
-{
-	//<ExclSettings GroupTitle-Title-groupvalue-index Excl> <!Settings Vehicles-Vehicle Details-vehicle-3 !>
-	$transport="active";
-	$viewvehicle="active";
-}
-else if(@$_REQUEST['act'] =='add-vehicle')
-{
-	//<ExclSettings GroupTitle-Title-groupvalue-index Excl> <!Settings Vehicles-Add Vehicle-vehicle-4 !>
-	$transport="active";
-	$viewvehicle="active";
-}else if(@$_REQUEST['act'] =='view-brand')
-{
-	//<ExclSettings GroupTitle-Title-groupvalue-index Excl> <!Settings Vehicles-View Brand-vehicle-5 !>
-	$transport="active";
-	$viewbrand="active";
-}else if(@$_REQUEST['act'] =='add-brand')
-{
-	//<ExclSettings GroupTitle-Title-groupvalue-index Excl> <!Settings Vehicles-Add Brand-vehicle-6 !>
-	$vehicle="active";
-	$viewbrand="active";
-} else if(@$_REQUEST['act'] =='add-package')
-{
-	//<ExclSettings GroupTitle-Title-groupvalue-index Excl> <!Settings Routes-Add Route-route-0 !>
-	$tourpackage="active";
-	$viewpackage="active";
-}else if(@$_REQUEST['act'] =='view-package')
-{
-	//<ExclSettings GroupTitle-Title-groupvalue-index Excl> <!Settings Routes-View Route-route-1 !>
-	$tourpackage="active";
-	$viewpackage="active";
-}else if(@$_REQUEST['act'] =='package-details')
-{
-	//<ExclSettings GroupTitle-Title-groupvalue-index Excl> <!Settings Routes-Route Details-route-2 !>
-	$tourpackage="active";
-	$viewpackage="active";
-}else if(@$_REQUEST['act'] =='package-itinerary-settings')
-{
-	//<ExclSettings GroupTitle-Title-groupvalue-index Excl> <!Settings Routes-View Route-route-1 !>
-	$tourpackage="active";
-	$viewpackage="active";
-}
-else if(@$_REQUEST['act'] =='view-trip')
-{
-	//<ExclSettings GroupTitle-Title-groupvalue-index Excl> <!Settings Routes-View Trips-route-3 !>
-	$tourpackage="active";
-	$viewtrip="active";
-}
-else if(@$_REQUEST['act'] =='add-gallery')
-{
-	//<ExclSettings GroupTitle-Title-groupvalue-index Excl> <!Settings Gallery-Add Gallery-gallery-0 !>
-	activateGalleryParentMenu();
-}
-else if(@$_REQUEST['act'] =='view-gallery')
-{
-	//<ExclSettings GroupTitle-Title-groupvalue-index Excl> <!Settings Gallery-View Gallery-gallery-1 !>
-	 activateGalleryParentMenu();
+	//<!Settings Complaints-View Added Ticket-complaints-2 !>
+	$complaints="active";
+	$addcomplaints="active";
 }else if(@$_REQUEST['act'] =='new-complaints')
 {
-	//<ExclSettings GroupTitle-Title-groupvalue-index Excl> <!Settings Complaints-New Complaints-complaints-0 !>
+	//<!Settings Complaints-New Complaints-complaints-3 !>
 	$complaints="active";
 	$newcomplaints="active";
-} 
-else if(@$_REQUEST['act'] =='add-complaints')
+}else if(@$_REQUEST['act'] =='new-complaints-details')
 {
-	//<ExclSettings GroupTitle-Title-groupvalue-index Excl> <!Settings Complaints-Add Complaints-complaints-1 !>
-	$complaints="active";
-	$addcomplaints="active";
-} else if(@$_REQUEST['act'] =='view-added-ticket')
-{
-	//<ExclSettings GroupTitle-Title-groupvalue-index Excl> <!Settings Complaints-View Added Complaints-complaints-2 !>
-	$complaints="active";
-	$addcomplaints="active";
-}
-else if(@$_REQUEST['act'] =='new-complaints-details')
-{
-	//<ExclSettings GroupTitle-Title-groupvalue-index Excl> <!Settings Complaints-New Complaint Details-complaints-3 !>
+	//<!Settings Complaints-New Complaint Details-complaints-4 !>
 	$complaints="active";
 	$newcomplaints="active";
-} else if(@$_REQUEST['act'] =='process-complaints')
+}else if(@$_REQUEST['act'] =='process-complaints')
 {
-	//<ExclSettings GroupTitle-Title-groupvalue-index Excl> <!Settings Complaints-Process Complaints-complaints-4 !>
+	//<!Settings Complaints-Process Complaints-complaints-5 !>
 	$complaints="active";
 	$processcomplaints="active";
 }else if(@$_REQUEST['act'] =='process-complaints-details')
 {
-	//<ExclSettings GroupTitle-Title-groupvalue-index Excl> <!Settings Complaints-Process Complaints Details-complaints-5 !>
+	//<!Settings Complaints-Process Complaint Details-complaints-6 !>
 	$complaints="active";
 	$processcomplaints="active";
-}
-else if(@$_REQUEST['act'] =='disregarded-complaints')
+}else if(@$_REQUEST['act'] =='disregarded-complaints')
 {
-	//<ExclSettings GroupTitle-Title-groupvalue-index Excl> <!Settings Complaints-Disregarded Complaints-complaints-6 !>
+	//<!Settings Complaints-Disregarded Complaints-complaints-7 !>
 	$complaints="active";
 	$disregardedcomplaints="active";
 }else if(@$_REQUEST['act'] =='disregarded-complaints-details')
 {
-	//<ExclSettings GroupTitle-Title-groupvalue-index Excl> <!Settings Complaints-Disregarded Complaints Details-complaints-7 !>
+	//<!Settings Complaints-Disregarded Complaint Details-complaints-8 !>
 	$complaints="active";
 	$disregardedcomplaints="active";
-}else if(@$_REQUEST['act'] =='resolved-complaints')
-{
-	//<ExclSettings GroupTitle-Title-groupvalue-index Excl> <!Settings Complaints-Resolved Complaints-complaints-8 !>
-	$complaints="active";
-	$resolvedcomplaints="active";
-}
-else if(@$_REQUEST['act'] =='resolved-complaints-details')
-{
-	//<ExclSettings GroupTitle-Title-groupvalue-index Excl> <!Settings Complaints-Resolved Complaints Details-complaints-9 !>
-	$complaints="active";
-	$resolvedcomplaints="active";
-}
-else if(@$_REQUEST['act'] =='closed-complaints')
-{
-	//<ExclSettings GroupTitle-Title-groupvalue-index Excl> <!Settings Complaints-Closed Complaints-complaints-10 !>
-	$complaints="active";
-	$closedcomplaints="active";
-}else if(@$_REQUEST['act'] =='closed-complaints-details')
-{
-	//<ExclSettings GroupTitle-Title-groupvalue-index Excl> <!Settings Complaints-Closed Complaints Details-complaints-11 !>
-	$complaints="active";
-	$closedcomplaints="active";
-}else if(@$_REQUEST['act'] =='view-active-bookings')
-{
-	//<ExclSettings GroupTitle-Title-groupvalue-index Excl> <!Settings Booking-Active bookings-booking-2 !>
-	$booking="active";
-	$viewactivebookings="active";
-}else if(@$_REQUEST['act'] =='view-confirmed-bookings')
-{
-	$booking="active";
-	$viewconfirmedbookings="active";
-}else if(@$_REQUEST['act'] =='view-completed-bookings')
-{
-	$booking="active";
-	$viewcompletedbookings="active";
-}else if(@$_REQUEST['act'] =='view-cancelled-bookings')
-{
-	//<ExclSettings GroupTitle-Title-groupvalue-index Excl> <!Settings Booking-Cancelled bookings-booking-3 !>
-	$booking="active";
-	$viewcancelledbookings="active";
-}else if(@$_REQUEST['act'] =='booking-requests')
-{
-	//<ExclSettings GroupTitle-Title-groupvalue-index Excl> <!Settings Booking-Booking Requests-booking-4 !>
-	$booking="active";
-	$bookingrequests="active";
 }else if(@$_REQUEST['act'] =='pending-complaints')
 {
-	//<ExclSettings GroupTitle-Title-groupvalue-index Excl> <!Settings Complaints-Pending Complaints-complaints-12 !>
+	//<!Settings Complaints-Pending Complaints-complaints-9 !>
 	$complaints="active";
 	$pendingcomplaints="active";
 }else if(@$_REQUEST['act'] =='pending-complaints-details')
 {
-	//<ExclSettings GroupTitle-Title-groupvalue-index Excl> <!Settings Complaints-Pending Complaints Details-complaints-13 !>
+	//<!Settings Complaints-Pending Complaint Details-complaints-10 !>
 	$complaints="active";
 	$pendingcomplaints="active";
+}else if(@$_REQUEST['act'] =='resolved-complaints')
+{
+	//<!Settings Complaints-Resolved Complaints-complaints-11 !>
+	$complaints="active";
+	$resolvedcomplaints="active";
+}else if(@$_REQUEST['act'] =='resolved-complaints-details')
+{
+	//<!Settings Complaints-Resolved Complaint Details-complaints-12 !>
+	$complaints="active";
+	$resolvedcomplaints="active";
+}else if(@$_REQUEST['act'] =='closed-complaints')
+{
+	//<!Settings Complaints-Closed Complaints-complaints-13 !>
+	$complaints="active";
+	$closedcomplaints="active";
+}else if(@$_REQUEST['act'] =='closed-complaints-details')
+{
+	//<!Settings Complaints-Closed Complaint Details-complaints-14 !>
+	$complaints="active";
+	$closedcomplaints="active";
 }else if(@$_REQUEST['act'] =='all-complaints')
 {
-	//<ExclSettings GroupTitle-Title-groupvalue-index Excl> <!Settings Complaints-All Complaints-complaints-14 !>
+	//<!Settings Complaints-All Complaints-complaints-15 !>
 	$complaints="active";
 	$allcomplaints="active";
-}else if(@$_REQUEST['act'] =='reservation-reports')
+}else if(@$_REQUEST['act'] =='honey-lifecycle')
 {
+	//<!Settings Settings-Honey lifecycle-settings-1 !>
+	$settings="active";
+}else if(@$_REQUEST['act'] =='view-company')
+{
+	//<!Settings Settings-Company-settings-2 !>
+	$settings="active";
+}else if(@$_REQUEST['act'] =='add-company')
+{
+	//<!Settings Settings-Add Company-settings-3 !>
+	$settings="active";
+}else if(@$_REQUEST['act'] =='view-branch')
+{
+	//<!Settings Settings-Branches-settings-4 !>
+	$settings="active";
+}else if(@$_REQUEST['act'] =='add-branch')
+{
+	//<!Settings Settings-Add Branch-settings-5 !>
+	$settings="active";
+}else if(@$_REQUEST['act'] =='view-payment-methods')
+{
+	//<!Settings Settings-Payment methods-settings-6 !>
+	$settings="active";
+}else if(@$_REQUEST['act'] =='payment-method-details')
+{
+	//<!Settings Settings-Payment method details-settings-7 !>
+	$settings="active";
+}else if(@$_REQUEST['act'] =='view-contacts')
+{
+	//<!Settings Settings-Contacts-settings-8 !>
+	$settings="active";
+}else if(@$_REQUEST['act'] =='add-contacts')
+{
+	//<!Settings Settings-Add Contacts-settings-9 !>
+	$settings="active";
+}else if(@$_REQUEST['act'] =='view-settings')
+{
+	//<!Settings Settings-System settings-settings-10 !>
+	$settings="active";
+}else if(@$_REQUEST['act'] =='honey-reports')
+{
+	//<!Settings Reports-Honey Reports-reports-1 !>
 	$reports="active";
-	$reservationreports="active";
-}else if(@$_REQUEST['act'] =='booking-reports')
-{
-	$reports="active";
-	$bookingreports="active";
-}else if(@$_REQUEST['act'] =='budget-actual-report')
-{
-	$reports="active";
-	$budgetactualreport="active";
-}else if(@$_REQUEST['act'] =='investor-report')
-{
-	$reports="active";
-	$investorreport="active";
-}else if(@$_REQUEST['act'] =='payment-reports')
-{
-	$reports="active";
-	$paymentreports="active";
-}else if(@$_REQUEST['act'] =='escalation-supervisor')
-{
-	//<ExclSettings GroupTitle-Title-groupvalue-index Excl> <!Settings Supervisor-Escallation Supervisor-supervisor-0 !>
-	//Blank right, escalation right
-}
-
- 
-else if(isset($ehmsMenu[@$_REQUEST['act']]))
-{
-	${$ehmsMenu[$_REQUEST['act']]}="active";
 }
 else
 {
-	$dashboard="active"; 
+	$dashboard="active";
 }
 //#rights section
- 
-function activateGalleryParentMenu(){ 
-	if(@$_GET['entity_type']=="vehicle"){ 
-		global $transport;
-		global $viewvehicle; 
-		$transport="active";
-		$viewvehicle="active"; 
-	}else if(@$_GET['entity_type']=="route"){ 
-		global $tourpackage;
-		global $viewpackage;
-		$tourpackage="active";
-		$viewpackage="active";
-	}else if(@$_GET['entity_type']=="vehicle_route"){ 
-		global $transport;
-		global $viewvehicle;
-		$vehicle="active";
-		$viewvehicle="active";
-	} else if(@$_GET['entity_type']=="site"){ 
-		global $settings;
-		global $viewsite;
-		$settings="active";
-		$viewsite="active";
-	} else if(@$_GET['entity_type']=="site_activity"){ 
-		global $settings;
-		global $viewsite;
-		$settings="active";
-		$viewsite="active";
-	}
-}
-
 ?>
 <aside>
     <div id="sidebar" class="nav-collapse">
@@ -1298,7 +922,7 @@ case "payment-method-details":
 <script src="js/bootstrap.js"></script>
 <script src="js/jquery.dcjqaccordion.2.7.js"></script>
 <script src="js/scripts.js"></script>
-<script src="js/user_mgmt.js?v=5"></script>
+<script src="js/user_mgmt.js?v=6"></script>
 <script src="js/jquery.slimscroll.js"></script>
 <script src="js/jquery.nicescroll.js"></script>
 <!--[if lte IE 8]><script language="javascript" type="text/javascript" src="js/flot-chart/excanvas.min.js"></script><![endif]-->

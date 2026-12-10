@@ -343,8 +343,10 @@
 
 		   Acts found only this way have no <!Settings !> hint, so the Add form
 		   opens with blank group and title rather than prefilled ones. */
-		if(preg_match_all('/case\s+"([a-z0-9\-]+)"\s*:/i',$str,$switch_acts)){
-			foreach($switch_acts[1] as $switch_act){
+		if(preg_match_all('/case\s+"([a-z0-9\-]+)"\s*:\s*include\(\'([^\']+)\'\)/i',$str,$switch_acts)){
+			foreach($switch_acts[1] as $n=>$switch_act){
+				/* Routes whose page no longer exists have nothing to permit. */
+				if(!is_file($switch_acts[2][$n])){ continue; }
 				if(!in_array($switch_act,$rights_list,true)){
 					$x+=1;
 					$rights_list[$x]=$switch_act;
@@ -360,8 +362,7 @@
 			if(in_array(trim($v),$always_allowed,true)){ unset($rights_list[$k]); }
 		}
 
-		$x=0;
-		foreach($rights_list as $rights)
+		foreach($rights_list as $x=>$rights)
 		{
 			 $dup= fetchValue_query("select count(1) from  users_rights where act='$rights'","0");
 			 if( $dup=="0")
@@ -381,7 +382,6 @@
           </tr>
 		  <?php
 		  	}
-			$x=$x+1;
 		}
 		  ?>
           

@@ -1,18 +1,7 @@
 <?php
-/* Seed the rights table and a working set of roles.
+/* Register Evesam Honey's web portal permissions and a working set of roles.
  *
- * The portal routes over a hundred acts and has seven rights registered, three
- * of which are leftovers from the system it was built from. There is one role,
- * named "sd". Nobody has ever been permissioned, so in practice the portal has
- * a single privilege level: director, who bypasses the check entirely.
- *
- * That is not a code problem, it is an empty table, and it stays empty until
- * somebody fills it. This fills it from the sidebar itself - every menu item
- * staff can actually reach becomes a right, named with the label they read on
- * screen rather than the <!Settings !> hints in dashboard.php, which are
- * copy-paste leftovers (one of them still says "Kitchen").
- *
- * Then it composes four roles out of those rights.
+ * Rights come from the sidebar, so they match what staff can actually reach.
  *
  * Run it:
  *     php tools/seed_rights.php            what it would do, changing nothing
@@ -42,12 +31,8 @@ $apply = in_array("--apply", $argv, true);
    --------------------------------------------------------------------------- */
 $group_gate = array(
 	"Users Management" => "user",
-	"App Clients"      => "client",
-	"Tour package"     => "route",
-	"Transport"        => "transport",
-	"Bookings"         => "booking",
-	"Invoices"         => "view-booking-invoice",
-	"Operations"       => "complaints",
+	"Honey"            => "honey",
+	"App Users"        => "client",
 	"Complaints"       => "complaints",
 	"Settings"         => "settings",
 	"Reports"          => "reports",
@@ -70,23 +55,9 @@ foreach (explode("\n", $src) as $line) {
 	}
 }
 
-/* The Invoices group is drawn from invoice_queues() in a loop rather than as
-   five literal <li>, so the reader above cannot see it. Take it from the same
-   source the menu does. */
-foreach (invoice_queues() as $q) {
-	$menu["Invoices"][$q["act"]] = $q["label"];
-}
-
-/* Reports are gated per report now. They were allowed to everybody, which
-   meant the Financial Summary - revenue, margin, cost base, the report written
-   for investors - opened for anyone who could sign in. */
-$menu["Reports"] = array(
-	"reservation-reports"  => "Reservations Report",
-	"booking-reports"      => "Bookings Report",
-	"payment-reports"      => "Payments Report",
-	"budget-actual-report" => "Budget vs Actual",
-	"investor-report"      => "Financial Summary",
-);
+/* Not arrow-style menu items, so the reader above cannot see them. */
+$menu["Users Management"]["add-user"] = "Add User";
+$menu["Reports"] = array("honey-reports" => "Honey Reports");
 
 /* ---------------------------------------------------------------------------
    Rights.
@@ -125,45 +96,18 @@ foreach ($menu as $group => $items) {
    anyone who can edit a right can widen it until it grants everything.
    --------------------------------------------------------------------------- */
 $roles = array(
-	"reservations" => array(
-		"name" => "Reservations Officer",
-		"why"  => "Takes bookings from request through to invoicing.",
-		"acts" => array(
-			"view-booking-reservation", "view-booking-invoice", "view-confirmed-bookings",
-			"view-active-bookings", "view-completed-bookings", "view-cancelled-bookings",
-			"booking-requests", "view-client-tourist", "view-package", "view-trip",
-			"reservation-reports", "booking-reports",
-		),
+	"field" => array(
+		"name" => "Field Officer",
+		"acts" => array("view-farmer", "view-farm", "view-apiary", "view-beehive", "view-harvest", "honey-monitor"),
 	),
-	"finance" => array(
-		"name" => "Finance Officer",
-		"why"  => "Raises, verifies and settles invoices; watches budget against actual.",
-		"acts" => array(
-			"view-booking-invoice", "view-invoices-verification", "view-invoices-payment",
-			"view-invoices-paid", "view-invoices-cancelled", "view-invoices-archived",
-			"view-confirmed-bookings", "view-charges",
-			"payment-reports", "booking-reports", "budget-actual-report", "investor-report",
-		),
-	),
-	"operations" => array(
-		"name" => "Operations Officer",
-		"why"  => "Runs trips that are paid for: guides, vehicles, what is happening in the field.",
-		"acts" => array(
-			"view-confirmed-bookings", "view-active-bookings", "view-completed-bookings",
-			"view-fleet", "view-sightings", "view-vehicles", "view-brand",
-			"view-archived-vehicle", "view-client-driver", "view-client-host",
-			"booking-reports",
-		),
+	"management" => array(
+		"name" => "Management",
+		"acts" => array("view-farmer", "view-farm", "view-apiary", "view-beehive", "view-harvest", "honey-monitor", "honey-reports"),
 	),
 	"support" => array(
 		"name" => "Customer Support",
-		"why"  => "Answers travellers: their bookings, their complaints, the reference data behind both.",
-		"acts" => array(
-			"view-client-tourist", "view-booking-reservation", "view-active-bookings",
-			"booking-requests", "add-complaints", "new-complaints", "process-complaints",
-			"pending-complaints", "resolved-complaints", "closed-complaints",
-			"disregarded-complaints", "view-hotel", "view-site", "view-faq",
-		),
+		"acts" => array("view-client-tourist", "add-complaints", "new-complaints", "process-complaints",
+			"pending-complaints", "resolved-complaints", "closed-complaints", "disregarded-complaints", "view-faq"),
 	),
 );
 
@@ -196,7 +140,10 @@ foreach ($roles as $code => $role) {
 
 	if ($apply) {
 		$section = fetchValue_query("select id from `users_sections` order by id asc", 0);
-		if ($section === "" || $section === null) { $section = "1"; }
+		if ($section === "" || $section === null || $section === "0") {
+			fetchValue_query("insert into `users_sections` (section,department) values ('General','Operations')", "");
+			$section = fetchValue_query("select id from `users_sections` order by id asc", 0);
+		}
 		fetchValue_query("insert into `users_roles` (role,role_name,rights,sectionid)
 			values ('" . string_sanitize($code) . "','" . string_sanitize($role["name"]) . "',
 			        '" . string_sanitize($rights) . "','" . string_sanitize($section) . "')", "");

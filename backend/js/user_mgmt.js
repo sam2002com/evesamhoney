@@ -21,6 +21,10 @@ jQuery(function ($) {
 	head.find('p').text(page[1]);
 	wrap.prepend(head);
 
+	/* A page may name its own screen and supply the header button. */
+	wrap.find('.um-page-title').each(function () { head.find('h1').text($(this).data('title')); });
+	wrap.find('.um-head-action').appendTo(head.find('.um-actions'));
+
 	/* Spacer markup left over from the old layout. */
 	wrap.find('br, p').filter(function () { var e = $(this); return !e.closest('form, table').length && !e.children().length && !$.trim(e.text()); }).hide();
 
