@@ -283,6 +283,11 @@ if(@$_GET['txtSearch']!=NULL)
 
 <?php
 //#rights section 
+$ehmsMenu = array(
+	'view-farmer'=>'honey', 'view-farm'=>'honey', 'view-apiary'=>'honey', 'view-beehive'=>'honey',
+	'view-harvest'=>'honey', 'honey-monitor'=>'honey', 'view-client-staff'=>'client',
+	'honey-lifecycle'=>'settings', 'honey-reports'=>'reports'
+);
 if(@$_REQUEST['act'] =='my-account')
 {
 	//<ExclSettings GroupTitle-Title-groupvalue-index Excl> <!Settings Dashboard-View dashboard-dashboard-0 !>
@@ -847,7 +852,11 @@ else if(@$_REQUEST['act'] =='closed-complaints')
 }
 
  
-else  
+else if(isset($ehmsMenu[@$_REQUEST['act']]))
+{
+	${$ehmsMenu[$_REQUEST['act']]}="active";
+}
+else
 {
 	$dashboard="active"; 
 }
@@ -882,7 +891,6 @@ function activateGalleryParentMenu(){
 	}
 }
 
-echo @$settings;
 ?>
 <aside>
     <div id="sidebar" class="nav-collapse">
@@ -930,12 +938,12 @@ echo @$settings;
                         <span>Honey</span>
                     </a>
                     <ul class="sub">
-						<?php if(is_allowed("view-farmer")==true) { ?><li><a href="home.php?<?php echo encryptGET("act=view-farmer"); ?>"><i class="fa fa-arrow-circle-right" aria-hidden="true"></i>Farmers</a></li><?php } ?>
-						<?php if(is_allowed("view-farm")==true) { ?><li><a href="home.php?<?php echo encryptGET("act=view-farm"); ?>"><i class="fa fa-arrow-circle-right" aria-hidden="true"></i>Farms</a></li><?php } ?>
-						<?php if(is_allowed("view-apiary")==true) { ?><li><a href="home.php?<?php echo encryptGET("act=view-apiary"); ?>"><i class="fa fa-arrow-circle-right" aria-hidden="true"></i>Apiaries</a></li><?php } ?>
-						<?php if(is_allowed("view-beehive")==true) { ?><li><a href="home.php?<?php echo encryptGET("act=view-beehive"); ?>"><i class="fa fa-arrow-circle-right" aria-hidden="true"></i>Beehives</a></li><?php } ?>
-						<?php if(is_allowed("view-harvest")==true) { ?><li><a href="home.php?<?php echo encryptGET("act=view-harvest"); ?>"><i class="fa fa-arrow-circle-right" aria-hidden="true"></i>Harvests</a></li><?php } ?>
-						<?php if(is_allowed("honey-monitor")==true) { ?><li><a href="home.php?<?php echo encryptGET("act=honey-monitor"); ?>"><i class="fa fa-arrow-circle-right" aria-hidden="true"></i>Lifecycle monitor</a></li><?php } ?>
+						<?php if(is_allowed("view-farmer")==true) { ?><li class="<?php echo @$_GET['act']=='view-farmer' ? 'active' : ''; ?>"><a href="home.php?<?php echo encryptGET("act=view-farmer"); ?>"><i class="fa fa-arrow-circle-right" aria-hidden="true"></i>Farmers</a></li><?php } ?>
+						<?php if(is_allowed("view-farm")==true) { ?><li class="<?php echo @$_GET['act']=='view-farm' ? 'active' : ''; ?>"><a href="home.php?<?php echo encryptGET("act=view-farm"); ?>"><i class="fa fa-arrow-circle-right" aria-hidden="true"></i>Farms</a></li><?php } ?>
+						<?php if(is_allowed("view-apiary")==true) { ?><li class="<?php echo @$_GET['act']=='view-apiary' ? 'active' : ''; ?>"><a href="home.php?<?php echo encryptGET("act=view-apiary"); ?>"><i class="fa fa-arrow-circle-right" aria-hidden="true"></i>Apiaries</a></li><?php } ?>
+						<?php if(is_allowed("view-beehive")==true) { ?><li class="<?php echo @$_GET['act']=='view-beehive' ? 'active' : ''; ?>"><a href="home.php?<?php echo encryptGET("act=view-beehive"); ?>"><i class="fa fa-arrow-circle-right" aria-hidden="true"></i>Beehives</a></li><?php } ?>
+						<?php if(is_allowed("view-harvest")==true) { ?><li class="<?php echo @$_GET['act']=='view-harvest' ? 'active' : ''; ?>"><a href="home.php?<?php echo encryptGET("act=view-harvest"); ?>"><i class="fa fa-arrow-circle-right" aria-hidden="true"></i>Harvests</a></li><?php } ?>
+						<?php if(is_allowed("honey-monitor")==true) { ?><li class="<?php echo @$_GET['act']=='honey-monitor' ? 'active' : ''; ?>"><a href="home.php?<?php echo encryptGET("act=honey-monitor"); ?>"><i class="fa fa-arrow-circle-right" aria-hidden="true"></i>Lifecycle monitor</a></li><?php } ?>
                     </ul>
                 </li>
 			<?php
@@ -949,9 +957,9 @@ echo @$settings;
                         <span>App Users</span>
                     </a>
                     <ul class="sub">
-						<?php if(is_allowed("view-client-tourist")==true) { ?><li><a href="home.php?<?php echo encryptGET("act=view-client-tourist"); ?>"><i class="fa fa-arrow-circle-right" aria-hidden="true"></i>Field officers</a></li><?php } ?>
-						<?php if(is_allowed("view-client-director")==true) { ?><li><a href="home.php?<?php echo encryptGET("act=view-client-director"); ?>"><i class="fa fa-arrow-circle-right" aria-hidden="true"></i>Directors</a></li><?php } ?>
-						<?php if(is_allowed("view-client-staff")==true) { ?><li><a href="home.php?<?php echo encryptGET("act=view-client-staff"); ?>"><i class="fa fa-arrow-circle-right" aria-hidden="true"></i>Staff</a></li><?php } ?>
+						<?php if(is_allowed("view-client-tourist")==true) { ?><li class="<?php echo @$_GET['act']=='view-client-tourist' ? 'active' : ''; ?>"><a href="home.php?<?php echo encryptGET("act=view-client-tourist"); ?>"><i class="fa fa-arrow-circle-right" aria-hidden="true"></i>Field officers</a></li><?php } ?>
+						<?php if(is_allowed("view-client-director")==true) { ?><li class="<?php echo @$_GET['act']=='view-client-director' ? 'active' : ''; ?>"><a href="home.php?<?php echo encryptGET("act=view-client-director"); ?>"><i class="fa fa-arrow-circle-right" aria-hidden="true"></i>Directors</a></li><?php } ?>
+						<?php if(is_allowed("view-client-staff")==true) { ?><li class="<?php echo @$_GET['act']=='view-client-staff' ? 'active' : ''; ?>"><a href="home.php?<?php echo encryptGET("act=view-client-staff"); ?>"><i class="fa fa-arrow-circle-right" aria-hidden="true"></i>Staff</a></li><?php } ?>
                     </ul>
                 </li>
 			<?php
@@ -987,10 +995,10 @@ echo @$settings;
                         <span>Settings</span>
                     </a>
                     <ul class="sub">
-						<?php if(is_allowed("honey-lifecycle")==true) { ?><li><a href="home.php?<?php echo encryptGET("act=honey-lifecycle"); ?>"><i class="fa fa-arrow-circle-right" aria-hidden="true"></i>Honey lifecycle</a></li><?php } ?>
-						<?php if(is_allowed("view-company")==true) { ?><li><a href="home.php?<?php echo encryptGET("act=view-company"); ?>"><i class="fa fa-arrow-circle-right" aria-hidden="true"></i>Company</a></li><?php } ?>
-						<?php if(is_allowed("view-payment-methods")==true) { ?><li><a href="home.php?<?php echo encryptGET("act=view-payment-methods"); ?>"><i class="fa fa-arrow-circle-right" aria-hidden="true"></i>Payment methods</a></li><?php } ?>
-						<?php if(is_allowed("view-contacts")==true) { ?><li><a href="home.php?<?php echo encryptGET("act=view-contacts"); ?>"><i class="fa fa-arrow-circle-right" aria-hidden="true"></i>Contacts</a></li><?php } ?>
+						<?php if(is_allowed("honey-lifecycle")==true) { ?><li class="<?php echo @$_GET['act']=='honey-lifecycle' ? 'active' : ''; ?>"><a href="home.php?<?php echo encryptGET("act=honey-lifecycle"); ?>"><i class="fa fa-arrow-circle-right" aria-hidden="true"></i>Honey lifecycle</a></li><?php } ?>
+						<?php if(is_allowed("view-company")==true) { ?><li class="<?php echo @$_GET['act']=='view-company' ? 'active' : ''; ?>"><a href="home.php?<?php echo encryptGET("act=view-company"); ?>"><i class="fa fa-arrow-circle-right" aria-hidden="true"></i>Company</a></li><?php } ?>
+						<?php if(is_allowed("view-payment-methods")==true) { ?><li class="<?php echo @$_GET['act']=='view-payment-methods' ? 'active' : ''; ?>"><a href="home.php?<?php echo encryptGET("act=view-payment-methods"); ?>"><i class="fa fa-arrow-circle-right" aria-hidden="true"></i>Payment methods</a></li><?php } ?>
+						<?php if(is_allowed("view-contacts")==true) { ?><li class="<?php echo @$_GET['act']=='view-contacts' ? 'active' : ''; ?>"><a href="home.php?<?php echo encryptGET("act=view-contacts"); ?>"><i class="fa fa-arrow-circle-right" aria-hidden="true"></i>Contacts</a></li><?php } ?>
                     </ul>
                 </li>
 			<?php

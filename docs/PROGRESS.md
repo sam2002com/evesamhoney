@@ -84,6 +84,9 @@ Not yet: commercial report viewer/export screens; not run on a device; no widget
 lib/commercial/commercial_report_screens.dart; card 'Stock & sales reports' (creports.read). Five reports with table, totals, basis note, paging, month filter for yield and sales, CSV/Excel/PDF share for roles with creports.export. This completes the planned Phase 7 screens.
 Remaining: real-device pass (with Phase 5 device test), widget tests, owner decisions on provisional settings.
 
+## Web dashboard (FR-21) - 2026-12-10
+Rebuilt settings/home.php; role-based cards in include/ehms/dashboard_cards.php (stock, quality, sales, receivables, payables) using the app permission matrix. Assumptions: web director without an app role gets the management view; invoices have no due date, so age counts from issue date. Test: tests/dashboard_cards_test.php. Sidebar highlight fixed in dashboard.php.
+
 ## Next task
 Run docs/DEVICE_TEST_PHASE5.md on a device (Phase 5 gate), run Release 1 acceptance AC-01..04,06,07 with evidence, obtain approval before commercial release; then Phase 7.
 Assumptions to confirm: supervisors = administrator accounts; escalation after 3 days overdue; SMS/push providers undecided (email is opt-in via EHMS_NOTIFY_EMAIL=1); the template sendSMS has legacy hard-coded credentials and is deliberately NOT used.
