@@ -84,7 +84,7 @@ class Globals {
   static String host_url = "supersoko.co.ke";
   //static String host_url="laquetesafaris.supersoko.co.ke";
 
-  static bool useLiveServer = false;
+  static bool useLiveServer = true;
   static String server = useLiveServer
       ? "$https_proto://$host_url/$htdocs_live/"
       : "$http_proto://$host_ip/$htdocs/";
