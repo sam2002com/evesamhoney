@@ -22,6 +22,68 @@ jQuery(function ($) {
 		}
 	});
 
+	/* Re-arranges a ticket's existing markup into the details layout. Buttons, links and forms are moved, so they keep working. */
+	function complaintPage(wrap) {
+		var key = String($('#main-content').data('page'));
+		var box = wrap.find('.obj_details').first();
+		if (!box.length) { return false; }
+		var rows = {};
+		box.find('.obj_container_row').each(function () {
+			var label = $.trim($(this).children('.obj-col-1').text()).replace(/\s*:$/, '').toLowerCase();
+			rows[label] = $(this).children('.obj-col-2');
+		});
+		var text = function (k) { return rows[k] ? $.trim(rows[k].text()) : ''; };
+		var back = box.find('a').filter(function () { return $.trim($(this).text()) === 'Back'; }).first();
+		var page = $('<div class="cp"></div>');
+		if (back.length) { back.attr('class', 'fp-back').html('<i class="fa fa-arrow-left"></i> Back').appendTo(page); }
+
+		var heading = $.trim(box.find('h1, h2').first().text()), cut = heading.indexOf(':');
+		var hero = $('<div class="fp-card fp-hero"><div class="fp-cover"></div><div class="fp-id"><span class="fp-avatar"><i class="fa fa-comments"></i></span><div class="fp-name"><h1></h1><p></p></div><div class="fp-actions"></div></div></div>').appendTo(page);
+
+		/* Forward, close, re-open and similar screens are a single form. */
+		var form = box.find('form').first();
+		if (!rows['ticket number']) {
+			var task = $.trim(box.children('div').filter(function () { return !$(this).find('h1, h2, form, iframe, div').length && $.trim($(this).text()); }).first().text());
+			hero.find('h1').text(task || (key.indexOf('details') > -1 ? 'Chat' : heading));
+			hero.find('p').text(heading);
+			if (form.length) { $('<div class="fp-card cp-form"></div>').append(form).appendTo(page); }
+			else { $('<div class="fp-card cp-form"></div>').append(box.children().not(':has(h1, h2), hr')).appendTo(page); }
+			box.replaceWith(page);
+			return true;
+		}
+
+		var title = cut > -1 ? $.trim(heading.slice(cut + 1)) : heading;
+		hero.find('h1').text(title || text('ticket number'));
+		hero.find('p').text($.grep([text('ticket number'), text('report type'), text('report channel'), $.trim(text('dated') + ' ' + text('time'))], function (v) { return v; }).join('  ·  '));
+		var status = text('status');
+		if (status) { hero.find('h1').append(' ', $('<span class="fp-badge"></span>').toggleClass('fp-off', /closed|disregard/i.test(status)).text(status)); }
+
+		box.find('.control_container button').each(function () {
+			var b = $(this), danger = /disregard/i.test(b.text());
+			b.removeAttr('style').removeClass('btn-primary').addClass(danger ? 'btn-default fp-danger' : (hero.find('.btn-primary').length ? 'btn-default' : 'btn-primary'));
+			if (/pull/i.test(b.text())) { b.find('i').attr('class', 'fa fa-hand-grab-o'); }
+			hero.find('.fp-actions').append(b);
+		});
+
+		var info = $('<div class="fp-card cp-info"><h3>Details</h3><dl></dl></div>').appendTo(page);
+		$.each(rows, function (label, cell) {
+			if (/^(ticket number|report type|report channel|dated|time|status|subject|action taken)$/.test(label) || (!$.trim(cell.text()) && !cell.find('img, a').length)) { return; }
+			var item = $('<div></div>').toggleClass('cp-long', /^complaint|photos/.test(label));
+			item.append($('<dt></dt>').text(label)).append($('<dd></dd>').append(cell.contents()));
+			info.find('dl').append(item);
+		});
+
+		var trail = rows['action taken'] ? rows['action taken'].find('table').first() : $();
+		if (trail.length) {
+			trail.removeAttr('style').attr('class', 'fp-table');
+			var card = $('<div class="fp-card"><div class="fp-tabs"><h3>Action history</h3></div></div>').appendTo(page);
+			if (trail.find('tbody tr').length) { card.append($('<div class="fp-scroll"></div>').append(trail)); }
+			else { card.append('<div class="fp-empty">No actions recorded yet.</div>'); }
+		}
+		box.replaceWith(page);
+		return true;
+	}
+
 	var root = $('#main-content.um');
 	if (!root.length) { return; }
 	var pages = {
@@ -67,6 +129,13 @@ jQuery(function ($) {
 	var wrap = root.find('.wrapper').first();
 	if (!wrap.length) { return; }
 	var key = String(root.data('page'));
+
+	/* Complaint lists: the whole row opens the ticket. */
+	wrap.find('table.table tbody tr').each(function () {
+		var link = $(this).find('a[href*="-complaints-details"]').first();
+		if (link.length) { $(this).addClass('um-open').attr('data-href', link.attr('href')); }
+	});
+	if (/-complaints-details$/.test(key) && complaintPage(wrap)) { return; }
 	/* Anything not listed takes its title from the page's own heading. */
 	var heading = $.trim(wrap.find('h2, h3').first().text()).toLowerCase() || key.replace(/-/g, ' ');
 	var page = pages[key] || [heading.charAt(0).toUpperCase() + heading.slice(1), '', /complaint/.test(key) ? 'fa-comments' : 'fa-file-text-o'];

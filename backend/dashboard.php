@@ -78,7 +78,7 @@ if(@$title=="")
 <link href="css/style.css?<?php echo "r=".time();?>" rel='stylesheet' type='text/css' />
 <link href="css/style-responsive.css" rel="stylesheet"/>
 <link href="css/staff_theme.css?v=4" rel="stylesheet"/>
-<link href="css/user_mgmt.css?v=13" rel="stylesheet"/>
+<link href="css/user_mgmt.css?v=15" rel="stylesheet"/>
 <!--<link href='//fonts.googleapis.com/css?family=Roboto:400,100,100italic,300,300italic,400italic,500,500italic,700,700italic,900,900italic' rel='stylesheet' type='text/css'>-->
 <link rel="stylesheet" href="css/font.css" type="text/css"/>
 <link href="css/font-awesome.css" rel="stylesheet"> 
@@ -922,7 +922,7 @@ case "payment-method-details":
 <script src="js/bootstrap.js"></script>
 <script src="js/jquery.dcjqaccordion.2.7.js"></script>
 <script src="js/scripts.js"></script>
-<script src="js/user_mgmt.js?v=10"></script>
+<script src="js/user_mgmt.js?v=12"></script>
 <script src="js/jquery.slimscroll.js"></script>
 <script src="js/jquery.nicescroll.js"></script>
 <!--[if lte IE 8]><script language="javascript" type="text/javascript" src="js/flot-chart/excanvas.min.js"></script><![endif]-->

@@ -167,3 +167,19 @@
 .um .fp-assign select{max-width:320px}
 .um .fp-end{text-align:right}
 .um .fp-end form{margin:0}
+
+/* Complaint tickets and lists */
+.um img[src*="complaints_avatar"]{display:none}
+.um .cp .fp-actions .btn{margin:0}
+.um .cp-info{padding:22px 24px}
+.um .cp-info dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:18px;margin:0}
+.um .cp-info .cp-long{grid-column:1/-1}
+.um .cp-info dt{font-size:12px;font-weight:600;text-transform:uppercase;color:var(--muted);margin-bottom:4px}
+.um .cp-info dd{color:var(--ink);margin:0}
+.um .cp .fp-id{padding-bottom:20px}
+.um .cp h3{margin:0 0 14px;font-size:15px;font-weight:700;color:var(--ink)}
+.um .cp .fp-tabs{padding:16px 18px 12px}
+.um .cp .fp-tabs h3{margin:0}
+.um .cp-form{padding:24px;overflow:hidden}
+.um .cp-form form{margin:0;background:none;border:0;box-shadow:none;padding:0}
+.um .cp-form textarea,.um .cp-form select,.um .cp-form input[type=file]{width:100%;max-width:100%;border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:#fff}
