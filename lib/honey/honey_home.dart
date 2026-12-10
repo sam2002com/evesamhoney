@@ -515,18 +515,14 @@ class _HoneyHomeState extends State<HoneyHome> {
       body: pages[_tab],
       bottomNavigationBar: ColoredBox(
         color: AppColors.barGreen,
-        child: CustomPaint(
-          // The system strip below this bar carries the same comb on.
-          painter: HoneycombPainter(header: true, drop: MediaQuery.of(context).viewPadding.bottom),
-          child: NavigationBar(
-            height: 66,
-            selectedIndex: _tab,
-            onDestinationSelected: (i) => setState(() => _tab = i),
-            destinations: const [
-              NavigationDestination(icon: Icon(Icons.home_outlined), selectedIcon: Icon(Icons.home), label: 'Home'),
-              NavigationDestination(icon: Icon(Icons.person_outline), selectedIcon: Icon(Icons.person), label: 'Account'),
-            ],
-          ),
+        child: NavigationBar(
+          height: 66,
+          selectedIndex: _tab,
+          onDestinationSelected: (i) => setState(() => _tab = i),
+          destinations: const [
+            NavigationDestination(icon: Icon(Icons.home_outlined), selectedIcon: Icon(Icons.home), label: 'Home'),
+            NavigationDestination(icon: Icon(Icons.person_outline), selectedIcon: Icon(Icons.person), label: 'Account'),
+          ],
         ),
       ),
     );

@@ -8,7 +8,7 @@ import '../theme/app_theme.dart';
 /// Faint honeycomb. Full screens fade it out towards the middle; headers
 /// keep it clear behind the title and let it build towards the right.
 class HoneycombPainter extends CustomPainter {
-  const HoneycombPainter({this.header = false, this.glint, this.seed = 0, this.drop}) : super(repaint: glint);
+  const HoneycombPainter({this.header = false, this.glint, this.seed = 0}) : super(repaint: glint);
 
   final bool header;
 
@@ -18,29 +18,22 @@ class HoneycombPainter extends CustomPainter {
   /// Picks which cells those are.
   final int seed;
 
-  /// For bars at the foot of the screen: how far the screen continues below
-  /// this canvas. Rows are laid from the screen's edge so stacked bars join up.
-  final double? drop;
-
   @override
   void paint(Canvas canvas, Size size) {
-    // Bars at the foot get a tiny, quiet comb.
-    final foot = drop != null;
     canvas.clipRect(Offset.zero & size);
-    final r = foot ? 8.0 : (header ? 20.0 : 30.0);
+    final r = header ? 20.0 : 30.0;
     final w = math.sqrt(3) * r;
     final paint = Paint()
       ..style = PaintingStyle.stroke
-      ..strokeWidth = foot ? 0.7 : 1.2;
+      ..strokeWidth = 1.2;
     final cells = <MapEntry<Path, Offset>>[];
-    for (var row = 0; row * r * 1.5 <= size.height + (drop ?? 0) + r; row++) {
-      final y = drop == null ? row * r * 1.5 : size.height + drop! - row * r * 1.5;
-      if (y < -r || y > size.height + r) continue;
+    for (var row = 0; row * r * 1.5 <= size.height + r; row++) {
+      final y = row * r * 1.5;
       for (var col = 0; col * w <= size.width + w; col++) {
         final x = col * w + (row.isOdd ? w / 2 : 0);
         final strength = header ? x / size.width - 0.35 : (y / size.height - 0.5).abs() * 2 - 0.35;
         if (strength <= 0) continue;
-        paint.color = AppColors.gold.withValues(alpha: math.min(1, (foot ? 0.13 : header ? 0.28 : 0.16) * strength));
+        paint.color = AppColors.gold.withValues(alpha: math.min(1, (header ? 0.28 : 0.16) * strength));
         final path = Path();
         for (var i = 0; i < 6; i++) {
           final a = math.pi / 180 * (60 * i - 30);
@@ -86,7 +79,7 @@ class HoneycombPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(HoneycombPainter oldDelegate) => oldDelegate.header != header || oldDelegate.seed != seed || oldDelegate.drop != drop;
+  bool shouldRepaint(HoneycombPainter oldDelegate) => oldDelegate.header != header || oldDelegate.seed != seed;
 }
 
 /// `AppBar.flexibleSpace` for every screen's top bar.

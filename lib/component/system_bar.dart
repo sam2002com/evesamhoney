@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../theme/app_theme.dart';
-import 'honeycomb.dart';
 
 /// How many mounted screens want to run under the phone's navigation area.
 final _fullBleed = ValueNotifier<int>(0);
@@ -60,12 +59,6 @@ class GreenSystemBar extends StatelessWidget {
             child: ColoredBox(
               color: AppColors.barGreen,
               child: Stack(children: [
-                Positioned(
-                    left: 0,
-                    right: 0,
-                    bottom: 0,
-                    height: bottom,
-                    child: const CustomPaint(painter: HoneycombPainter(header: true, drop: 0))),
                 Positioned.fill(
                   bottom: bottom,
                   child: MediaQuery.removePadding(context: context, removeBottom: !full, child: child!),
