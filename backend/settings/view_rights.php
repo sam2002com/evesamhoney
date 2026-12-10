@@ -1,3 +1,6 @@
+<?php
+if ((string)@$_REQUEST['do'] === 'view') { $accessKind = 'right'; include(__DIR__ . '/access_pages.php'); return; }
+?>
 
 <section class="wrapper">
 	
@@ -12,28 +15,7 @@
 	   them already was. */
 	if(!rights_admin_ok("Rights settings")){ return; }
 
-	/* A "phantom" right is only an entry: no menu item or page leads to its act,
-	   so granting it changes nothing a user can see. Found by reading the source,
-	   so a link assembled at run time would not be seen. */
-	if(!function_exists("right_is_phantom")){
-		function right_is_phantom($act)
-		{
-			static $src = null;
-			if($src===null){
-				$src = array();
-				foreach(array_merge(array("dashboard.php"), glob("settings/*.php"), glob("include/*.php")) as $f){
-					$src[$f] = file_get_contents($f);
-				}
-			}
-			$q = preg_quote((string)$act, "/");
-			$page = preg_match('/case\s+"'.$q.'"\s*:.*?include\(\'([^\']+)\'\)/s', $src["dashboard.php"], $m) ? $m[1] : "";
-			if($page==="" || !is_file($page)){ return true; }
-			foreach($src as $f=>$code){
-				if($f!==$page && preg_match('/act='.$q.'(?![a-z0-9\-])/', $code)){ return false; }
-			}
-			return true;
-		}
-	}
+	require_once(__DIR__ . '/right_phantom.php');
 
  	if(@$_REQUEST['do'] == 'del')
 	{
@@ -275,9 +257,9 @@
 			}
 			 
 		?>
-          <tr data-expanded="true"<?php $phantom = right_is_phantom($rights[3]); if($phantom){ echo ' class="um-phantom"'; } ?>>
+          <tr data-expanded="true"<?php $phantom = right_is_phantom($rights[3]); ?> class="um-open<?php if($phantom){ echo ' um-phantom'; } ?>" data-href="<?php echo 'home.php?' . encryptGET("act=view-rights&do=view&id=" . (int)$rights[0]); ?>">
 			<td> <?php echo $disptitle; ?> </td>
-            <td><?php echo $rights[2]; ?></td>
+            <td><a href="<?php echo 'home.php?' . encryptGET("act=view-rights&do=view&id=" . (int)$rights[0]); ?>"><b><?php echo $rights[2]; ?></b></a></td>
 			<td  ><?php echo $rights[3]; ?><?php if($phantom){ echo ' <span class="um-phantom-chip">Phantom</span>'; } ?></td> 
             <td  class="mobile_h_col"><?php echo $rights[5]; ?></td>  
 			 

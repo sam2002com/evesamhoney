@@ -1,3 +1,6 @@
+<?php
+if ((string)@$_REQUEST['do'] === 'view') { $accessKind = 'role'; include(__DIR__ . '/access_pages.php'); return; }
+?>
 <role class="wrapper">
 	
 <div class="gallery">
@@ -320,9 +323,9 @@
 			$section=fetchValue_query("select section from users_sections where id='$users_roles[4]'","0");
 			 
 		?>
-          <tr data-expanded="true"   >
+          <tr data-expanded="true" class="um-open" data-href="<?php echo 'home.php?' . encryptGET("act=view-roles&do=view&id=" . (int)$users_roles[0]); ?>">
 		  	<td><?php echo ($x+$start); ?></td>
-            <td><?php echo $users_roles[2]; ?></td> 
+            <td><a href="<?php echo 'home.php?' . encryptGET("act=view-roles&do=view&id=" . (int)$users_roles[0]); ?>"><b><?php echo $users_roles[2]; ?></b></a></td>
 			<td><?php echo @$section; ?></td> 
 			<td><?php echo $users_count; ?></td>     
 			 <td>

@@ -1,3 +1,6 @@
+<?php
+if ((string)@$_REQUEST['do'] === 'view') { $accessKind = 'faq'; include(__DIR__ . '/access_pages.php'); return; }
+?>
 <section class="wrapper">
 
 <div class="gallery">
@@ -185,11 +188,11 @@
 		<?php foreach($rows as $r){
 			$live = (string)$r[6]==="1";
 		?>
-			<tr <?php if(!$live){ echo 'style="opacity:0.55"'; } ?>>
+			<tr class="um-open" data-href="<?php echo 'home.php?' . encryptGET("act=view-faq&do=view&id=" . (int)$r[0]); ?>" <?php if(!$live){ echo 'style="opacity:0.55"'; } ?>>
 				<td><?php echo (int)$r[5]; ?></td>
 				<td><?php echo $r[4]==="staff" ? "Staff" : "Farmers"; ?></td>
 				<td><?php echo htmlspecialchars($r[1]); ?></td>
-				<td><?php echo htmlspecialchars($r[2]); ?></td>
+				<td><a href="<?php echo 'home.php?' . encryptGET("act=view-faq&do=view&id=" . (int)$r[0]); ?>"><b><?php echo htmlspecialchars($r[2]); ?></b></a></td>
 				<td class="mobile_h_col"><?php echo htmlspecialchars(mb_substr((string)$r[3],0,90)); ?><?php echo mb_strlen((string)$r[3])>90?"...":""; ?></td>
 				<td style="white-space:nowrap;">
 					<a href="home.php?<?php echo encryptGET("act=view-faq&do=edit&id=".$r[0]); ?>"><i class="fa fa-edit zoomicon"> Edit</i></a> |

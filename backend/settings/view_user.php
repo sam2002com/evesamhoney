@@ -1,3 +1,6 @@
+<?php
+if ((string)@$_REQUEST['do'] === 'view') { $accessKind = 'user'; include(__DIR__ . '/access_pages.php'); return; }
+?>
 <section class="wrapper">
 	
 <div class="gallery">
@@ -446,12 +449,8 @@
 				$phone=$user[3];
 			 
 		?>
-          <tr data-expanded="true"  >
-		  	<?php if($_SESSION['roleid']=="1"){?>
-            	<td><a href="home.php?<?php echo encryptGET("act=view-user&do=rights&id=".$user[0]); ?>"><?php echo $names; ?></a></td>
-			<?php } else {?>
-				<td> <?php echo $names; ?> </td>
-			<?php } ?>
+          <tr data-expanded="true" class="um-open" data-href="<?php echo 'home.php?' . encryptGET("act=view-user&do=view&id=" . (int)$user[0]); ?>">
+				<td><a href="<?php echo 'home.php?' . encryptGET("act=view-user&do=view&id=" . (int)$user[0]); ?>"><?php echo $names; ?></a></td>
             <td  class="mobile_h_col"><?php echo $user[5]; ?></td>
             <td  class="mobile_h_col"><?php echo $phone; ?></td> 
             <td><?php echo $role; ?></td>
@@ -539,8 +538,8 @@
 			 
 			 	 
 		?>
-          <tr data-expanded="true" >
-            <td><strike style='color:red'><font color='#A19999'><?php echo $names; ?></font></strike></td>
+          <tr data-expanded="true" class="um-open" data-href="<?php echo 'home.php?' . encryptGET("act=view-user&do=view&id=" . (int)$user[0]); ?>">
+            <td><a href="<?php echo 'home.php?' . encryptGET("act=view-user&do=view&id=" . (int)$user[0]); ?>"><strike style='color:red'><font color='#A19999'><?php echo $names; ?></font></strike></a></td>
             <td class="mobile_h_col"><strike style='color:red'><font color='#A19999'><?php echo $user[5]; ?></font></strike></td>
             <td class="mobile_h_col"><strike style='color:red'><font color='#A19999'><?php echo $phone; ?></font></strike></td> 
             <td><strike style='color:red'><font color='#A19999'><?php echo $role; ?></font></strike></td>

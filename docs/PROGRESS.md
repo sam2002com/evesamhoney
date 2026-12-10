@@ -111,6 +111,14 @@ Rebuilt settings/home.php; role-based cards in include/ehms/dashboard_cards.php 
 - `settings/setting_pages.php`: details pages for company (branches, contacts), contact and lifecycle stage (hives at the stage), with shared lists for company and contacts; payment method details gained a summary card. Fixed the Add Contacts function list and redirect.
 - Tests: contact edit/delete and refusals on a temporary local contact; company, stage and payment pages viewed with temporary records (removed). Not submitted: company, stage, payment and add-contact forms.
 
+## Users Management details pages (web admin)
+
+- `settings/access_pages.php`: details pages for users, rights, roles, sections and FAQ, opened from the list rows (`do=view`). Editing stays on the existing screens.
+- `settings/right_phantom.php`: phantom-right check shared with the rights list.
+- Sections: delete-by-link removed (now a token-checked POST, blocked while in use); staff count reads `client`.
+- Tested locally: lists and details render without PHP errors; user suspend, FAQ hide/delete, bad token, section delete. Not tested: Edit/Rights links, activate/deactivate, role/right delete, tabs.
+- Open: legacy Users Management edit screens build SQL from input (fix before production).
+
 ## Next task
 Run docs/DEVICE_TEST_PHASE5.md on a device (Phase 5 gate), run Release 1 acceptance AC-01..04,06,07 with evidence, obtain approval before commercial release; then Phase 7.
 Assumptions to confirm: supervisors = administrator accounts; escalation after 3 days overdue; SMS/push providers undecided (email is opt-in via EHMS_NOTIFY_EMAIL=1); the template sendSMS has legacy hard-coded credentials and is deliberately NOT used.

@@ -1,3 +1,6 @@
+<?php
+if ((string)@$_REQUEST['do'] === 'view') { $accessKind = 'section'; include(__DIR__ . '/access_pages.php'); return; }
+?>
 <section class="wrapper">
 	
 <div class="gallery">
@@ -7,35 +10,7 @@
 	<?php
 	 
 	$entity_type= "users_sections"; 
-	if(@$_REQUEST['do'] == 'del')
-	{
-		$id = @$_REQUEST['id'];	
-		$dup=fetchValue_query("select count(1) from users where sectionid='$id'  ","0"); 
-
-		if(@$dup=="0" || @$dup=="" )
-		{	
-			$rs_update = fetchValue_query("delete from users_sections where id='$id' ","");
-			?>
-				<script language="javascript">
-					alert("This section has been deleted");
-					document.location="home.php?act=view-sections";
-				</script>
-			<?php
-			exit;
-		}else
-		{
-			?>
-				<script language="javascript">
-					alert("This section has users attached, remove all attachment first");
-					document.location="home.php?act=view-section";
-				</script>
-			<?php
-			exit;
-		}
-		header("location:home.php?act=view-sections");	
-		exit;	
-	}  
-	else if(@$_REQUEST['do'] == 'edit')
+	if(@$_REQUEST['do'] == 'edit')
 	{
 		$id = @$_REQUEST['id'];
 		$rs_users_sections = fetchValue_array("select * from users_sections where id='$id' ");
@@ -185,16 +160,16 @@
 			{
 				$color="#FFFFFF";
 			} 
-			$users_count=fetchValue_query("select count(1) from users where sectionid='$users_sections[0]'","0");
+			$users_count=fetchValue_query("select count(1) from client where sectionid='$users_sections[0]'","0");
 			$attachments=str_replace("\n","<br />", $users_sections[2]);
 			 
 		?>
-          <tr data-expanded="true"   >
+          <tr data-expanded="true" class="um-open" data-href="<?php echo 'home.php?' . encryptGET("act=view-section&do=view&id=" . (int)$users_sections[0]); ?>">
 		  	<td><?php echo ($x+$start); ?></td>
-            <td><?php echo $users_sections[1]; ?></td> 
+            <td><a href="<?php echo 'home.php?' . encryptGET("act=view-section&do=view&id=" . (int)$users_sections[0]); ?>"><b><?php echo $users_sections[1]; ?></b></a></td>
 			<td><?php echo $users_sections[2]; ?></td> 
 			<td><?php echo $users_count; ?></td>     
-			 <td><a href="home.php?act=view-section&do=edit&id=<?php echo $users_sections[0]; ?>"><i class="fa fa-edit zoomicon "> Edit</i></a> | <a href="home.php?act=view-section&do=del&id=<?php echo $users_sections[0]; ?>" onclick="return confirm('Are you sure you want to delete?')"><i class="fa fa-remove zoomicon " style="color:#FF0000"> Delete</i></a></td>
+			 <td><a href="<?php echo 'home.php?' . encryptGET("act=view-section&do=view&id=" . (int)$users_sections[0]); ?>"><i class="fa fa-eye"></i> View</a></td>
                              
           </tr>
 		  <?php
