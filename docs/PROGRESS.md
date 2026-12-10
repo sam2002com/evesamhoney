@@ -92,6 +92,11 @@ Rebuilt settings/home.php; role-based cards in include/ehms/dashboard_cards.php 
 - Tests: page screenshots on local XAMPP and syntax checks. No forms submitted; complaint detail pages not viewed (no local complaints).
 - Open: phantom rights `view-settings`, `view-disabled-client`, `view-client-staff-details`; `honey-reports` right saved twice locally; old phone image on the complaint list filter; legacy "Select a branch" header menu; old company name in database company data.
 
+## Web details pages (Honey menu) - 2026-12-10
+- `settings/honey_profile.php`: one details page for farmer, farm, apiary, beehive and harvest (`?act=view-*&do=view&id=`): edit, add child record, activate/deactivate (audited), delete when nothing is linked, next hive stage, linked records. List rows and lifecycle monitor hive names open it. FR-02..05.
+- Tests: add farm/apiary/hive/harvest, stage moves, edit and status actions on temporary local records (removed after). Not tested: tab/form clicks in a browser, photo upload, monitor link.
+- Open: web "Move to next stage" uses `honey_advance` (no lifecycle events, unlike the app); deleting a harvest does not move the hive back.
+
 ## Next task
 Run docs/DEVICE_TEST_PHASE5.md on a device (Phase 5 gate), run Release 1 acceptance AC-01..04,06,07 with evidence, obtain approval before commercial release; then Phase 7.
 Assumptions to confirm: supervisors = administrator accounts; escalation after 3 days overdue; SMS/push providers undecided (email is opt-in via EHMS_NOTIFY_EMAIL=1); the template sendSMS has legacy hard-coded credentials and is deliberately NOT used.
