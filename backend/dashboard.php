@@ -78,7 +78,7 @@ if(@$title=="")
 <link href="css/style.css?<?php echo "r=".time();?>" rel='stylesheet' type='text/css' />
 <link href="css/style-responsive.css" rel="stylesheet"/>
 <link href="css/staff_theme.css?v=4" rel="stylesheet"/>
-<link href="css/user_mgmt.css?v=17" rel="stylesheet"/>
+<link href="css/user_mgmt.css?v=18" rel="stylesheet"/>
 <!--<link href='//fonts.googleapis.com/css?family=Roboto:400,100,100italic,300,300italic,400italic,500,500italic,700,700italic,900,900italic' rel='stylesheet' type='text/css'>-->
 <link rel="stylesheet" href="css/font.css" type="text/css"/>
 <link href="css/font-awesome.css" rel="stylesheet"> 
@@ -505,7 +505,7 @@ if(@$_REQUEST['act'] =='dashboard')
 {
 	//<!Settings Settings-System settings-settings-10 !>
 	$settings="active";
-}else if(@$_REQUEST['act'] =='honey-reports')
+}else if(@$_REQUEST['act'] =='honey-reports' || strpos((string)@$_REQUEST['act'], 'report-') === 0)
 {
 	//<!Settings Reports-Honey Reports-reports-1 !>
 	$reports="active";
@@ -627,14 +627,27 @@ else
                 </li>
 			<?php
 			}
-			if(is_allowed("honey-reports")==true)
+			if(is_allowed("honey-reports")==true || is_allowed("commercial-reports")==true)
 			{
 			?>
-				<li>
-                    <a class="<?php echo @$reports; ?>" href="home.php?<?php echo encryptGET("act=honey-reports"); ?>">
+				<li class="sub-menu">
+                    <a class="<?php echo @$reports; ?>" href="javascript:;">
                         <i class="fa fa-bar-chart"></i>
                         <span>Reports</span>
                     </a>
+                    <ul class="sub">
+						<?php if(is_allowed("honey-reports")==true) { ?><li class="<?php echo @$_GET['act']=='honey-reports' ? 'active' : ''; ?>"><a href="home.php?<?php echo encryptGET("act=honey-reports"); ?>"><i class="fa fa-arrow-circle-right" aria-hidden="true"></i>Overview</a></li><?php } ?>
+						<?php if(is_allowed("honey-reports")==true) { ?><li class="<?php echo @$_GET['act']=='report-farmers' ? 'active' : ''; ?>"><a href="home.php?<?php echo encryptGET("act=report-farmers"); ?>"><i class="fa fa-arrow-circle-right" aria-hidden="true"></i>Farmer production</a></li><?php } ?>
+						<?php if(is_allowed("honey-reports")==true) { ?><li class="<?php echo @$_GET['act']=='report-farms' ? 'active' : ''; ?>"><a href="home.php?<?php echo encryptGET("act=report-farms"); ?>"><i class="fa fa-arrow-circle-right" aria-hidden="true"></i>Farm productivity</a></li><?php } ?>
+						<?php if(is_allowed("honey-reports")==true) { ?><li class="<?php echo @$_GET['act']=='report-apiaries' ? 'active' : ''; ?>"><a href="home.php?<?php echo encryptGET("act=report-apiaries"); ?>"><i class="fa fa-arrow-circle-right" aria-hidden="true"></i>Apiary occupancy</a></li><?php } ?>
+						<?php if(is_allowed("honey-reports")==true) { ?><li class="<?php echo @$_GET['act']=='report-hives' ? 'active' : ''; ?>"><a href="home.php?<?php echo encryptGET("act=report-hives"); ?>"><i class="fa fa-arrow-circle-right" aria-hidden="true"></i>Hive register</a></li><?php } ?>
+						<?php if(is_allowed("honey-reports")==true) { ?><li class="<?php echo @$_GET['act']=='report-production' ? 'active' : ''; ?>"><a href="home.php?<?php echo encryptGET("act=report-production"); ?>"><i class="fa fa-arrow-circle-right" aria-hidden="true"></i>Honey production</a></li><?php } ?>
+						<?php if(is_allowed("honey-reports")==true) { ?><li class="<?php echo @$_GET['act']=='report-lifecycle' ? 'active' : ''; ?>"><a href="home.php?<?php echo encryptGET("act=report-lifecycle"); ?>"><i class="fa fa-arrow-circle-right" aria-hidden="true"></i>Colonisation</a></li><?php } ?>
+						<?php if(is_allowed("honey-reports")==true) { ?><li class="<?php echo @$_GET['act']=='report-comb' ? 'active' : ''; ?>"><a href="home.php?<?php echo encryptGET("act=report-comb"); ?>"><i class="fa fa-arrow-circle-right" aria-hidden="true"></i>Comb retention</a></li><?php } ?>
+						<?php if(is_allowed("honey-reports")==true) { ?><li class="<?php echo @$_GET['act']=='report-overdue' ? 'active' : ''; ?>"><a href="home.php?<?php echo encryptGET("act=report-overdue"); ?>"><i class="fa fa-arrow-circle-right" aria-hidden="true"></i>Overdue tasks</a></li><?php } ?>
+						<?php if(is_allowed("honey-reports")==true) { ?><li class="<?php echo @$_GET['act']=='report-forecast' ? 'active' : ''; ?>"><a href="home.php?<?php echo encryptGET("act=report-forecast"); ?>"><i class="fa fa-arrow-circle-right" aria-hidden="true"></i>Forecast vs actual</a></li><?php } ?>
+						<?php if(is_allowed("commercial-reports")==true) { ?><li class="<?php echo @$_GET['act']=='report-commercial' ? 'active' : ''; ?>"><a href="home.php?<?php echo encryptGET("act=report-commercial"); ?>"><i class="fa fa-arrow-circle-right" aria-hidden="true"></i>Stock and sales</a></li><?php } ?>
+                    </ul>
                 </li>
 			<?php
 			}
@@ -897,7 +910,17 @@ case "payment-method-details":
 					 include('settings/honey_lifecycle.php');
 					 break;
 				case "honey-reports":
-					 include('settings/honey_reports.php');
+				case "report-farmers":
+				case "report-farms":
+				case "report-apiaries":
+				case "report-hives":
+				case "report-production":
+				case "report-lifecycle":
+				case "report-comb":
+				case "report-overdue":
+				case "report-forecast":
+				case "report-commercial":
+					 include('settings/report_pages.php');
 					 break;
 				default:
 					include('settings/home.php');

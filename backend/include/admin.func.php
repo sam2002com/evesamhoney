@@ -30,6 +30,14 @@ function is_allowed($act){
 	   the decision away from whoever ticked the boxes: granting "View Tour
 	   Guide" did nothing, and granting "View Conductor" granted both. The
 	   details page still follows its list. */
+	/* Report pages answer to the two report rights. */
+	if($act=="report-commercial")
+	{
+		$act="commercial-reports";
+	}else if(strpos((string)$act, "report-")===0)
+	{
+		$act="honey-reports";
+	}
 	if($act=="client-host-details")
 	{
 		$act="view-client-host";

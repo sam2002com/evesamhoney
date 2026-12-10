@@ -57,7 +57,7 @@ foreach (explode("\n", $src) as $line) {
 
 /* Not arrow-style menu items, so the reader above cannot see them. */
 $menu["Users Management"]["add-user"] = "Add User";
-$menu["Reports"] = array("honey-reports" => "Honey Reports");
+$menu["Reports"] = array("honey-reports" => "Honey Reports", "commercial-reports" => "Stock and Sales Reports");
 
 /* ---------------------------------------------------------------------------
    Rights.

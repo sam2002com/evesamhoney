@@ -119,6 +119,13 @@ Rebuilt settings/home.php; role-based cards in include/ehms/dashboard_cards.php 
 - Tested locally: lists and details render without PHP errors; user suspend, FAQ hide/delete, bad token, section delete. Not tested: Edit/Rights links, activate/deactivate, role/right delete, tabs.
 - Open: legacy Users Management edit screens build SQL from input (fix before production).
 
+## Reports menu (web admin, FR-21)
+
+- `settings/report_pages.php` replaces `honey_reports.php`: Overview plus Farmer, Farm, Apiary, Hive, Production, Colonisation, Comb retention, Overdue tasks, Forecast and Stock/sales pages, built on the `include/ehms` report library. Rows open details pages; CSV/XLSX/PDF export (audited) and print.
+- Report pages use right `honey-reports`; stock/sales uses the new `commercial-reports` (seeded locally, no role has it yet).
+- Tested: backend suite 174 passed; list pages, exports and most details pages locally. Not tested: overdue/forecast/commercial details, print, non-director sign-in.
+- Open: web Harvests screen and home dashboard use legacy `honey_harvest`; app and reports use `harvest`. Move the web onto `harvest`.
+
 ## Next task
 Run docs/DEVICE_TEST_PHASE5.md on a device (Phase 5 gate), run Release 1 acceptance AC-01..04,06,07 with evidence, obtain approval before commercial release; then Phase 7.
 Assumptions to confirm: supervisors = administrator accounts; escalation after 3 days overdue; SMS/push providers undecided (email is opt-in via EHMS_NOTIFY_EMAIL=1); the template sendSMS has legacy hard-coded credentials and is deliberately NOT used.

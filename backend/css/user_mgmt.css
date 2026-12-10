@@ -187,3 +187,30 @@
 .um .cp-form{padding:24px;overflow:hidden}
 .um .cp-form form{margin:0;background:none;border:0;box-shadow:none;padding:0}
 .um .cp-form textarea,.um .cp-form select,.um .cp-form input[type=file]{width:100%;max-width:100%;border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:#fff}
+
+.um .rp-head{display:flex;flex-wrap:wrap;gap:16px;align-items:center;padding:20px 24px}
+.um .rp-head h1{margin:0 0 2px}
+.um .rp-icon{width:56px;height:56px;border-radius:14px;background:var(--tint);color:var(--honey);display:flex;align-items:center;justify-content:center;font-size:24px}
+.um .rp-filter{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end;padding:14px 20px}
+.um .rp-filter label{margin:0;font-size:12px;color:var(--muted)}
+.um .rp-block{overflow:hidden}
+.um .rp-block h3{padding:18px 18px 0}
+.um .rp-table .rp-n{text-align:right}
+.um .rp-table tfoot td{font-weight:700;background:#faf6ec}
+.um .rp-table tr.um-open{cursor:pointer}
+.um .rp-table tr.um-open:hover td{background:#fdf8ee}
+.um .rp-basis{color:var(--muted);font-size:12px}
+.um .rp-pager{display:flex;justify-content:space-between;padding:12px 18px;border-top:1px solid var(--line)}
+.um .rp-switch{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:18px}
+.um .rp-switch a{padding:8px 14px;border-radius:20px;background:#fff;border:1px solid var(--line);color:var(--muted);font-weight:600}
+.um .rp-switch a.on{background:var(--honey);border-color:var(--honey);color:#fff}
+.um .rp-links{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:18px;margin-bottom:18px}
+.um .rp-links a{margin:0;padding:18px 20px;display:block}
+.um .rp-links a:hover{border-color:var(--honey);text-decoration:none}
+.um .rp-links i{font-size:20px;color:var(--honey)}
+.um .rp-links b{display:block;margin:8px 0 4px;color:var(--ink)}
+.um .rp-links span{color:var(--muted);font-size:12px}
+.um .rp-facts{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:14px}
+.um .rp-facts span{display:block;font-size:12px;color:var(--muted)}
+.um .rp-facts b{color:var(--ink)}
+@media print{header,aside,.footer,.um .rp-filter,.um .rp-links,.um .rp-switch,.um .fp-actions,.um .fp-back,.um .rp-pager{display:none!important}#main-content{margin-left:0!important}.um .fp{padding:0!important;max-width:none}}
