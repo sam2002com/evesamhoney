@@ -263,7 +263,7 @@ class _MotionLogoState extends State<MotionLogo>
     final Widget revealed = ShaderMask(
       blendMode: BlendMode.dstIn,
       shaderCallback: (Rect bounds) {
-        final double edge = (reveal * 1.25).clamp(0.0, 1.0);
+        final double edge = reveal * 1.25; // past 1 so nothing stays faded
         return LinearGradient(
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,

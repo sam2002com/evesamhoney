@@ -148,6 +148,12 @@ Rebuilt settings/home.php; role-based cards in include/ehms/dashboard_cards.php 
 - `lib/component/app_tile.dart`: card row used on all list and detail screens; new login and account layouts.
 - Tested: Flutter tests (3); login, farmer list and harvest detail checked in test renders. Not tested: other screens visually, or on a device.
 
+## App splash screen redesigned
+
+- `lib/component/splash_view.dart`: gradient, honeycomb, logo, name, tagline and loading bar; start-up logic in `main.dart` unchanged.
+- `motion_logo.dart`: the reveal no longer leaves the bottom of the logo faded.
+- Tested: Flutter tests (3); checked in a test render, not on a device.
+
 ## Next task
 Run docs/DEVICE_TEST_PHASE5.md on a device (Phase 5 gate), run Release 1 acceptance AC-01..04,06,07 with evidence, obtain approval before commercial release; then Phase 7.
 Assumptions to confirm: supervisors = administrator accounts; escalation after 3 days overdue; SMS/push providers undecided (email is opt-in via EHMS_NOTIFY_EMAIL=1); the template sendSMS has legacy hard-coded credentials and is deliberately NOT used.

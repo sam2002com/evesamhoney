@@ -6,10 +6,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter/services.dart';
 
-import 'component/loading.dart';
 import 'config.dart';
 import 'theme/app_theme.dart';
-import 'component/motion_logo.dart';
+import 'component/splash_view.dart';
 import 'httpclient.dart';
 import 'localization/app_language_controller.dart';
 import 'api/api_client.dart';
@@ -229,32 +228,8 @@ class SplashScreenState extends State<splash> {
       statusBarIconBrightness: Brightness.light,
       statusBarBrightness: Brightness.light,
     ));
-    // Only what the splash looks like changes here. _initializeApp and every
-    // route it takes are untouched: the emblem plays while that work runs and
-    // gets out of the way the moment it finishes.
-    return Container(
-      color: Globals.swatchColor,
-      child: Column(
-        children: [
-          Expanded(
-            child: Center(
-                child:  Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    const MotionLogo(size: 260),
-                    SizedBox(height: 24,),
-                    LoadingAnimation(30)
-                  ],
-                )
-            ),
-          ),
-          SizedBox(
-            child: Image.asset( 'assets/images/samware_powered.png'),
-            height: 100,
-          ),
-        ],
-      ),
-    );
+    // Only the look lives in SplashView; _initializeApp decides where to go.
+    return const SplashView();
   }
 
   Future <String> profile_check_imei() async {
