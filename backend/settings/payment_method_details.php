@@ -75,6 +75,7 @@ $paypal_fields=array('client_id'=>'Client ID','client_secret'=>'Client secret','
 ?>
 <company class="wrapper"><div class="gallery"><h2 class="w3ls_head"><?php echo $is_new?'ADD PAYMENT METHOD':'PAYMENT METHOD DETAILS'; ?></h2><div class="gallery-grids"><div class="panel-body"><div class="form">
 <div class="form-group"><div class="col-lg-2"><button class="btn btn-primary" type="button" onclick="document.location='home.php?<?php echo encryptGET('act=view-payment-methods'); ?>'">Back</button></div></div><br /><p>&nbsp;</p>
+<?php if(!$is_new){ ?><div class="fp-card fp-hero"><div class="fp-cover"></div><div class="fp-id"><span class="fp-avatar"><i class="fa fa-credit-card"></i></span><div class="fp-name"><h1><?php echo $payment_h($method['display_name']); ?> <span class="fp-badge<?php echo (int)$method['is_active']===1?'':' fp-off'; ?>"><?php echo (int)$method['is_active']===1?'Active':'Inactive'; ?></span></h1><p><?php echo $payment_h($method['method_code'].' · '.ucfirst($method['provider']).' · '.ucfirst($method['environment']).' · Updated '.$method['updated_at']); ?></p></div></div></div><?php } ?>
 <?php if($error!==''){ ?><div class="alert alert-danger"><?php echo $payment_h($error); ?></div><?php } ?>
 <?php if($saved_message!==''){ ?><div class="alert alert-success"><?php echo $payment_h($saved_message); ?></div><?php } ?>
 <form class="cmxform form-horizontal" method="post" action="">

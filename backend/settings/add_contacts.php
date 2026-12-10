@@ -30,7 +30,7 @@
 							?>
 							<script language="javascript">
 								alert("New contacts added");
-								document.location="home.php?<?php encryptGET("act=view-contacts"); ?>";
+								document.location="home.php?<?php echo encryptGET("act=view-contacts"); ?>";
 							</script>
 							<?php 
 							exit;
@@ -104,11 +104,11 @@
 						<div class="col-lg-6">
 							<select class=" form-control" id="function" name="function" >  
 							 	<?php 
-								$str_data=fetchValue_array("select value from settings where settings='contact_function'");
+								$str_data=fetchValue_query("select value from settings where settings='contact_function'",0);
 								$rs_functions=json_decode($str_data,true);
 								foreach($rs_functions as $function){ 
 								?>   
-									<option value="<?php echo $function[0]; ?>" ><?php echo $function[0]; ?></option>  
+									<option value="<?php echo $function; ?>" ><?php echo $function; ?></option>  
 							 	<?php
 								}
 							 	?>

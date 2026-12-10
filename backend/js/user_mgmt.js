@@ -145,6 +145,14 @@ jQuery(function ($) {
 	head.find('h1').text(page[0]);
 	head.find('p').text(page[1]);
 	wrap.prepend(head);
+	if (wrap.find('.fp-hero').length) {
+		wrap.find('button').filter(function () { return $.trim($(this).text()) === 'Back'; }).first().each(function () {
+			var b = $(this), column = b.parent('[class*="col-"]');
+			b.attr('class', 'fp-back').prepend('<i class="fa fa-arrow-left"></i> ').prependTo(wrap);
+			if (!column.children().length) { column.remove(); }
+		});
+		head.remove();
+	}
 
 	/* A page may name its own screen and supply the header button. */
 	wrap.find('.um-page-title').each(function () { head.find('h1').text($(this).data('title')); });
@@ -170,7 +178,7 @@ jQuery(function ($) {
 		head.find('h1').text($.trim($(this).text()));
 		$(this).hide();
 	});
-	wrap.find('button').filter(function () { return $.trim($(this).text()) === 'Back'; }).first().each(function () {
+	wrap.find('button').not('.fp-back').filter(function () { return $.trim($(this).text()) === 'Back'; }).first().each(function () {
 		var b = $(this), column = b.parent('[class*="col-"]');
 		b.removeClass('btn-primary').addClass('btn-default').prepend('<i class="fa fa-arrow-left"></i> ').appendTo(head.find('.um-actions'));
 		if (!column.children().length) { column.remove(); }

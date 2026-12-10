@@ -177,6 +177,9 @@
 .um .cp-info dt{font-size:12px;font-weight:600;text-transform:uppercase;color:var(--muted);margin-bottom:4px}
 .um .cp-info dd{color:var(--ink);margin:0}
 .um .cp .fp-id{padding-bottom:20px}
+.um .panel-body>.form>.fp-hero{margin-top:0}
+.um .panel-body .fp-hero .fp-id{padding-bottom:20px}
+.um button.fp-back{background:none;border:0;padding:0}
 .um .cp h3{margin:0 0 14px;font-size:15px;font-weight:700;color:var(--ink)}
 .um .cp .fp-tabs{padding:16px 18px 12px}
 .um .cp .fp-tabs h3{margin:0}

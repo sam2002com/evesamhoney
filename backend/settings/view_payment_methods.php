@@ -43,7 +43,7 @@ if($counts>$start+$max){
 			<thead><tr><th data-breakpoints="xs">Index</th><th>Method</th><th>Code</th><th>Provider</th><th>Environment</th><th>Status</th><th>Updated</th><th>Action</th></tr></thead>
 			<tbody>
 			<?php $x=0; foreach($rows as $row){ $x++; $details='home.php?'.encryptGET('act=payment-method-details&id='.(int)$row[0]); ?>
-			<tr data-expanded="true">
+			<tr data-expanded="true" class="um-open" data-href="<?php echo $details; ?>">
 				<td><?php echo $start+$x; ?></td>
 				<td><a href="<?php echo $details; ?>"><?php echo $payment_h($row[2]); ?></a></td>
 				<td><?php echo $payment_h($row[1]); ?></td><td><?php echo $payment_h($row[3]); ?></td><td><?php echo $payment_h(ucfirst($row[4])); ?></td>

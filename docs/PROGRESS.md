@@ -107,6 +107,10 @@ Rebuilt settings/home.php; role-based cards in include/ehms/dashboard_cards.php 
 - Tests: screenshots of the new list, a new ticket, its forward form and a closed ticket on a temporary local ticket (removed). Not viewed: in progress, resolved, disregarded, pending, chat. No forms submitted.
 - Open (before production): legacy complaint workflow builds SQL from request input and has no CSRF protection.
 
+## Web details pages (Settings menu) - 2026-12-10
+- `settings/setting_pages.php`: details pages for company (branches, contacts), contact and lifecycle stage (hives at the stage), with shared lists for company and contacts; payment method details gained a summary card. Fixed the Add Contacts function list and redirect.
+- Tests: contact edit/delete and refusals on a temporary local contact; company, stage and payment pages viewed with temporary records (removed). Not submitted: company, stage, payment and add-contact forms.
+
 ## Next task
 Run docs/DEVICE_TEST_PHASE5.md on a device (Phase 5 gate), run Release 1 acceptance AC-01..04,06,07 with evidence, obtain approval before commercial release; then Phase 7.
 Assumptions to confirm: supervisors = administrator accounts; escalation after 3 days overdue; SMS/push providers undecided (email is opt-in via EHMS_NOTIFY_EMAIL=1); the template sendSMS has legacy hard-coded credentials and is deliberately NOT used.

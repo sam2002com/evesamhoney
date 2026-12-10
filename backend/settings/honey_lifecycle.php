@@ -3,6 +3,8 @@
 require_once(dirname(__DIR__) . "/include/honey.php");
 if (!function_exists("hh")) { function hh($s) { return htmlspecialchars((string)$s, ENT_QUOTES, 'UTF-8'); } }
 
+if ((string)@$_REQUEST['do'] === 'view') { $settingList = 'honey-lifecycle'; include(__DIR__ . '/setting_pages.php'); return; }
+
 $msg = "";
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 	try {
@@ -25,8 +27,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 		<thead><tr><th>Stage</th><th>Description</th><th>Days until next step</th><th>Days if comb not intact (stage 7)</th></tr></thead>
 		<tbody>
 <?php foreach (hq("select * from lifecycle_stage order by stage_no") as $s) { $n = (int)$s['stage_no']; ?>
-			<tr>
-				<td><?php echo $n . ". " . hh($s['name']); ?></td>
+<?php $open = "home.php?" . encryptGET("act=honey-lifecycle&do=view&id=$n"); ?>
+			<tr class="um-open" data-href="<?php echo $open; ?>">
+				<td><a href="<?php echo $open; ?>"><b><?php echo $n . ". " . hh($s['name']); ?></b></a></td>
 				<td><?php echo hh($s['description']); ?></td>
 				<td><input class="form-control" type="number" min="1" name="d1[<?php echo $n; ?>]" value="<?php echo (int)$s['duration_days']; ?>"></td>
 				<td><?php if ($n === 7) { ?><input class="form-control" type="number" min="1" name="d2[7]" value="<?php echo hh($s['duration_days_alt']); ?>"><?php } ?></td>
