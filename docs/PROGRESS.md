@@ -80,6 +80,10 @@ Not yet: recall and trace screens, commercial report viewer/export screens; not 
 lib/commercial/trace_screens.dart; Trace and Recall buttons on the lot screen; cards Trace a pack and Recalls (by permission). Screens: trace by pack serial (genealogy tree and customers), lot trace both directions, recall list/detail (affected lots, blocked orders, customers, record action, close). Recalls are started from a lot with a reason.
 Not yet: commercial report viewer/export screens; not run on a device; no widget tests.
 
+## Phase 7F-5 (Flutter: commercial reports) - 2026-12-10
+lib/commercial/commercial_report_screens.dart; card 'Stock & sales reports' (creports.read). Five reports with table, totals, basis note, paging, month filter for yield and sales, CSV/Excel/PDF share for roles with creports.export. This completes the planned Phase 7 screens.
+Remaining: real-device pass (with Phase 5 device test), widget tests, owner decisions on provisional settings.
+
 ## Next task
 Run docs/DEVICE_TEST_PHASE5.md on a device (Phase 5 gate), run Release 1 acceptance AC-01..04,06,07 with evidence, obtain approval before commercial release; then Phase 7.
 Assumptions to confirm: supervisors = administrator accounts; escalation after 3 days overdue; SMS/push providers undecided (email is opt-in via EHMS_NOTIFY_EMAIL=1); the template sendSMS has legacy hard-coded credentials and is deliberately NOT used.

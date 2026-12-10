@@ -17,6 +17,7 @@ import '../commercial/commercial_screens.dart';
 import '../commercial/production_screens.dart';
 import '../commercial/sales_screens.dart';
 import '../commercial/trace_screens.dart';
+import '../commercial/commercial_report_screens.dart';
 
 const _icons = <String, IconData>{
   'person': Icons.person,
@@ -147,6 +148,9 @@ class _HoneyHomeState extends State<HoneyHome> {
             if (_can('stock', 'read'))
               _card('Stock', Icons.inventory,
                   () => _push(const StockLotListScreen())),
+            if (_can('creports', 'read'))
+              _card('Stock & sales reports', Icons.table_chart,
+                  () => _push(const CommercialReportListScreen())),
             if (_can('reports', 'read'))
               _card('Reports', Icons.bar_chart,
                   () => _push(const ReportListScreen())),
