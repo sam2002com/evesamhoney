@@ -1,0 +1,32 @@
+/* The app's honeycomb on the brand surfaces. Faded so it never sits behind busy content. */
+:root{--comb:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='34.64' height='60'%3E%3Cpath d='M17.32 0L34.64 10V30L17.32 40L0 30V10ZM17.32 40V60' fill='none' stroke='%23e0a42a' stroke-width='1.1'/%3E%3C/svg%3E")}
+
+#sidebar::after,.um .fp-cover:not([style])::after,.eh-hero::after,.um .rp-head::after,body.hero-image::before{
+	content:"";position:absolute;pointer-events:none;background-image:var(--comb)}
+
+/* Menu: rises from the foot of the sidebar. */
+#sidebar::after{left:0;right:0;bottom:0;height:45%;opacity:.2;
+	-webkit-mask-image:linear-gradient(to top,#000,transparent);mask-image:linear-gradient(to top,#000,transparent)}
+
+/* Headers: clear behind the title, building towards the right. */
+.um .fp-cover:not([style]),.eh-hero,.um .rp-head{position:relative;overflow:hidden;isolation:isolate}
+.um .fp-cover:not([style])::after,.eh-hero::after,.um .rp-head::after{inset:0;z-index:-1;
+	-webkit-mask-image:linear-gradient(to right,transparent 35%,#000);mask-image:linear-gradient(to right,transparent 35%,#000)}
+.um .fp-cover:not([style])::after{z-index:0;opacity:.6;filter:brightness(1.6)}
+.eh-hero::after{opacity:.4}
+.um .rp-head::after{opacity:.28}
+
+/* Sign in: the app's gradient, comb strongest at the top and bottom like its splash screen. */
+body.hero-image{background:linear-gradient(135deg,#2b1d0a,#6b4308 60%,#99600a) fixed!important;min-height:100vh}
+body.hero-image::before{position:fixed;inset:0;z-index:0;opacity:.2;
+	-webkit-mask-image:linear-gradient(#000,transparent 38%,transparent 62%,#000);mask-image:linear-gradient(#000,transparent 38%,transparent 62%,#000)}
+body.hero-image>*{position:relative;z-index:1}
+body.hero-image .w3layouts-main{border-radius:20px;box-shadow:0 24px 60px rgba(0,0,0,.35)}
+body.hero-image .w3layouts-main input[type=text],body.hero-image .w3layouts-main input[type=password]{border-radius:12px;border-color:#eee8dc}
+body.hero-image .w3layouts-main input[type=submit],body.hero-image .w3layouts-main button[type=submit]{background:linear-gradient(135deg,#b26a00,#7d4e08);border:0;border-radius:12px;color:#fff}
+body.hero-image .w3layouts-main a{color:#99600a}
+
+/* The record avatar overlaps the banner, so keep it on top. */
+.um .fp-id{position:relative;z-index:1}
+
+@media print{#sidebar::after,.um .fp-cover::after,.eh-hero::after,.um .rp-head::after{display:none}}

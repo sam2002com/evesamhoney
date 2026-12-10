@@ -107,7 +107,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 <?php $open = "home.php?" . encryptGET("act=$act&do=view&id=" . (int)$r['id']); ?>
 			<tr class="um-open" data-href="<?php echo $open; ?>">
 				<td><?php echo $i + 1; ?></td>
-<?php foreach ($E['columns'] as $c => $label) { $cell = hh(isset($r[$c]) ? $r[$c] : ''); echo "<td>" . ($c === array_key_first($E['columns']) ? "<a href='$open'>" . (in_array($honey_entity, array('apiary', 'beehive'), true) ? honey_thumb($honey_entity, $r) : '') . "<b>$cell</b></a>" : $cell) . "</td>"; } ?>
+<?php foreach ($E['columns'] as $c => $label) { $cell = hh(isset($r[$c]) ? $r[$c] : ''); if (($honey_entity === 'farm' && $c === 'label') || ($honey_entity === 'apiary' && $c === 'farm_label')) { $cell = county_flag(isset($r['county']) ? $r['county'] : '') . $cell; } echo "<td>" . ($c === array_key_first($E['columns']) ? "<a href='$open'>" . (in_array($honey_entity, array('apiary', 'beehive'), true) ? honey_thumb($honey_entity, $r) : '') . "<b>$cell</b></a>" : $cell) . "</td>"; } ?>
 				<td>
 					<a href="<?php echo $open; ?>"><i class="fa fa-eye"></i> View</a> |
 					<a href="home.php?<?php echo encryptGET("act=$act&do=edit&id=" . (int)$r['id']); ?>"><i class="fa fa-edit"></i> Edit</a> |

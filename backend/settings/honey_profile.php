@@ -98,14 +98,14 @@ $due = function ($days) {
 $farmTab = function ($where) use ($name) {
 	$rows = array();
 	foreach (hq("select * from farm f where $where order by county,id", array((int)$GLOBALS['rid'])) as $r) {
-		$rows[] = array($name('view-farm', $r['id'], $r['county']), hh($r['subcounty'] ?: '-'), hh($r['ward'] ?: '-'), hh($r['area'] ?: '-'));
+		$rows[] = array(county_flag($r['county']) . $name('view-farm', $r['id'], $r['county']), hh($r['subcounty'] ?: '-'), hh($r['ward'] ?: '-'), hh($r['area'] ?: '-'));
 	}
 	return array('Farms', array('County', 'Subcounty', 'Ward', 'Acres'), $rows, 'No farms yet.');
 };
 $apiaryTab = function ($where) use ($name, $rid) {
 	$rows = array();
 	foreach (hq("select a.*, f.county from apiary a join farm f on f.id=a.farmid where $where order by a.name", array($rid)) as $r) {
-		$rows[] = array(honey_thumb('apiary', $r) . $name('view-apiary', $r['id'], $r['name']), hh($r['no']), hh($r['county']));
+		$rows[] = array(honey_thumb('apiary', $r) . $name('view-apiary', $r['id'], $r['name']), hh($r['no']), county_flag($r['county']) . hh($r['county']));
 	}
 	return array('Apiaries', array('Apiary', 'Number', 'Farm'), $rows, 'No apiaries yet.');
 };
@@ -185,6 +185,11 @@ case 'beehive':
 	$stats = array(array('fa-refresh', (int)$rec['stage_no'] . '. ' . $rec['stage_name'], 'Current stage'),
 		array('fa-clock-o', $rec['stage_due'] ? $date($rec['stage_due']) : '-', $rec['days_left'] === null ? 'Next step due' : ((int)$rec['days_left'] < 0 ? abs((int)$rec['days_left']) . ' days overdue' : 'Due in ' . (int)$rec['days_left'] . ' days')));
 	break;
+}
+/* Farms and apiaries wear their county flag in place of the generic icon. */
+if ($honey_entity === 'farm' || $honey_entity === 'apiary') {
+	$flag = county_flag($rec['county'], 'width:68px;height:42px');
+	if ($flag !== '') { $avatar = $flag; }
 }
 if (isset($tabs['beehive'])) { $stats[] = array('fa-cubes', count($tabs['beehive'][2]), 'Beehives'); }
 $stats[] = array('fa-balance-scale', number_format($kg, 1) . ' kg', 'Honey harvested');

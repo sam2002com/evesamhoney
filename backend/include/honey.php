@@ -62,7 +62,7 @@ function honey_entities()
 				array('geofence_m', 'Geofence radius (m)', 'number', false),
 				array('image', 'Photo', 'image', false)),
 			'columns' => array('name' => 'Apiary', 'no' => 'No', 'farm_label' => 'Farm', 'geofence_m' => 'Geofence (m)'),
-			'list' => "select a.*, concat(fr.name,' - ',f.county) farm_label from apiary a join farm f on f.id=a.farmid join farmer fr on fr.id=f.farmerid order by a.name",
+			'list' => "select a.*, f.county, concat(fr.name,' - ',f.county) farm_label from apiary a join farm f on f.id=a.farmid join farmer fr on fr.id=f.farmerid order by a.name",
 			'label' => "select a.id, concat(a.name,' (',a.no,')') label from apiary a order by a.name"),
 		'beehive' => array('table' => 'beehive', 'title' => 'Beehives', 'singular' => 'Beehive', 'act' => 'view-beehive',
 			'fields' => array(
@@ -136,6 +136,21 @@ function honey_photo_uri($sub, $ref, $width = 0)
 	}
 	$info = @getimagesize($path);
 	return $info ? 'data:' . $info['mime'] . ';base64,' . base64_encode(file_get_contents($path)) : '';
+}
+
+/* Flag of a county from media/county ('' when there is none). Names are matched on letters only, so
+   "Murang'a" finds muranga.gif and "Taita-Taveta" finds "taita taveta.gif". */
+function county_flag($county, $style = 'width:30px;height:18px;margin-right:8px')
+{
+	static $files = null;
+	$key = function ($s) { return preg_replace('/[^a-z]/', '', strtolower((string)$s)); };
+	if ($files === null) {
+		$files = array();
+		foreach ((array)glob(dirname(__DIR__) . '/media/county/*.gif') as $f) { $files[$key(pathinfo($f, PATHINFO_FILENAME))] = basename($f); }
+	}
+	$k = $key($county);
+	if ($k === '' || !isset($files[$k])) { return ''; }
+	return '<img src="media/county/' . rawurlencode($files[$k]) . '" alt="" title="' . htmlspecialchars($county . ' County', ENT_QUOTES, 'UTF-8') . '" loading="lazy" style="object-fit:cover;border-radius:3px;box-shadow:0 0 0 1px rgba(0,0,0,.08);vertical-align:middle;' . $style . '">';
 }
 
 /* Small list picture for an apiary or beehive row. */

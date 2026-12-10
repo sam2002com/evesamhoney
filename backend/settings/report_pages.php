@@ -26,6 +26,13 @@ $wrGroups = array(
 	'lifecycle' => array('apiary' => 'Apiary', 'farm' => 'Farm', 'farmer' => 'Farmer', 'type' => 'Hive type', 'county' => 'County'),
 );
 
+/* Reports too wide to scan list only these; the details page and exports keep every field. */
+$wrListColumns = array('hives' => array('hive', 'apiary', 'farmer', 'status', 'state', 'last_inspection_on', 'overdue_tasks', 'honey_kg'));
+$slim = function ($report, $columns) use ($wrListColumns) {
+	if (!isset($wrListColumns[$report])) { return $columns; }
+	return array_values(array_filter($columns, function ($c) use ($wrListColumns, $report) { return in_array($c['key'], $wrListColumns[$report], true); }));
+};
+
 $page = (string)@$_REQUEST['act'];
 if ($page !== 'honey-reports' && !isset($wrPages[$page])) { $page = 'honey-reports'; }
 $actor = array('id' => (int)@$_SESSION['myid'], 'role' => 'management', 'farmer_id' => 0);
@@ -164,7 +171,7 @@ if ($text('do') !== 'view') {
 	}
 	$pages = max(1, (int)ceil(count($rep['rows']) / WR_PER_PAGE));
 	$p = min($pages, max(1, (int)$text('p')));
-	echo '<div class="fp-card rp-block">' . $table($rep, array_slice($rep['rows'], ($p - 1) * WR_PER_PAGE, WR_PER_PAGE), $self);
+	echo '<div class="fp-card rp-block">' . $table(array_merge($rep, array('columns' => $slim($name, $rep['columns']))), array_slice($rep['rows'], ($p - 1) * WR_PER_PAGE, WR_PER_PAGE), $self);
 	if ($pages > 1) {
 		echo '<div class="rp-pager">' . ($p > 1 ? '<a href="' . hh($url("$base&p=" . ($p - 1))) . '">&larr; Previous</a>' : '<span></span>') . '<span>Page ' . $p . ' of ' . $pages . '</span>' . ($p < $pages ? '<a href="' . hh($url("$base&p=" . ($p + 1))) . '">Next &rarr;</a>' : '<span></span>') . '</div>';
 	}
@@ -198,9 +205,9 @@ $harvests = function ($where, $params, $dated = true) use ($q, $col) {
 		join farm fm on fm.id=a.farmid join farmer f on f.id=fm.farmerid left join hive_type ty on ty.id=h.type_id where x.status='posted' and $where order by x.harvested_on desc, x.id desc limit 500", $params);
 	return array('Harvests', array($col('harvested_on', 'Date', 'date'), $col('hive', 'Hive'), $col('apiary', 'Apiary'), $col('farmer', 'Farmer'), $col('batch_no', 'Batch'), $col('honey_net_kg', 'Honey net kg', 'dec'), $col('wax_kg', 'Wax kg', 'dec'), $col('comb_condition', 'Comb')), $rows, null);
 };
-$drillReport = function ($title, $report, $extra, $slug) use ($run, $q, $childLink) {
+$drillReport = function ($title, $report, $extra, $slug) use ($run, $q, $childLink, $slim) {
 	$r = $run($report, array_merge(array_intersect_key($q, array_flip(array('from', 'to'))), $extra));
-	return array($title, $r['columns'], $r['rows'], $childLink($slug));
+	return array($title, $slim($report, $r['columns']), $r['rows'], $childLink($slug));
 };
 $hiveSubs = function ($uuid) use ($idOf, $harvests, $col, &$sub, &$open) {
 	$id = $idOf('beehive', $uuid);

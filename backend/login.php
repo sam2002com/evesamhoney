@@ -58,7 +58,8 @@ if(@$title=="")
 <link href="css/style-responsive.css" rel="stylesheet"/>
 <link href='//fonts.googleapis.com/css?family=Roboto:400,100,100italic,300,300italic,400italic,500,500italic,700,700italic,900,900italic' rel='stylesheet' type='text/css'>
 <link rel="stylesheet" href="css/font.css" type="text/css"/>
-<link href="css/font-awesome.css" rel="stylesheet"> 
+<link href="css/font-awesome.css" rel="stylesheet">
+<link href="css/honeycomb.css?v=2" rel="stylesheet"/> 
 <script src="js/jquery2.0.3.min.js"></script>
 </head>
 <body class="hero-image" >
