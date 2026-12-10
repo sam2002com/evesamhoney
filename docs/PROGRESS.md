@@ -102,6 +102,11 @@ Rebuilt settings/home.php; role-based cards in include/ehms/dashboard_cards.php 
 - Tests: edit, assign/remove, device, disable, delete and refusals on a temporary local account (removed). Not tested: password reset (sends SMS/email), app sign-in while disabled.
 - Open: app role is shown but not editable on the web; Add staff form is the legacy one.
 
+## Web complaint ticket pages - 2026-12-10
+- Presentation only (`js/user_mgmt.js`, `css/user_mgmt.css`): the stage details and action forms use the card layout; a click on a complaint list row opens the ticket. Workflow PHP unchanged.
+- Tests: screenshots of the new list, a new ticket, its forward form and a closed ticket on a temporary local ticket (removed). Not viewed: in progress, resolved, disregarded, pending, chat. No forms submitted.
+- Open (before production): legacy complaint workflow builds SQL from request input and has no CSRF protection.
+
 ## Next task
 Run docs/DEVICE_TEST_PHASE5.md on a device (Phase 5 gate), run Release 1 acceptance AC-01..04,06,07 with evidence, obtain approval before commercial release; then Phase 7.
 Assumptions to confirm: supervisors = administrator accounts; escalation after 3 days overdue; SMS/push providers undecided (email is opt-in via EHMS_NOTIFY_EMAIL=1); the template sendSMS has legacy hard-coded credentials and is deliberately NOT used.
