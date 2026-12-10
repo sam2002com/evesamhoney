@@ -105,7 +105,7 @@ $farmTab = function ($where) use ($name) {
 $apiaryTab = function ($where) use ($name, $rid) {
 	$rows = array();
 	foreach (hq("select a.*, f.county from apiary a join farm f on f.id=a.farmid where $where order by a.name", array($rid)) as $r) {
-		$rows[] = array($name('view-apiary', $r['id'], $r['name']), hh($r['no']), hh($r['county']));
+		$rows[] = array(honey_thumb('apiary', $r) . $name('view-apiary', $r['id'], $r['name']), hh($r['no']), hh($r['county']));
 	}
 	return array('Apiaries', array('Apiary', 'Number', 'Farm'), $rows, 'No apiaries yet.');
 };
@@ -114,7 +114,7 @@ $hiveTab = function ($where) use ($name, $due, $rid, &$hives) {
 	$hives = hq("select h.*, a.name apiary, s.name stage_name, datediff(h.stage_due,curdate()) days_left from beehive h join apiary a on a.id=h.apiaryid
 		join farm f on f.id=a.farmid join lifecycle_stage s on s.stage_no=h.stage_no where $where order by a.name,h.no", array($rid));
 	$rows = array();
-	foreach ($hives as $r) { $rows[] = array($name('view-beehive', $r['id'], 'Hive ' . $r['no']), hh($r['apiary']), hh($r['stage_name']), $due($r['days_left'])); }
+	foreach ($hives as $r) { $rows[] = array(honey_thumb('beehive', $r) . $name('view-beehive', $r['id'], 'Hive ' . $r['no']), hh($r['apiary']), hh($r['stage_name']), $due($r['days_left'])); }
 	return array('Beehives', array('Hive', 'Apiary', 'Stage', 'Next step'), $rows, 'No beehives yet.');
 };
 $kg = 0.0;
@@ -133,6 +133,7 @@ $heading = '';
 $sub = '';
 $avatar = '';
 $cover = '';
+$photo = '';
 $info = array();
 $links = array();
 $stats = array();
@@ -161,7 +162,8 @@ case 'farm':
 case 'apiary':
 	$heading = $rec['name'];
 	$avatar = '<i class="fa fa-map-marker"></i>';
-	$cover = (string)$rec['image'];
+	$photo = honey_photo_uri('apiary', $rec['image']);
+	$cover = $photo;
 	$sub = hh($rec['no']) . ' &middot; ' . $name('view-farm', $rec['farmid'], $rec['county'] . ' farm') . ' &middot; ' . $name('view-farmer', $rec['farmerid'], $rec['farmer']);
 	$info = array($item('fa-crosshairs', $rec['geofence_m'] ? 'Geofence ' . (int)$rec['geofence_m'] . ' m' : 'No geofence'),
 		$item('fa-cubes', $rec['capacity'] ? 'Capacity ' . (int)$rec['capacity'] . ' hives' : 'No capacity limit'));
@@ -172,6 +174,7 @@ case 'apiary':
 	break;
 case 'beehive':
 	$heading = 'Hive ' . $rec['no'];
+	$photo = honey_photo_uri('hive', $rec['image']);
 	$avatar = '<i class="fa fa-cubes"></i>';
 	$sub = $name('view-apiary', $rec['apiaryid'], $rec['apiary']);
 	$info = array($item('fa-calendar', 'Installed ' . $date($rec['date_installed'])), $item('fa-bug', 'Bees settled ' . $date($rec['date_bees_settled'])));
@@ -234,7 +237,7 @@ $active = !isset($rec['status']) || $rec['status'] === 'active';
 <?php if ($err !== "") { ?><div class="fp-note fp-bad"><i class="fa fa-exclamation-circle"></i> <?php echo hh($err); ?></div><?php } ?>
 
 	<div class="fp-card fp-hero">
-		<div class="fp-cover"<?php if ($cover !== '') { echo ' style="background-image:url(\'appi/' . hh($cover) . '\')"'; } ?>></div>
+		<div class="fp-cover"<?php if ($cover !== '') { echo ' style="background-image:url(\'' . $cover . '\')"'; } ?>></div>
 		<div class="fp-id">
 			<span class="fp-avatar"><?php echo $avatar; ?></span>
 			<div class="fp-name">
@@ -258,6 +261,17 @@ if ($canChild) {
 	$panel('fp-add', 'Add ' . strtolower($new), 'add', $child[0], $child[1], array(), 'Save ' . strtolower($new));
 }
 ?>
+
+<?php if ($honey_entity === 'apiary' || $isHive) { ?>
+	<div class="fp-card" style="padding:16px">
+		<h3 style="margin-top:0">Photo</h3>
+<?php if ($photo !== '') { ?>
+		<img src="<?php echo $photo; ?>" alt="<?php echo hh($heading); ?>" style="max-width:100%;max-height:420px;border-radius:8px">
+<?php } else { ?>
+		<div class="fp-empty">No photo yet. Take one from the app.</div>
+<?php } ?>
+	</div>
+<?php } ?>
 
 	<div class="fp-stats">
 <?php foreach ($stats as $s) { ?>

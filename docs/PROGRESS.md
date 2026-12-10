@@ -154,6 +154,15 @@ Rebuilt settings/home.php; role-based cards in include/ehms/dashboard_cards.php 
 - `motion_logo.dart`: the reveal no longer leaves the bottom of the logo faded.
 - Tested: Flutter tests (3); checked in a test render, not on a device.
 
+## App quick actions, nearby map and photos (2026-12-10)
+- Splash and home use the wide logo (splash_screen.png).
+- Home: quick actions (inspect, harvest, hive event, photo hive/apiary, scan, map, tasks) and "Nearest to you" by GPS (FR-03/04/05/22).
+- New lib/location/: site cache for offline lookup, OpenStreetMap map, driving directions via Google Maps.
+- Apiary/hive photos: camera on details and forms; web admin shows them on list and details pages (honey_photo_uri).
+- Tests: flutter test, backend run.php; test/nearby_test.dart added. Not tried on a phone.
+- Splash footer uses assets/images/powered_by.png; unreferenced logo_bevel.png and samware_powered.png removed.
+- Open: web admin photo upload for apiaries saves outside app storage, so the app does not show it.
+
 ## Next task
 Run docs/DEVICE_TEST_PHASE5.md on a device (Phase 5 gate), run Release 1 acceptance AC-01..04,06,07 with evidence, obtain approval before commercial release; then Phase 7.
 Assumptions to confirm: supervisors = administrator accounts; escalation after 3 days overdue; SMS/push providers undecided (email is opt-in via EHMS_NOTIFY_EMAIL=1); the template sendSMS has legacy hard-coded credentials and is deliberately NOT used.

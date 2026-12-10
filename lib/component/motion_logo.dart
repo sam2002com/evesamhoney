@@ -20,6 +20,9 @@ class MotionLogo extends StatefulWidget {
   /// Rendered size of the logo box.
   final double size;
 
+  /// Width over height of the artwork; wide marks get no blob shadow.
+  final double aspect;
+
   /// How far the emblem may lean, in degrees. The brief asks for 10-12; more
   /// than that and it stops reading as a lit object and starts reading as a
   /// picture being rotated.
@@ -31,6 +34,7 @@ class MotionLogo extends StatefulWidget {
   const MotionLogo({
     Key? key,
     this.size = 260,
+    this.aspect = 1,
     this.maxTiltDegrees = 11,
     this.revealDuration = const Duration(milliseconds: 1500),
   }) : super(key: key);
@@ -44,7 +48,7 @@ class MotionLogo extends StatefulWidget {
 // runtime on the second, which analysis and compilation cannot see.
 class _MotionLogoState extends State<MotionLogo>
     with TickerProviderStateMixin {
-  static const String _logo = "assets/branding/evesam_app_icon.png";
+  static const String _logo = "assets/images/splash_screen.png";
 
   /// Where the emblem is leaning, in radians. A notifier rather than setState:
   /// a sensor delivers events far faster than anything else on this screen
@@ -170,7 +174,7 @@ class _MotionLogoState extends State<MotionLogo>
 
     return SizedBox(
       width: size,
-      height: size * 1.08, // room for the shadow to fall below
+      height: size / widget.aspect * 1.08, // room for the shadow to fall below
       child: AnimatedBuilder(
         animation: _reveal,
         builder: (context, _) {
@@ -185,7 +189,7 @@ class _MotionLogoState extends State<MotionLogo>
               return Stack(
                 alignment: Alignment.center,
                 children: [
-                  _shadow(size, rotateX, rotateY, reveal),
+                  if (widget.aspect < 1.5) _shadow(size, rotateX, rotateY, reveal),
                   Transform(
                     alignment: Alignment.center,
                     transform: Matrix4.identity()
@@ -248,7 +252,7 @@ class _MotionLogoState extends State<MotionLogo>
     final Widget art = Image.asset(
       _logo,
       width: size,
-      height: size,
+      height: size / widget.aspect,
       fit: BoxFit.contain,
       cacheWidth: decodeWidth,
       filterQuality: FilterQuality.medium,

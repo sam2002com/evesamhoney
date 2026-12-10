@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:latlong2/latlong.dart';
 
 import '../api/api_client.dart';
 import '../auth/login_screen.dart';
 import '../component/app_tile.dart';
+import '../component/site_photo.dart';
 import '../config.dart';
 import '../apiaries/apiary_screens.dart';
 import '../farmers/farmer_screens.dart';
@@ -10,6 +12,8 @@ import '../harvests/harvest_screens.dart';
 import '../hives/hive_screens.dart';
 import '../farms/farm_screens.dart';
 import '../lifecycle/lifecycle_screens.dart';
+import '../location/nearby.dart';
+import '../location/site_map_screen.dart';
 import '../sync/outbox.dart';
 import '../sync/sync_screens.dart';
 import '../reports/report_screens.dart';
@@ -27,7 +31,8 @@ class _Item {
   final IconData icon;
   final bool visible;
   final Widget Function() screen;
-  const _Item(this.title, this.icon, this.visible, this.screen);
+  final VoidCallback? action;
+  const _Item(this.title, this.icon, this.visible, this.screen, [this.action]);
 }
 
 class HoneyHome extends StatefulWidget {
@@ -45,6 +50,13 @@ class _HoneyHomeState extends State<HoneyHome> {
   /// Open lifecycle tasks; null until loaded or when it cannot be (offline).
   Map<String, int>? _tasks;
 
+  List<Site> _sites = const [];
+  LatLng? _here;
+  String? _locationNote;
+  bool _locating = false;
+
+  bool get _canLocate => SiteKind.values.any((k) => _can(k.name, 'read'));
+
   @override
   void initState() {
     super.initState();
@@ -53,6 +65,7 @@ class _HoneyHomeState extends State<HoneyHome> {
     _refreshCount();
     Outbox.instance.sync();
     _loadTasks();
+    _loadNearby(ask: false);
   }
 
   @override
@@ -82,6 +95,143 @@ class _HoneyHomeState extends State<HoneyHome> {
       if (mounted) setState(() => _tasks = null);
     }
   }
+
+  /// With [ask] false (on opening) the permission prompt is never raised.
+  Future<void> _loadNearby({bool ask = true}) async {
+    if (!_canLocate || _locating) return;
+    setState(() {
+      _locating = true;
+      _locationNote = null;
+    });
+    try {
+      final here = await currentLocation(ask: ask);
+      final sites = await loadSites();
+      if (mounted) {
+        setState(() {
+          _here = here;
+          _sites = sites;
+        });
+      }
+    } catch (e) {
+      if (mounted && ask) setState(() => _locationNote = '$e');
+    } finally {
+      if (mounted) setState(() => _locating = false);
+    }
+  }
+
+  Future<void> _photograph(Site s) async {
+    final messenger = ScaffoldMessenger.of(context);
+    final x = await takePhoto(context);
+    if (x != null) await uploadPhoto(messenger, '${s.kind.path}/${s.uuid}', x);
+  }
+
+  /// Field actions start by choosing the site, nearest first.
+  Future<void> _withSite(SiteKind kind, void Function(Site) act) async {
+    final here = currentLocation().then<LatLng?>((p) => p, onError: (_) => null);
+    final sites = loadSites().then((all) async => byDistance(all.where((s) => s.kind == kind), await here));
+    final picked = await showModalBottomSheet<Site>(
+      context: context,
+      showDragHandle: true,
+      builder: (c) => FutureBuilder(
+        future: Future.wait([sites, here]),
+        builder: (c, snap) {
+          if (snap.hasError) return SizedBox(height: 160, child: Center(child: Text('${snap.error}')));
+          if (!snap.hasData) return const SizedBox(height: 160, child: Center(child: CircularProgressIndicator()));
+          final list = snap.data![0] as List<Site>;
+          final at = snap.data![1] as LatLng?;
+          if (list.isEmpty) return SizedBox(height: 160, child: Center(child: Text('No active ${kind.label.toLowerCase()} found')));
+          return ListView.builder(
+            itemCount: list.length,
+            itemBuilder: (_, i) {
+              final s = list[i];
+              final away = at == null || s.point == null ? '' : ' · ${distanceLabel(metres(at, s.point!))}';
+              return AppTile(
+                leading: Icon(s.kind.icon),
+                title: Text('${s.title}$away'),
+                subtitle: Text(s.detail),
+                onTap: () => Navigator.pop(c, s),
+              );
+            },
+          );
+        },
+      ),
+    );
+    if (picked != null && mounted) act(picked);
+  }
+
+  List<_Item> get _quickActions => [
+        _Item('Inspect hive', Icons.fact_check_outlined, _can('hive', 'read') && _can('inspection', 'create'),
+            () => const SizedBox(), () => _withSite(SiteKind.hive, (h) => _push(InspectionFormScreen(hiveUuid: h.uuid, hiveLabel: h.name)))),
+        _Item('Record harvest', Icons.opacity, _can('hive', 'read') && _can('harvest', 'create'),
+            () => const SizedBox(), () => _withSite(SiteKind.hive, (h) => _push(HarvestFormScreen(hiveUuid: h.uuid, hiveLabel: h.name)))),
+        _Item('Log hive event', Icons.add_task, _can('hive', 'read') && _can('lifecycle', 'record'),
+            () => const SizedBox(), () => _withSite(SiteKind.hive, (h) => _push(HiveTimelineScreen(uuid: h.uuid)))),
+        _Item('Photo hive', Icons.photo_camera_outlined, _can('hive', 'read') && _can('hive', 'update'), () => const SizedBox(),
+            () => _withSite(SiteKind.hive, _photograph)),
+        _Item('Photo apiary', Icons.add_a_photo_outlined, _can('apiary', 'read') && _can('apiary', 'update'), () => const SizedBox(),
+            () => _withSite(SiteKind.apiary, _photograph)),
+        _Item('Scan hive', Icons.qr_code_scanner, _can('hive', 'read'), () => const HiveScanScreen()),
+        _Item('Nearby map', Icons.map_outlined, _canLocate, () => const SiteMapScreen()),
+        _Item('My tasks', Icons.checklist, _can('lifecycle', 'read'), () => const TaskListScreen()),
+      ];
+
+  Widget _nearestRow(Site s) => ListTile(
+        leading: Icon(s.kind.icon, color: AppColors.honey),
+        title: Text(s.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
+        subtitle: Text('${distanceLabel(metres(_here!, s.point!))}${s.approximate ? ' (apiary position)' : ''} · ${s.detail}',
+            maxLines: 1, overflow: TextOverflow.ellipsis),
+        trailing: IconButton(
+            tooltip: 'Directions',
+            icon: const Icon(Icons.directions, color: AppColors.honey),
+            onPressed: () => openDirections(context, s.point!)),
+        onTap: () => _push(s.screen()),
+      );
+
+  Widget _nearest() {
+    final nearest = _here == null
+        ? <Site>[]
+        : [
+            for (final k in SiteKind.values)
+              ...byDistance(_sites.where((s) => s.kind == k && s.point != null), _here).take(1),
+          ];
+    return Container(
+      decoration: _cardDecoration,
+      child: Material(
+        type: MaterialType.transparency,
+        child: Column(children: [
+          if (nearest.isEmpty)
+            ListTile(
+              leading: const Icon(Icons.my_location, color: AppColors.honey),
+              title: Text(_locationNote ?? (_here == null ? 'Find the nearest farm, apiary or hive' : 'No sites with a GPS location yet'),
+                  style: const TextStyle(fontSize: 14)),
+              trailing: _locating
+                  ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2))
+                  : const Icon(Icons.chevron_right),
+              onTap: _loadNearby,
+            )
+          else
+            for (final s in nearest) _nearestRow(s),
+        ]),
+      ),
+    );
+  }
+
+  Widget _sectionTitle(String t, [Widget? action]) => Padding(
+        padding: const EdgeInsets.fromLTRB(4, 22, 4, 10),
+        child: Row(children: [
+          Expanded(child: Text(t, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: AppColors.textPrimary))),
+          if (action != null) action,
+        ]),
+      );
+
+  Widget _grid(List<_Item> items) => GridView(
+        shrinkWrap: true,
+        padding: EdgeInsets.zero,
+        physics: const NeverScrollableScrollPhysics(),
+        gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
+            maxCrossAxisExtent: 140, mainAxisExtent: 112, crossAxisSpacing: 10, mainAxisSpacing: 10),
+        children: [for (final i in items) _tile(i)],
+      );
 
   Future<void> _push(Widget w) async {
     await Navigator.of(context).push(MaterialPageRoute(builder: (_) => w));
@@ -150,16 +300,11 @@ class _HoneyHomeState extends State<HoneyHome> {
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(children: [
           Container(
-            width: 48,
-            height: 48,
-            padding: const EdgeInsets.all(3),
-            decoration: const BoxDecoration(color: Colors.white, shape: BoxShape.circle),
-            child: Image.asset('assets/images/icon.png'),
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+            decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(AppRadius.md)),
+            child: Image.asset('assets/images/splash_screen.png', height: 36, semanticLabel: 'Evesam Honey'),
           ),
-          const SizedBox(width: 12),
-          const Expanded(
-            child: Text('Evesam Honey', style: TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.w700)),
-          ),
+          const Spacer(),
           if (_can('notification', 'read'))
             IconButton(
               tooltip: 'Notifications',
@@ -247,7 +392,7 @@ class _HoneyHomeState extends State<HoneyHome> {
           type: MaterialType.transparency,
           child: InkWell(
             borderRadius: BorderRadius.circular(AppRadius.lg),
-            onTap: () => _push(item.screen()),
+            onTap: item.action ?? () => _push(item.screen()),
             child: Padding(
               padding: const EdgeInsets.all(8),
               child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
@@ -273,23 +418,19 @@ class _HoneyHomeState extends State<HoneyHome> {
       if (_tasks != null) _taskSummary(_tasks!),
       if (_can('sync', 'use')) _syncBanner(),
     ];
+    final quick = _quickActions.where((i) => i.visible).toList();
+    if (quick.isNotEmpty) body.addAll([_sectionTitle('Quick actions'), _grid(quick)]);
+    if (_canLocate) {
+      body.addAll([
+        _sectionTitle('Nearest to you',
+            _here == null ? null : IconButton(visualDensity: VisualDensity.compact, tooltip: 'Refresh location', icon: const Icon(Icons.refresh, size: 20), onPressed: _loadNearby)),
+        _nearest(),
+      ]);
+    }
     _sections.forEach((title, items) {
       final shown = items.where((i) => i.visible).toList();
       if (shown.isEmpty) return;
-      body.addAll([
-        Padding(
-          padding: const EdgeInsets.fromLTRB(4, 22, 4, 10),
-          child: Text(title, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: AppColors.textPrimary)),
-        ),
-        GridView(
-          shrinkWrap: true,
-          padding: EdgeInsets.zero,
-          physics: const NeverScrollableScrollPhysics(),
-          gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
-              maxCrossAxisExtent: 140, mainAxisExtent: 112, crossAxisSpacing: 10, mainAxisSpacing: 10),
-          children: [for (final i in shown) _tile(i)],
-        ),
-      ]);
+      body.addAll([_sectionTitle(title), _grid(shown)]);
     });
     return Scaffold(
       backgroundColor: AppColors.background,
@@ -297,6 +438,7 @@ class _HoneyHomeState extends State<HoneyHome> {
         onRefresh: () async {
           Outbox.instance.sync();
           await _loadTasks();
+          await _loadNearby(ask: false);
         },
         child: ListView(padding: EdgeInsets.zero, physics: const AlwaysScrollableScrollPhysics(), children: [
           _header(),
@@ -352,6 +494,7 @@ class _HoneyHomeState extends State<HoneyHome> {
     );
     if (ok != true) return;
     await Outbox.instance.clearAll();
+    await clearSiteCache();
     await ApiClient.instance.logout();
     if (!mounted) return;
     Navigator.of(context).pushAndRemoveUntil(

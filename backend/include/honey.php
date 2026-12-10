@@ -116,6 +116,35 @@ function honey_move_hive($hive, $new_stage, $on_date, $comb_intact = null)
 	}
 }
 
+/* Photo of an apiary or hive as a data URI ('' when none), so private files are only seen through an authorised page.
+   Reads both app uploads (storage:) and older web uploads. $width > 0 gives a cached thumbnail. */
+function honey_photo_uri($sub, $ref, $width = 0)
+{
+	if (empty($ref)) { return ''; }
+	require_once(__DIR__ . '/ehms/bootstrap.php');
+	$path = strpos($ref, 'storage:') === 0 ? ehms_storage_dir($sub) . '/' . basename(substr($ref, 8))
+		: dirname(__DIR__) . '/appi/uploads/apiary/' . basename($ref);
+	if (!is_file($path)) { return ''; }
+	if ($width > 0) {
+		$thumb = ehms_storage_dir('thumbs') . '/' . pathinfo($path, PATHINFO_FILENAME) . '_' . (int)$width . '.jpg';
+		if (!is_file($thumb)) {
+			$src = @imagecreatefromstring(file_get_contents($path));
+			if (!$src) { return ''; }
+			imagejpeg(imagescale($src, (int)$width), $thumb, 80);
+		}
+		$path = $thumb;
+	}
+	$info = @getimagesize($path);
+	return $info ? 'data:' . $info['mime'] . ';base64,' . base64_encode(file_get_contents($path)) : '';
+}
+
+/* Small list picture for an apiary or beehive row. */
+function honey_thumb($entity, $row)
+{
+	$uri = honey_photo_uri($entity === 'beehive' ? 'hive' : 'apiary', isset($row['image']) ? $row['image'] : '', 96);
+	return $uri === '' ? '' : '<img src="' . $uri . '" alt="" loading="lazy" style="width:40px;height:40px;object-fit:cover;border-radius:6px;margin-right:8px;vertical-align:middle">';
+}
+
 function honey_store_image_bytes($bin)
 {
 	$info = @getimagesizefromstring($bin);

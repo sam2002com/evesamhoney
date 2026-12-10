@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:geolocator/geolocator.dart';
 
 import '../api/api_client.dart';
+import '../location/nearby.dart';
 import '../apiaries/apiary_screens.dart';
 import '../config.dart';
 import '../component/app_tile.dart';
@@ -179,6 +180,12 @@ class _FarmDetailScreenState extends State<FarmDetailScreen> {
                         leading: const Icon(Icons.my_location),
                         title: Text("${f['latitude']}, ${f['longitude']}"),
                         subtitle: f['gps_accuracy_m'] != null ? Text("±${f['gps_accuracy_m']} m") : null),
+                  if (pointOf(f) != null)
+                    AppTile(
+                        leading: const Icon(Icons.directions),
+                        title: const Text('Directions'),
+                        subtitle: const Text('Route to this farm'),
+                        onTap: () => openDirections(context, pointOf(f)!)),
                   AppTile(
                       leading: const Icon(Icons.home_work),
                       title: Text("${f['apiary_count']} apiaries"),

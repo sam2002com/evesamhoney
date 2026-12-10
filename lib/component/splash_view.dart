@@ -11,8 +11,8 @@ class SplashView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // Shrinks on short screens so the emblem and wordmark never overflow.
-    final size = math.min(220.0, MediaQuery.of(context).size.height * 0.3);
+    // The wordmark fills the plate, capped so it stays modest on tablets.
+    final width = math.min(320.0, MediaQuery.of(context).size.width - 96);
     return Material(
       child: DecoratedBox(
         decoration: const BoxDecoration(
@@ -32,20 +32,16 @@ class SplashView extends StatelessWidget {
               child: Column(children: [
                 const Spacer(flex: 3),
                 Container(
-                  width: size + 24,
-                  height: size + 24,
-                  alignment: Alignment.center,
+                  margin: const EdgeInsets.symmetric(horizontal: 28),
+                  padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
                   decoration: BoxDecoration(
-                    shape: BoxShape.circle,
+                    borderRadius: BorderRadius.circular(AppRadius.xl),
                     color: Colors.white,
                     boxShadow: [BoxShadow(color: AppColors.gold.withValues(alpha: 0.45), blurRadius: 60, spreadRadius: 6)],
                   ),
-                  child: MotionLogo(size: size * 0.82),
+                  child: MotionLogo(size: width, aspect: 667 / 237),
                 ),
                 const SizedBox(height: 32),
-                const Text('Evesam Honey',
-                    style: TextStyle(fontSize: 30, fontWeight: FontWeight.w800, letterSpacing: 0.3, color: Colors.white)),
-                const SizedBox(height: 8),
                 Container(width: 44, height: 3, decoration: BoxDecoration(color: AppColors.gold, borderRadius: BorderRadius.circular(2))),
                 const SizedBox(height: 12),
                 const Text('From hive to jar, traced and managed',
@@ -59,7 +55,9 @@ class SplashView extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 28),
-                const Text('Powered by EveSam Technologies', style: TextStyle(fontSize: 12, color: Colors.white54)),
+                const Text('Powered by', style: TextStyle(fontSize: 11, letterSpacing: 1.2, color: Colors.white60)),
+                const SizedBox(height: 8),
+                Image.asset('assets/images/powered_by.png', height: 72, semanticLabel: 'EveSam Technologies'),
                 const SizedBox(height: 20),
               ]),
             ),

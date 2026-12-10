@@ -7,6 +7,8 @@ import 'package:image_picker/image_picker.dart';
 import 'package:latlong2/latlong.dart';
 
 import '../api/api_client.dart';
+import '../component/site_photo.dart';
+import '../location/nearby.dart';
 import '../config.dart';
 import '../hives/hive_screens.dart';
 import '../component/app_tile.dart';
@@ -156,15 +158,9 @@ class _ApiaryDetailScreenState extends State<ApiaryDetailScreen> {
   }
 
   Future<void> _photo() async {
-    final x = await ImagePicker().pickImage(source: ImageSource.camera, maxWidth: 1600, imageQuality: 80);
-    if (x == null) return;
-    try {
-      await ApiClient.instance.request("PUT", "/v1/apiaries/${widget.uuid}/image",
-          body: {"image_base64": base64Encode(await x.readAsBytes())});
-      _load();
-    } on ApiException catch (e) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.message)));
-    }
+    final x = await takePhoto(context);
+    if (x == null || !mounted) return;
+    if (await uploadPhoto(ScaffoldMessenger.of(context), "/v1/apiaries/${widget.uuid}", x) && mounted) _load();
   }
 
   Future<void> _toggle() async {
@@ -206,6 +202,12 @@ class _ApiaryDetailScreenState extends State<ApiaryDetailScreen> {
           : a == null
               ? const Center(child: CircularProgressIndicator())
               : ListView(children: [
+                  if (point != null || poly.isNotEmpty)
+                    AppTile(
+                        leading: const Icon(Icons.directions),
+                        title: const Text('Directions'),
+                        subtitle: const Text('Route to this apiary'),
+                        onTap: () => openDirections(context, point ?? _center(poly, null))),
                   if (poly.isNotEmpty || point != null)
                     SizedBox(
                       height: 220,
@@ -225,6 +227,12 @@ class _ApiaryDetailScreenState extends State<ApiaryDetailScreen> {
                       ),
                     ),
                   if (_img != null) Image.memory(_img!, height: 180, fit: BoxFit.cover),
+                  if (_can('update'))
+                    AppTile(
+                        leading: const Icon(Icons.photo_camera),
+                        title: Text(_img == null ? 'Take photo' : 'Retake photo'),
+                        subtitle: const Text('Photograph this apiary'),
+                        onTap: _photo),
                   AppTile(title: Text("${a['name']}"), subtitle: Text("${a['number']} · ${a['farm']['name']} · ${a['farmer']['name']}")),
                   AppTile(
                       leading: const Icon(Icons.hive),
@@ -306,6 +314,8 @@ class ApiaryFormScreen extends StatefulWidget {
 }
 
 class _ApiaryFormScreenState extends State<ApiaryFormScreen> {
+  XFile? _shot;
+
   late final _name = TextEditingController(text: widget.existing?['name']);
   late final _capacity = TextEditingController(text: widget.existing?['capacity']?.toString());
   late final _established = TextEditingController(text: widget.existing?['established_on']);
@@ -357,6 +367,9 @@ class _ApiaryFormScreenState extends State<ApiaryFormScreen> {
       } else {
         await ApiClient.instance.request("PATCH", "/v1/apiaries/${widget.existing!['uuid']}", body: body);
       }
+      if (_shot != null && mounted) {
+        await uploadPhoto(ScaffoldMessenger.of(context), "/v1/apiaries/${widget.existing?['uuid'] ?? _uuid}", _shot!);
+      }
       if (mounted) Navigator.of(context).pop();
     } on ApiException catch (e) {
       _error = e.message;
@@ -403,6 +416,16 @@ class _ApiaryFormScreenState extends State<ApiaryFormScreen> {
         if (_outside && !_canOverride)
           const Padding(padding: EdgeInsets.only(top: 8), child: Text('Ask an administrator to approve this location.')),
         const SizedBox(height: 16),
+        AppTile(
+            leading: Icon(_shot == null ? Icons.photo_camera : Icons.check_circle),
+            title: Text(_shot == null ? 'Take photo' : 'Photo ready (tap to retake)'),
+            subtitle: const Text('Saved together with the apiary'),
+            onTap: _busy
+                ? null
+                : () async {
+                    final x = await takePhoto(context);
+                    if (x != null && mounted) setState(() => _shot = x);
+                  }),
         ElevatedButton(
             onPressed: _busy ? null : _save,
             child: _busy

@@ -8,6 +8,8 @@ import 'package:mobile_scanner/mobile_scanner.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 
 import '../api/api_client.dart';
+import '../component/site_photo.dart';
+import '../location/nearby.dart';
 import '../config.dart';
 import '../lifecycle/lifecycle_screens.dart';
 import '../sync/outbox.dart';
@@ -204,15 +206,9 @@ class _HiveDetailScreenState extends State<HiveDetailScreen> {
   }
 
   Future<void> _photo() async {
-    final x = await ImagePicker().pickImage(source: ImageSource.camera, maxWidth: 1600, imageQuality: 80);
-    if (x == null) return;
-    try {
-      await ApiClient.instance.request("PUT", "/v1/hives/${widget.uuid}/image",
-          body: {"image_base64": base64Encode(await x.readAsBytes())});
-      _load();
-    } on ApiException catch (e) {
-      if (mounted) _snack(context, e.message);
-    }
+    final x = await takePhoto(context);
+    if (x == null || !mounted) return;
+    if (await uploadPhoto(ScaffoldMessenger.of(context), "/v1/hives/${widget.uuid}", x) && mounted) _load();
   }
 
   Future<void> _post(String action) async {
@@ -275,6 +271,22 @@ class _HiveDetailScreenState extends State<HiveDetailScreen> {
     );
   }
 
+  /// A hive without its own GPS is routed to its apiary.
+  Future<void> _directions() async {
+    var to = pointOf(_h!);
+    if (to == null) {
+      try {
+        to = pointOf((await ApiClient.instance.request("GET", "/v1/apiaries/${_h!['apiary']['uuid']}"))["data"] as Map);
+      } on ApiException catch (_) {}
+    }
+    if (!mounted) return;
+    if (to == null) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('No GPS location for this hive or its apiary')));
+      return;
+    }
+    await openDirections(context, to);
+  }
+
   Widget _row(IconData i, String t, [String? s]) =>
       AppTile(leading: Icon(i), title: Text(t), subtitle: s == null ? null : Text(s));
 
@@ -304,9 +316,16 @@ class _HiveDetailScreenState extends State<HiveDetailScreen> {
               ? const Center(child: CircularProgressIndicator())
               : ListView(children: [
                   if (_img != null) Image.memory(_img!, height: 180, fit: BoxFit.cover),
+                  if (_can('update'))
+                    AppTile(
+                        leading: const Icon(Icons.photo_camera),
+                        title: Text(_img == null ? 'Take photo' : 'Retake photo'),
+                        subtitle: const Text('Photograph this hive'),
+                        onTap: _photo),
                   AppTile(
                       title: Text("${h['number']} · ${h['type']?['name'] ?? ''}"),
                       subtitle: Text("${h['apiary']['name']} · ${h['farm']['name']} · ${h['farmer']['name']}")),
+                  AppTile(leading: const Icon(Icons.directions), title: const Text('Directions'), subtitle: const Text('Route to this hive'), onTap: _directions),
                   _row(Icons.verified_user, "${h['status']}"),
                   _row(Icons.event, "Installed ${h['installed_on']}"),
                   if (h['first_arrival_on'] != null) _row(Icons.flight_land, "First bee arrival ${h['first_arrival_on']}"),
@@ -379,6 +398,8 @@ class HiveFormScreen extends StatefulWidget {
 }
 
 class _HiveFormScreenState extends State<HiveFormScreen> {
+  XFile? _shot;
+
   final _key = ApiClient.newIdempotencyKey();
   final _uuid = ApiClient.newIdempotencyKey();
   final _reason = TextEditingController();
@@ -471,6 +492,9 @@ class _HiveFormScreenState extends State<HiveFormScreen> {
       } else {
         await ApiClient.instance.request("PATCH", "/v1/hives/${widget.existing!['uuid']}", body: body);
       }
+      if (_shot != null && mounted) {
+        await uploadPhoto(ScaffoldMessenger.of(context), "/v1/hives/${widget.existing?['uuid'] ?? _uuid}", _shot!);
+      }
       if (mounted) Navigator.of(context).pop();
     } on ApiException catch (e) {
       _error = e.message;
@@ -522,6 +546,16 @@ class _HiveFormScreenState extends State<HiveFormScreen> {
         if (_outside && !_canOverride)
           const Padding(padding: EdgeInsets.only(top: 8), child: Text('Ask an administrator to approve this location.')),
         const SizedBox(height: 16),
+        AppTile(
+            leading: Icon(_shot == null ? Icons.photo_camera : Icons.check_circle),
+            title: Text(_shot == null ? 'Take photo' : 'Photo ready (tap to retake)'),
+            subtitle: const Text('Saved together with the hive'),
+            onTap: _busy
+                ? null
+                : () async {
+                    final x = await takePhoto(context);
+                    if (x != null && mounted) setState(() => _shot = x);
+                  }),
         ElevatedButton(
             onPressed: _busy ? null : _save,
             child: _busy
