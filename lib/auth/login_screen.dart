@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../api/api_client.dart';
 import '../component/honeycomb.dart';
 import '../theme/app_theme.dart';
+import '../component/system_bar.dart';
 import '../honey/honey_home.dart';
 
 class LoginScreen extends StatefulWidget {
@@ -42,7 +43,7 @@ class _LoginScreenState extends State<LoginScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
+    return FullBleed(child: Scaffold(
       body: Container(
         decoration: const BoxDecoration(
           gradient: LinearGradient(
@@ -59,7 +60,7 @@ class _LoginScreenState extends State<LoginScreen> {
                 child: ConstrainedBox(
                   constraints: const BoxConstraints(maxWidth: 420),
                   child: Column(mainAxisSize: MainAxisSize.min, children: [
-                    Image.asset('assets/images/splash_screen.png', width: 230, semanticLabel: 'Evesam Honey'),
+                    Image.asset('assets/images/logo_light.png', width: 230, semanticLabel: 'Evesam Honey'),
                     const SizedBox(height: 12),
                     const Text('Sign in to continue',
                         style: TextStyle(color: Colors.white70)),
@@ -122,6 +123,6 @@ class _LoginScreenState extends State<LoginScreen> {
           ),
         ),
       ),
-    );
+    ));
   }
 }

@@ -230,8 +230,12 @@ class _HoneyHomeState extends State<HoneyHome> {
         shrinkWrap: true,
         padding: EdgeInsets.zero,
         physics: const NeverScrollableScrollPhysics(),
-        gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
-            maxCrossAxisExtent: 140, mainAxisExtent: 112, crossAxisSpacing: 10, mainAxisSpacing: 10),
+        // Four tiles sit two by two rather than leaving one on its own.
+        gridDelegate: items.length == 4
+            ? const SliverGridDelegateWithFixedCrossAxisCount(
+                crossAxisCount: 2, mainAxisExtent: 112, crossAxisSpacing: 10, mainAxisSpacing: 10)
+            : const SliverGridDelegateWithMaxCrossAxisExtent(
+                maxCrossAxisExtent: 140, mainAxisExtent: 112, crossAxisSpacing: 10, mainAxisSpacing: 10),
         children: [for (final i in items) _tile(i)],
       );
 
@@ -304,7 +308,7 @@ class _HoneyHomeState extends State<HoneyHome> {
           padding: EdgeInsets.fromLTRB(20, MediaQuery.of(context).padding.top + 16, 12, 28),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(children: [
-          Image.asset('assets/images/splash_screen.png', height: 44, semanticLabel: 'Evesam Honey'),
+          Image.asset('assets/images/logo_light.png', height: 44, semanticLabel: 'Evesam Honey'),
           const Spacer(),
           if (_can('notification', 'read'))
             IconButton(

@@ -26,6 +26,7 @@ class HoneycombPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     // Bars at the foot get a tiny, quiet comb.
     final foot = drop != null;
+    canvas.clipRect(Offset.zero & size);
     final r = foot ? 8.0 : (header ? 20.0 : 30.0);
     final w = math.sqrt(3) * r;
     final paint = Paint()

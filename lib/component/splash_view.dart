@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../theme/app_theme.dart';
 import 'honeycomb.dart';
 import 'motion_logo.dart';
+import 'system_bar.dart';
 
 /// What the splash looks like. Start-up work stays in the splash state in main.
 class SplashView extends StatelessWidget {
@@ -14,7 +15,7 @@ class SplashView extends StatelessWidget {
   Widget build(BuildContext context) {
     // The wordmark fills the plate, capped so it stays modest on tablets.
     final width = math.min(280.0, MediaQuery.of(context).size.width * 0.64);
-    return Material(
+    return FullBleed(child: Material(
       child: DecoratedBox(
         decoration: const BoxDecoration(
           gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: AppColors.headerGradient),
@@ -37,7 +38,7 @@ class SplashView extends StatelessWidget {
                   decoration: BoxDecoration(
                     borderRadius: BorderRadius.circular(AppRadius.xl),
                     color: Colors.white,
-                    boxShadow: [BoxShadow(color: AppColors.gold.withValues(alpha: 0.45), blurRadius: 60, spreadRadius: 6)],
+                    boxShadow: const [BoxShadow(color: Colors.black26, blurRadius: 24, offset: Offset(0, 8))],
                   ),
                   child: MotionLogo(size: width, aspect: 667 / 237),
                 ),
@@ -64,6 +65,6 @@ class SplashView extends StatelessWidget {
           ),
         ),
       ),
-    );
+    ));
   }
 }
