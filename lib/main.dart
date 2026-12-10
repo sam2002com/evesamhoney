@@ -9,6 +9,7 @@ import 'package:flutter/services.dart';
 import 'config.dart';
 import 'theme/app_theme.dart';
 import 'component/splash_view.dart';
+import 'component/system_bar.dart';
 import 'httpclient.dart';
 import 'localization/app_language_controller.dart';
 import 'api/api_client.dart';
@@ -50,6 +51,7 @@ class MyApp extends StatelessWidget {
             GlobalWidgetsLocalizations.delegate,
             GlobalCupertinoLocalizations.delegate,
           ],
+          builder: (context, child) => GreenSystemBar(child: child!),
           home: splash(),
           debugShowCheckedModeBanner: false,
         );
@@ -223,7 +225,6 @@ class SplashScreenState extends State<splash> {
   @override
   Widget build(BuildContext context) {
     SystemChrome.setSystemUIOverlayStyle(const SystemUiOverlayStyle(
-      systemNavigationBarColor: Colors.transparent,
       statusBarColor: Colors.transparent,
       statusBarIconBrightness: Brightness.light,
       statusBarBrightness: Brightness.light,

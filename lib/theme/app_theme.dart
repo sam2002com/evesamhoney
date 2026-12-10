@@ -18,6 +18,7 @@ class AppColors {
 
   /* The web admin's colours (backend/css/user_mgmt.css). */
   static const Color honey = Color(0xFF99600A);
+  static const Color logoGreen = Color(0xFF075C05);
   static const Color honeyDark = Color(0xFF9A6200);
   static const Color gold = Color(0xFFE0A42A);
   static const Color tint = Color(0xFFFDF3DF);
@@ -258,6 +259,19 @@ class AppTheme {
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(AppRadius.xl),
         ),
+      ),
+      navigationBarTheme: NavigationBarThemeData(
+        // The green and its honeycomb are painted behind the bar.
+        backgroundColor: Colors.transparent,
+        elevation: 0,
+        surfaceTintColor: Colors.transparent,
+        indicatorColor: AppColors.gold,
+        iconTheme: WidgetStateProperty.resolveWith((states) => IconThemeData(
+            color: states.contains(WidgetState.selected) ? const Color(0xFF241800) : Colors.white70)),
+        labelTextStyle: WidgetStateProperty.resolveWith((states) => TextStyle(
+            fontSize: 12,
+            fontWeight: states.contains(WidgetState.selected) ? FontWeight.w700 : FontWeight.w500,
+            color: states.contains(WidgetState.selected) ? Colors.white : Colors.white70)),
       ),
       bottomNavigationBarTheme: BottomNavigationBarThemeData(
         backgroundColor: Colors.white,

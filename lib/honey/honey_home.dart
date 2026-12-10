@@ -299,8 +299,7 @@ class _HoneyHomeState extends State<HoneyHome> {
           colors: AppColors.headerGradient,
         ),
       ),
-      child: CustomPaint(
-        painter: const HoneycombPainter(header: true),
+      child: ShimmerHoneycomb(
         child: Padding(
           padding: EdgeInsets.fromLTRB(20, MediaQuery.of(context).padding.top + 16, 12, 28),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -510,16 +509,21 @@ class _HoneyHomeState extends State<HoneyHome> {
     final pages = [_home(), _account()];
     return Scaffold(
       body: pages[_tab],
-      bottomNavigationBar: NavigationBar(
-        height: 66,
-        backgroundColor: AppColors.surface,
-        indicatorColor: const Color(0xFFFDF3DF),
-        selectedIndex: _tab,
-        onDestinationSelected: (i) => setState(() => _tab = i),
-        destinations: const [
-          NavigationDestination(icon: Icon(Icons.home_outlined), selectedIcon: Icon(Icons.home), label: 'Home'),
-          NavigationDestination(icon: Icon(Icons.person_outline), selectedIcon: Icon(Icons.person), label: 'Account'),
-        ],
+      bottomNavigationBar: ColoredBox(
+        color: AppColors.logoGreen,
+        child: ShimmerHoneycomb(
+          // The system strip below this bar carries the same comb on.
+          drop: MediaQuery.of(context).viewPadding.bottom,
+          child: NavigationBar(
+            height: 66,
+            selectedIndex: _tab,
+            onDestinationSelected: (i) => setState(() => _tab = i),
+            destinations: const [
+              NavigationDestination(icon: Icon(Icons.home_outlined), selectedIcon: Icon(Icons.home), label: 'Home'),
+              NavigationDestination(icon: Icon(Icons.person_outline), selectedIcon: Icon(Icons.person), label: 'Account'),
+            ],
+          ),
+        ),
       ),
     );
   }

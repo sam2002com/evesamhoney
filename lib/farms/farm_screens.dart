@@ -9,6 +9,7 @@ import '../component/app_tile.dart';
 import '../component/honeycomb.dart';
 import '../component/page_states.dart';
 import '../component/detail.dart';
+import '../location/list_map.dart';
 
 bool _can(String a) => ApiClient.instance.session?.can('farm.$a') ?? false;
 
@@ -26,6 +27,7 @@ class FarmListScreen extends StatefulWidget {
 class _FarmListScreenState extends State<FarmListScreen> {
   final _q = TextEditingController();
   List _rows = [];
+  Map<String, int> _issues = {};
   bool _loading = true;
   String? _error;
 
@@ -50,6 +52,13 @@ class _FarmListScreenState extends State<FarmListScreen> {
       _error = e.message;
     }
     if (mounted) setState(() => _loading = false);
+    _loadMap();
+  }
+
+  /// Fills in the map's extras after the list is already showing.
+  Future<void> _loadMap() async {
+    final issues = await loadIssues(SiteKind.farm);
+    if (mounted) setState(() => _issues = issues);
   }
 
   Future<void> _open(Widget w) async {
@@ -78,6 +87,12 @@ class _FarmListScreenState extends State<FarmListScreen> {
                 hintText: 'Search farm, farmer or location', prefixIcon: Icon(Icons.search)),
           ),
         ),
+        if (!_loading && _error == null)
+          ListMap(
+              kind: SiteKind.farm,
+              rows: _rows,
+              issues: _issues,
+              onOpen: (id) => _open(FarmDetailScreen(uuid: id))),
         Expanded(
           child: _loading
               ? const AppLoading()
@@ -96,9 +111,9 @@ class _FarmListScreenState extends State<FarmListScreen> {
                                 title: Text("${f['name']}"),
                                 subtitle: Text(
                                     "${f['farmer']['name']} · ${[f['county'], f['subcounty']].where((e) => e != null).join(', ')}"),
-                                trailing: f['status'] == 'inactive'
-                                    ? const Chip(label: Text('Inactive'))
-                                    : null,
+                                trailing: issueOf(f, _issues) != null
+                                    ? IssueBadge(issueOf(f, _issues)!)
+                                    : f['status'] == 'inactive' ? const Chip(label: Text('Inactive')) : null,
                                 onTap: () => _open(FarmDetailScreen(uuid: "${f['uuid']}")),
                               );
                             },

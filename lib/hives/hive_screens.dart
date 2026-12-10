@@ -18,6 +18,8 @@ import '../component/app_tile.dart';
 import '../component/honeycomb.dart';
 import '../component/page_states.dart';
 import '../component/detail.dart';
+import '../location/list_map.dart';
+import 'package:latlong2/latlong.dart';
 
 bool _can(String a) => ApiClient.instance.session?.can('hive.$a') ?? false;
 
@@ -34,6 +36,8 @@ class HiveListScreen extends StatefulWidget {
 class _HiveListScreenState extends State<HiveListScreen> {
   final _q = TextEditingController();
   List _rows = [];
+  Map<String, int> _issues = {};
+  final Map<String, LatLng> _apiaryPoints = {};
   bool _loading = true;
   String? _error;
 
@@ -58,6 +62,22 @@ class _HiveListScreenState extends State<HiveListScreen> {
       _error = e.message;
     }
     if (mounted) setState(() => _loading = false);
+    _loadMap();
+  }
+
+  /// Fills in the map's extras after the list is already showing.
+  Future<void> _loadMap() async {
+    final issues = await loadIssues(SiteKind.hive);
+    if (_rows.any((r) => pointOf(r as Map) == null)) {
+      try {
+        final r = await ApiClient.instance.request("GET", "/v1/apiaries", query: {"per_page": "100"});
+        for (final a in r["data"] as List) {
+          final p = pointOf(a as Map);
+          if (p != null) _apiaryPoints["${a['uuid']}"] = p;
+        }
+      } on ApiException catch (_) {}
+    }
+    if (mounted) setState(() => _issues = issues);
   }
 
   Future<void> _open(Widget w) async {
@@ -93,6 +113,13 @@ class _HiveListScreenState extends State<HiveListScreen> {
             decoration: const InputDecoration(hintText: 'Search number, apiary, farm or farmer', prefixIcon: Icon(Icons.search)),
           ),
         ),
+        if (!_loading && _error == null)
+          ListMap(
+              kind: SiteKind.hive,
+              rows: _rows,
+              issues: _issues,
+              apiaryPoints: _apiaryPoints,
+              onOpen: (id) => _open(HiveDetailScreen(uuid: id))),
         Expanded(
           child: _loading
               ? const AppLoading()
@@ -110,7 +137,9 @@ class _HiveListScreenState extends State<HiveListScreen> {
                                 leading: const Icon(Icons.hive),
                                 title: Text("${h['number']} · ${h['type']?['name'] ?? ''}"),
                                 subtitle: Text("${h['apiary']['name']} · ${h['farm']['name']}"),
-                                trailing: h['status'] != 'active' ? Chip(label: Text("${h['status']}")) : null,
+                                trailing: issueOf(h, _issues) != null
+                                    ? IssueBadge(issueOf(h, _issues)!)
+                                    : h['status'] != 'active' ? Chip(label: Text("${h['status']}")) : null,
                                 onTap: () => _open(HiveDetailScreen(uuid: "${h['uuid']}")),
                               );
                             },

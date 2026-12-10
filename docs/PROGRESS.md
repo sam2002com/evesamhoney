@@ -167,6 +167,7 @@ Rebuilt settings/home.php; role-based cards in include/ehms/dashboard_cards.php 
 - Honeycomb on the home header and every app bar (lib/component/honeycomb.dart, 2026-12-10). Flutter tests (4); checked in test renders only.
 - Shared loading/empty/error views (page_states.dart); grouped details with status badge for farmer, farm, apiary, hive (detail.dart); new web favicon and app icon art (2026-12-10). Checked in test renders only. Next: forms and commercial detail pages; regenerate launcher icons.
 - Launcher icons regenerated; 219 unused backend images removed; hives report list shortened; web honeycomb (css/honeycomb.css) and sign-in restyle; county flags from media/county (not in git: copy to servers) on farm and apiary pages (2026-12-10).
+- App: shimmering honeycomb on the home header and bottom bars (#075C05, system_bar.dart); farm, apiary and hive lists show a map with overdue/abandoned sites in red (location/list_map.dart, FR-03/04/05/11) (2026-12-10). Checked in test renders only.
 
 ## Next task
 Run docs/DEVICE_TEST_PHASE5.md on a device (Phase 5 gate), run Release 1 acceptance AC-01..04,06,07 with evidence, obtain approval before commercial release; then Phase 7.

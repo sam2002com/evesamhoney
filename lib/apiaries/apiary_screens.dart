@@ -15,6 +15,7 @@ import '../component/app_tile.dart';
 import '../component/honeycomb.dart';
 import '../component/page_states.dart';
 import '../component/detail.dart';
+import '../location/list_map.dart';
 
 bool _can(String a) => ApiClient.instance.session?.can('apiary.$a') ?? false;
 
@@ -46,6 +47,7 @@ class ApiaryListScreen extends StatefulWidget {
 class _ApiaryListScreenState extends State<ApiaryListScreen> {
   final _q = TextEditingController();
   List _rows = [];
+  Map<String, int> _issues = {};
   bool _loading = true;
   String? _error;
 
@@ -70,6 +72,13 @@ class _ApiaryListScreenState extends State<ApiaryListScreen> {
       _error = e.message;
     }
     if (mounted) setState(() => _loading = false);
+    _loadMap();
+  }
+
+  /// Fills in the map's extras after the list is already showing.
+  Future<void> _loadMap() async {
+    final issues = await loadIssues(SiteKind.apiary);
+    if (mounted) setState(() => _issues = issues);
   }
 
   Future<void> _open(Widget w) async {
@@ -97,6 +106,12 @@ class _ApiaryListScreenState extends State<ApiaryListScreen> {
             decoration: const InputDecoration(hintText: 'Search apiary, number or farm', prefixIcon: Icon(Icons.search)),
           ),
         ),
+        if (!_loading && _error == null)
+          ListMap(
+              kind: SiteKind.apiary,
+              rows: _rows,
+              issues: _issues,
+              onOpen: (id) => _open(ApiaryDetailScreen(uuid: id))),
         Expanded(
           child: _loading
               ? const AppLoading()
@@ -114,7 +129,9 @@ class _ApiaryListScreenState extends State<ApiaryListScreen> {
                                 leading: const Icon(Icons.home_work),
                                 title: Text("${a['name']}"),
                                 subtitle: Text("${a['number']} · ${a['farm']['name']}"),
-                                trailing: a['status'] == 'inactive' ? const Chip(label: Text('Inactive')) : null,
+                                trailing: issueOf(a, _issues) != null
+                                    ? IssueBadge(issueOf(a, _issues)!)
+                                    : a['status'] == 'inactive' ? const Chip(label: Text('Inactive')) : null,
                                 onTap: () => _open(ApiaryDetailScreen(uuid: "${a['uuid']}")),
                               );
                             },
