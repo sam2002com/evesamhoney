@@ -288,7 +288,7 @@ if ($settingList === 'view-company') {
 	</div>
 
 <?php if ($canEdit) { ?>
-	<form method="post" action="" class="fp-card fp-panel" id="fp-edit"<?php echo $op === 'edit' && $err !== "" ? '' : ' hidden'; ?>>
+	<form method="post" action="" class="fp-card fp-panel" id="fp-edit"<?php echo ($op === 'edit' && $err !== "") || (!$op && !empty($_REQUEST['edit'])) ? '' : ' hidden'; ?>>
 		<?php echo $token; ?><input type="hidden" name="op" value="edit">
 		<h3>Edit details</h3>
 		<div class="fp-fields"><?php echo $fields; ?></div>
