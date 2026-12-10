@@ -59,7 +59,7 @@ $param="act=".@$_GET['act']."&sub_act=".@$_GET['sub_act']."&id=".@$_GET['id'];
 $title=fetchValue_query("select value from settings where settings='title'","0");
 if(@$title=="")
 {
-	$title="Global Laquete Safaris";
+	$title="Evesam Honey";
 }  
 ?>
  
@@ -77,7 +77,7 @@ if(@$title=="")
 <link rel="stylesheet" href="css/bootstrap.min.css" >
 <link href="css/style.css?<?php echo "r=".time();?>" rel='stylesheet' type='text/css' />
 <link href="css/style-responsive.css" rel="stylesheet"/>
-<link href="css/staff_theme.css?v=2" rel="stylesheet"/>
+<link href="css/staff_theme.css?v=3" rel="stylesheet"/>
 <!--<link href='//fonts.googleapis.com/css?family=Roboto:400,100,100italic,300,300italic,400italic,500,500italic,700,700italic,900,900italic' rel='stylesheet' type='text/css'>-->
 <link rel="stylesheet" href="css/font.css" type="text/css"/>
 <link href="css/font-awesome.css" rel="stylesheet"> 
@@ -1285,7 +1285,7 @@ case "payment-method-details":
  <!-- footer -->
 		  <div class="footer">
 			<div class="wthree-copyright">
-			  <p><center><font style=" color:#84413B; font-weight:bold"><?php echo $title; ?></font> Â© <?php echo date('Y'); ?> <font style=" color:#244623; font-weight:bold">Evesam Honey</font>. All rights reserved </center></p>
+			  <p style="text-align:center;color:#8a7f6c">&copy; <?php echo date('Y'); ?> <strong style="color:#6b4308">Evesam Honey</strong>. All rights reserved</p>
 			  <p><center> <img src="images/evesamtechnologies.png" height="100" style="margin-top:10px;" /> </center></p>
 			</div>
 		  </div>
