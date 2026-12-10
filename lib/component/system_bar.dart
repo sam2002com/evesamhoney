@@ -49,7 +49,7 @@ class GreenSystemBar extends StatelessWidget {
         builder: (context, bleeding, child) {
           final full = bleeding > 0;
           final bottom = full ? 0.0 : MediaQuery.of(context).padding.bottom;
-          final color = full ? AppColors.headerGradient.last : AppColors.logoGreen;
+          final color = full ? AppColors.headerGradient.last : AppColors.barGreen;
           return AnnotatedRegion<SystemUiOverlayStyle>(
             value: SystemUiOverlayStyle(
               systemNavigationBarColor: color,
@@ -58,7 +58,7 @@ class GreenSystemBar extends StatelessWidget {
               systemNavigationBarContrastEnforced: false,
             ),
             child: ColoredBox(
-              color: AppColors.logoGreen,
+              color: AppColors.barGreen,
               child: Stack(children: [
                 Positioned(
                     left: 0,

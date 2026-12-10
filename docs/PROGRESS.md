@@ -175,6 +175,8 @@ Rebuilt settings/home.php; role-based cards in include/ehms/dashboard_cards.php 
 
 - UI polish: light logo on dark screens, honeycomb clipped, splash and login run full to the bottom, four tiles sit 2x2; 4 app tests pass.
 
+- Bottom bars use a darker green (#043D03); 4 app tests pass.
+
 ## Next task
 Run docs/DEVICE_TEST_PHASE5.md on a device (Phase 5 gate), run Release 1 acceptance AC-01..04,06,07 with evidence, obtain approval before commercial release; then Phase 7.
 Assumptions to confirm: supervisors = administrator accounts; escalation after 3 days overdue; SMS/push providers undecided (email is opt-in via EHMS_NOTIFY_EMAIL=1); the template sendSMS has legacy hard-coded credentials and is deliberately NOT used.

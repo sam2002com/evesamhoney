@@ -19,6 +19,8 @@ class AppColors {
   /* The web admin's colours (backend/css/user_mgmt.css). */
   static const Color honey = Color(0xFF99600A);
   static const Color logoGreen = Color(0xFF075C05);
+  /// The bottom bars: a deeper shade of the logo green.
+  static const Color barGreen = Color(0xFF043D03);
   static const Color honeyDark = Color(0xFF9A6200);
   static const Color gold = Color(0xFFE0A42A);
   static const Color tint = Color(0xFFFDF3DF);

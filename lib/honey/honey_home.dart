@@ -514,7 +514,7 @@ class _HoneyHomeState extends State<HoneyHome> {
     return Scaffold(
       body: pages[_tab],
       bottomNavigationBar: ColoredBox(
-        color: AppColors.logoGreen,
+        color: AppColors.barGreen,
         child: CustomPaint(
           // The system strip below this bar carries the same comb on.
           painter: HoneycombPainter(header: true, drop: MediaQuery.of(context).viewPadding.bottom),
