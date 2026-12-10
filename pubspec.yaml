@@ -72,9 +72,6 @@ dependencies:
 dev_dependencies:
   flutter_test:
     sdk: flutter
-  # Drives the end-to-end journeys in integration_test/.
-  integration_test:
-    sdk: flutter
   flutter_launcher_icons: ^0.14.3
 
 flutter_launcher_icons:
