@@ -41,10 +41,20 @@ $text = function ($k) { return is_string(@$_REQUEST[$k]) ? trim($_REQUEST[$k]) :
 $q = array();
 foreach (array('from', 'to', 'group_by', 'days') as $k) { if ($text($k) !== '') { $q[$k] = $text($k); } }
 
+/* General, one company or one branch. Stock and sales reports are not tied to branches. */
+$scope = $page === 'report-commercial' ? null : ehms_org_choice($text('scope'));
+if ($scope) { $q[$scope[0]] = $scope[1]; }
+$scopeSelect = function () use ($text) {
+	$h = '<label>Company or branch<select class="form-control" name="scope">';
+	foreach (ehms_org_options(ehms_web_actor()) as $k => $v) { $h .= '<option value="' . hh($k) . '"' . ($k === $text('scope') ? ' selected' : '') . '>' . hh($v) . '</option>'; }
+	return $h . '</select></label>';
+};
+
 $cname = $page === 'report-commercial' ? (isset($wrCommercial[$text('r')]) ? $text('r') : 'stock_on_hand') : '';
 $name = $page === 'honey-reports' ? '' : $wrPages[$page][0];
 $base = "act=$page" . ($cname ? "&r=$cname" : "");
-foreach ($q as $k => $v) { $base .= "&$k=" . urlencode($v); }
+foreach ($q as $k => $v) { if ($k !== 'company_id' && $k !== 'branch_id') { $base .= "&$k=" . urlencode($v); } }
+if ($scope) { $base .= "&scope=" . urlencode($text('scope')); }
 
 $run = function ($report, $filters) use ($actor) { return ehms_report_run($actor, $report, $filters); };
 /* A report row is identified by what it is about, not by its position. */
@@ -120,7 +130,7 @@ if ($page === 'honey-reports') {
 
 	echo '<section class="fp rp">' . $head('fa-bar-chart', 'Reports overview', 'As of ' . $farmers['as_of'], '<button type="button" class="btn btn-default" onclick="window.print()"><i class="fa fa-print"></i> Print</button>');
 	echo '<form class="fp-card rp-filter" method="get" action="home.php"><input type="hidden" name="act" value="honey-reports">'
-		. '<label>From<input class="form-control" type="date" name="from" value="' . hh($text('from')) . '"></label><label>To<input class="form-control" type="date" name="to" value="' . hh($text('to')) . '"></label>'
+		. '<label>From<input class="form-control" type="date" name="from" value="' . hh($text('from')) . '"></label><label>To<input class="form-control" type="date" name="to" value="' . hh($text('to')) . '"></label>' . $scopeSelect()
 		. '<button class="btn btn-primary" type="submit">Apply</button></form>';
 	echo '<div class="fp-stats">' . $card('fa-balance-scale', number_format((float)$months['totals']['honey_kg'], 2), 'Honey (kg)') . $card('fa-tint', number_format((float)$months['totals']['wax_kg'], 2), 'Wax (kg)')
 		. $card('fa-cubes', count($hives['rows']), 'Hives') . $card('fa-users', count($farmers['rows']), 'Farmers') . '</div>';
@@ -153,7 +163,7 @@ if ($text('do') !== 'view') {
 		echo '</div>';
 	}
 	$filters = $cname ? $wrCommercial[$cname][1] : $wrPages[$page][2];
-	if ($filters) {
+	if ($filters || !$cname) {
 		echo '<form class="fp-card rp-filter" method="get" action="home.php"><input type="hidden" name="act" value="' . $page . '">' . ($cname ? '<input type="hidden" name="r" value="' . $cname . '">' : '');
 		foreach ($filters as $f) {
 			if ($f === 'group_by') {
@@ -167,6 +177,7 @@ if ($text('do') !== 'view') {
 				echo '<label>' . ucfirst($f) . '<input class="form-control" type="date" name="' . $f . '" value="' . hh($text($f)) . '"></label>';
 			}
 		}
+		if (!$cname) { echo $scopeSelect(); }
 		echo '<button class="btn btn-primary" type="submit">Apply</button> <a class="btn btn-default" href="' . hh($url("act=$page" . ($cname ? "&r=$cname" : ""))) . '">Clear</a></form>';
 	}
 	$pages = max(1, (int)ceil(count($rep['rows']) / WR_PER_PAGE));

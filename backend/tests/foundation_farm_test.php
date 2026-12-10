@@ -54,15 +54,12 @@ function test_location_cascade_is_enforced()
 	$a = login_token(mk_client('administrator'));
 	$fu = create_farmer($a)['body']['data']['uuid'];
 	$s = seed_locations();
-	$ward = (int)hone("select id from loc_ward where name='Kipevu'")['id'];
 	$other = (int)hone("select id from loc_subcounty where name='Msambweni'")['id'];
-	$ok = create_farm($a, farm_body($fu, array('subcounty_id' => $s, 'ward_id' => $ward)));
+	$ok = create_farm($a, farm_body($fu, array('subcounty_id' => $s, 'ward_id' => 99999)));
 	assert_eq(201, $ok['status']);
-	assert_eq('Kipevu', $ok['body']['data']['ward']);
+	assert_true(!array_key_exists('ward', $ok['body']['data']), 'ward is not captured');
 	assert_eq(422, create_farm($a, farm_body($fu, array('name' => 'B', 'subcounty_id' => $other)))['status'], 'subcounty of another county');
-	assert_eq(422, create_farm($a, farm_body($fu, array('name' => 'C', 'subcounty_id' => $s, 'ward_id' => 99999)))['status'], 'unknown ward');
 	assert_eq(2, count(api('GET', '/v1/locations/counties/1/subcounties', $a)['body']['data']));
-	assert_eq(2, count(api('GET', "/v1/locations/subcounties/$s/wards", $a)['body']['data']));
 }
 
 function test_free_text_location_only_where_reference_data_is_missing()

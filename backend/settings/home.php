@@ -232,5 +232,16 @@ if (!$rows) { echo '<div class="eh-empty">No harvests yet.</div>'; } ?>
 		</div>
 <?php } ?>
 	</div>
+<?php $orgRows = ehms_org_summary(ehms_web_actor()); if ($orgRows) { ?>
+	<div class="eh-card">
+		<h4>Company and branch summary</h4>
+		<div class="fp-scroll"><table class="table">
+			<thead><tr><th>Company</th><th>Branch</th><th>Farmers</th><th>Farms</th><th>Apiaries</th><th>Hives</th></tr></thead>
+			<tbody>
+<?php foreach ($orgRows as $o) { echo '<tr><td>' . hh($o['company']) . '</td><td>' . hh($o['branch']) . '</td><td>' . (int)$o['farmers'] . '</td><td>' . (int)$o['farms'] . '</td><td>' . (int)$o['apiaries'] . '</td><td>' . (int)$o['hives'] . '</td></tr>'; } ?>
+			</tbody>
+		</table></div>
+	</div>
+<?php } ?>
 </div>
 </section>

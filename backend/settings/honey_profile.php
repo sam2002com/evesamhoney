@@ -98,9 +98,9 @@ $due = function ($days) {
 $farmTab = function ($where) use ($name) {
 	$rows = array();
 	foreach (hq("select * from farm f where $where order by county,id", array((int)$GLOBALS['rid'])) as $r) {
-		$rows[] = array(county_flag($r['county']) . $name('view-farm', $r['id'], $r['county']), hh($r['subcounty'] ?: '-'), hh($r['ward'] ?: '-'), hh($r['area'] ?: '-'));
+		$rows[] = array(county_flag($r['county']) . $name('view-farm', $r['id'], $r['county']), hh($r['subcounty'] ?: '-'), hh($r['area'] ?: '-'));
 	}
-	return array('Farms', array('County', 'Subcounty', 'Ward', 'Acres'), $rows, 'No farms yet.');
+	return array('Farms', array('County', 'Subcounty', 'Acres'), $rows, 'No farms yet.');
 };
 $apiaryTab = function ($where) use ($name, $rid) {
 	$rows = array();
@@ -154,7 +154,7 @@ case 'farm':
 	$heading = $rec['name'] ?: $rec['county'] . ' farm';
 	$avatar = '<i class="fa fa-leaf"></i>';
 	$sub = 'Farm of ' . $name('view-farmer', $rec['farmerid'], $rec['farmer']);
-	$info = array($item('fa-map-marker', hh(implode(', ', array_filter(array($rec['ward'], $rec['subcounty'], $rec['county']))))),
+	$info = array($item('fa-map-marker', hh(implode(', ', array_filter(array($rec['subcounty'], $rec['county']))))),
 		$item('fa-arrows-alt', $rec['area'] === null ? 'Area not recorded' : hh($rec['area']) . ' acres'));
 	$tabs = array('apiary' => $apiaryTab('a.farmid=?'), 'beehive' => $hiveTab('a.farmid=?'), 'honey_harvest' => $harvestTab('a.farmid=?'));
 	$stats = array(array('fa-map-marker', count($tabs['apiary'][2]), 'Apiaries'));

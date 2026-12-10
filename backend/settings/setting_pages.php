@@ -134,8 +134,17 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 			$bid = (int)@$_POST['bid'];
 			if (!hone("select id from branch where id=? and companyid=?", array($bid, (string)$rid))) { throw new Exception("Branch not found"); }
 			if (hone("select id from contact_us where branchid=? limit 1", array((string)$bid))) { throw new Exception("This branch still has contacts. Move or delete them first."); }
+			if (hone("select id from farmer where branch_id=? limit 1", array($bid))) { throw new Exception("This branch still manages farmers. Transfer them first."); }
+			if (hone("select id from client where branchid=? limit 1", array((string)$bid))) { throw new Exception("Users are still assigned to this branch. Reassign them first."); }
 			hq("delete from branch where id=? and companyid=?", array($bid, (string)$rid));
 			$done = "Branch deleted";
+		} elseif ($settingList === 'view-company' && $op === 'transfer') {
+			$source = (string)@$_POST['source'];
+			if ($source === 'unassigned') { $from = array('unassigned' => 1); }
+			elseif (hone("select id from branch where id=? and companyid=?", array((int)$source, (string)$rid))) { $from = array('branch_id' => (int)$source); }
+			else { throw new Exception("Choose whose farmers to move"); }
+			$n = ehms_transfer_farmers(ehms_web_actor(), $from, @$_POST['to'], @$_SERVER['REMOTE_ADDR']);
+			$done = "$n farmer(s) transferred, with their farms, apiaries and hives";
 		} elseif ($op === 'delete' && $canDelete) {
 			hq($settingList === 'view-company' ? "delete from company where id=?" : "delete from contact_us where id=?", array($rid));
 			$done = "Deleted";
@@ -198,6 +207,15 @@ if ($settingList === 'view-company') {
 	foreach (hq("select * from contact_us where companyid=? order by name", array((string)$rid)) as $c) {
 		$contacts[] = array($name('view-contacts', $c['id'], $c['name']), hh($c['contacts']), hh($label($c['function'])));
 	}
+	$sources = array();
+	foreach ($branches as $b) { $sources[$b['id']] = $b['name']; }
+	$sources['unassigned'] = 'Farmers with no branch yet';
+	$move = '<form method="post" action="" onsubmit="return confirm(\'Transfer these farmers and everything under them?\')" style="margin-bottom:12px">' . $token . '<input type="hidden" name="op" value="transfer">'
+		. 'Transfer farmers from <select class="form-control" name="source" style="display:inline-block;width:auto">';
+	foreach ($sources as $k => $v) { $move .= '<option value="' . hh($k) . '">' . hh($v) . '</option>'; }
+	$move .= '</select> to <select class="form-control" name="to" required style="display:inline-block;width:auto"><option value="">-- select --</option>';
+	foreach (ehms_branch_choices(ehms_web_actor()) as $b) { $move .= '<option value="' . $b['id'] . '">' . hh($b['company'] . ' - ' . $b['branch']) . '</option>'; }
+	$addBranch .= $move . '</select> <button class="btn btn-default btn-sm" type="submit">Transfer</button></form>';
 	$tabs = array('branches' => array('Branches', array('Branch', 'County', 'Area', 'Actions'), $rows, 'No branches yet.', $addBranch),
 		'contacts' => array('Contacts', array('Name', 'Contact', 'Shown for'), $contacts, 'No contacts for this company.'));
 	$stats = array(array('fa-code-fork', count($rows), 'Branches'), array('fa-phone', count($contacts), 'Contacts'));

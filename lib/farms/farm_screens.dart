@@ -191,7 +191,7 @@ class _FarmDetailScreenState extends State<FarmDetailScreen> {
                   DetailGroup('Details', children: [
                   AppTile(
                       leading: const Icon(Icons.place),
-                      title: Text([f['county'], f['subcounty'], f['ward']].where((e) => e != null).join(' › '))),
+                      title: Text([f['county'], f['subcounty']].where((e) => e != null).join(' › '))),
                   if (f['area'] != null)
                     AppTile(leading: const Icon(Icons.crop_square), title: Text("${f['area']} acres")),
                   if (f['latitude'] != null)
@@ -239,11 +239,10 @@ class _FarmFormScreenState extends State<FarmFormScreen> {
   late final _name = TextEditingController(text: widget.existing?['name']);
   late final _area = TextEditingController(text: widget.existing?['area']?.toString());
   late final _subText = TextEditingController(text: widget.existing?['subcounty']);
-  late final _wardText = TextEditingController(text: widget.existing?['ward']);
   final _key = ApiClient.newIdempotencyKey();
   final _uuid = ApiClient.newIdempotencyKey();
-  List _counties = [], _subs = [], _wards = [];
-  int? _county, _sub, _ward;
+  List _counties = [], _subs = [];
+  int? _county, _sub;
   double? _lat, _lng, _acc;
   Map _fieldErrors = {};
   String? _error, _gpsMsg;
@@ -256,7 +255,6 @@ class _FarmFormScreenState extends State<FarmFormScreen> {
     if (e != null) {
       _county = e['county_id'];
       _sub = e['subcounty_id'];
-      _ward = e['ward_id'];
       _lat = (e['latitude'] as num?)?.toDouble();
       _lng = (e['longitude'] as num?)?.toDouble();
       _acc = (e['gps_accuracy_m'] as num?)?.toDouble();
@@ -268,7 +266,6 @@ class _FarmFormScreenState extends State<FarmFormScreen> {
     try {
       _counties = await _list("/v1/locations/counties");
       if (_county != null) await _loadSubs();
-      if (_sub != null) await _loadWards();
     } on ApiException catch (e) {
       _error = e.message;
     }
@@ -276,7 +273,6 @@ class _FarmFormScreenState extends State<FarmFormScreen> {
   }
 
   Future<void> _loadSubs() async => _subs = await _list("/v1/locations/counties/$_county/subcounties");
-  Future<void> _loadWards() async => _wards = await _list("/v1/locations/subcounties/$_sub/wards");
 
   Future<void> _captureGps() async {
     setState(() => _gpsMsg = 'Locating…');
@@ -311,9 +307,7 @@ class _FarmFormScreenState extends State<FarmFormScreen> {
       "area": _area.text.trim(),
       "county_id": _county,
       "subcounty_id": _sub,
-      "ward_id": _ward,
       if (_subs.isEmpty) "subcounty": _subText.text.trim(),
-      if (_wards.isEmpty) "ward": _wardText.text.trim(),
       "latitude": _lat,
       "longitude": _lng,
       "gps_accuracy_m": _acc,
@@ -358,25 +352,15 @@ class _FarmFormScreenState extends State<FarmFormScreen> {
             decoration: InputDecoration(labelText: 'Area (acres, optional)', errorText: _fieldErrors['area'])),
         _drop('County', _counties, _county, 'county_id', (v) async {
           _county = v;
-          _sub = _ward = null;
-          _subs = _wards = [];
+          _sub = null;
+          _subs = [];
           if (v != null) await _loadSubs();
           if (mounted) setState(() {});
         }),
         if (_subs.isNotEmpty)
-          _drop('Subcounty', _subs, _sub, 'subcounty_id', (v) async {
-            _sub = v;
-            _ward = null;
-            _wards = [];
-            if (v != null) await _loadWards();
-            if (mounted) setState(() {});
-          })
+          _drop('Subcounty', _subs, _sub, 'subcounty_id', (v) => setState(() => _sub = v))
         else if (_county != null)
           TextField(controller: _subText, decoration: const InputDecoration(labelText: 'Subcounty')),
-        if (_wards.isNotEmpty)
-          _drop('Ward', _wards, _ward, 'ward_id', (v) => setState(() => _ward = v))
-        else if (_county != null)
-          TextField(controller: _wardText, decoration: const InputDecoration(labelText: 'Ward')),
         const SizedBox(height: 12),
         AppTile(
           contentPadding: EdgeInsets.zero,

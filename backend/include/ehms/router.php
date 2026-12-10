@@ -43,6 +43,7 @@ function ehms_api_handle($req)
 			if ($method !== 'GET') { throw new ApiError(405, 'method_not_allowed', 'Use GET.'); }
 			$u = ehms_user_view($actor);
 			$u['permissions'] = ehms_permissions_for($actor['role']);
+			$u['branches'] = ehms_branch_choices($actor);
 			return ehms_resp(200, array('data' => $u));
 		}
 		if ($path === '/v1/locations/counties') {
@@ -54,11 +55,6 @@ function ehms_api_handle($req)
 			if ($method !== 'GET') { throw new ApiError(405, 'method_not_allowed', 'Use GET.'); }
 			ehms_require($actor, 'location', 'read', $ip);
 			return ehms_resp(200, array('data' => hq("select id,name from loc_subcounty where county_id=? order by name", array((int)$m[1]))));
-		}
-		if (preg_match('#^/v1/locations/subcounties/(\d+)/wards$#', $path, $m)) {
-			if ($method !== 'GET') { throw new ApiError(405, 'method_not_allowed', 'Use GET.'); }
-			ehms_require($actor, 'location', 'read', $ip);
-			return ehms_resp(200, array('data' => hq("select id,name from loc_ward where subcounty_id=? order by name", array((int)$m[1]))));
 		}
 		if (in_array($res, array('inspections', 'harvests', 'sync'), true) || ($res === 'hives' && count($parts) === 3 && in_array($parts[2], array('inspections', 'harvests'), true))) { return ehms_route_fieldwork($actor, $method, $parts, $headers, $query, $body, $path, $ip); }
 		if (in_array($res, array('stock', 'quality', 'suppliers', 'procurement', 'payables', 'processing', 'skus', 'packaging', 'customers', 'sales', 'finance', 'trace', 'recalls', 'commercial-reports'), true)) { return ehms_route_commercial($actor, $method, $parts, $headers, $query, $body, $path, $ip); }
@@ -113,6 +109,13 @@ function ehms_route_farmers($actor, $method, $parts, $headers, $query, $body, $p
 			return ehms_resp(200, array('data' => ehms_farmer_detail(ehms_farmer_update($actor, $parts[1], $body, $ip))));
 		}
 		throw new ApiError(405, 'method_not_allowed', 'Use GET or PATCH.');
+	}
+	if (count($parts) === 3 && $parts[2] === 'transfer') {
+		if ($method !== 'POST') { throw new ApiError(405, 'method_not_allowed', 'Use POST.'); }
+		ehms_require($actor, 'farmer', 'transfer', $ip);
+		$f = ehms_farmer_get($actor, $parts[1]);
+		ehms_transfer_farmers($actor, array('farmer' => $f['uuid']), is_array($body) && isset($body['branch_id']) ? $body['branch_id'] : null, $ip);
+		return ehms_resp(200, array('data' => ehms_farmer_detail(ehms_farmer_get($actor, $parts[1]))));
 	}
 	if (count($parts) === 3 && ($parts[2] === 'deactivate' || $parts[2] === 'reactivate')) {
 		if ($method !== 'POST') { throw new ApiError(405, 'method_not_allowed', 'Use POST.'); }

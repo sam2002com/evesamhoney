@@ -33,10 +33,14 @@ function ehms_farmer_validate($in)
 function ehms_farmer_view($r)
 {
 	return array('uuid' => $r['uuid'], 'farmer_no' => $r['farmer_no'], 'name' => $r['name'], 'email' => $r['email'],
-		'mobile' => $r['mobile'], 'registered_on' => $r['registered_on'], 'status' => $r['status']);
+		'mobile' => $r['mobile'], 'registered_on' => $r['registered_on'], 'status' => $r['status'],
+		'branch_id' => $r['branch_id'] === null ? null : (int)$r['branch_id'], 'branch' => $r['branch'], 'company' => $r['company'], 'added_by' => $r['added_by']);
 }
 
-const EHMS_FARMER_COLS = "f.id,f.uuid,f.farmer_no,f.name,f.email,f.mobile,f.registered_on,f.status";
+const EHMS_FARMER_COLS = "f.id,f.uuid,f.farmer_no,f.name,f.email,f.mobile,f.registered_on,f.status,f.branch_id,
+	(select name from branch where id=f.branch_id) branch,
+	(select c.name from branch b join company c on c.id=b.companyid where b.id=f.branch_id) company,
+	(select names from client where id=f.created_by) added_by";
 
 function ehms_farmer_list($actor, $page, $perPage, $q = '', $status = '')
 {
@@ -71,11 +75,12 @@ function ehms_farmer_create($actor, $in, $ip)
 	if (hone("select id from farmer where uuid=?", array($v['uuid']))) {
 		throw new ApiError(409, 'uuid_conflict', 'A farmer with this UUID already exists.');
 	}
+	$branch = ehms_pick_branch($actor, isset($in['branch_id']) ? $in['branch_id'] : null);
 	$db = honey_db();
 	$db->begin_transaction();
 	try {
-		$r = hq("insert into farmer (uuid,name,email,mobile,registered_on) values (?,?,?,?,?)",
-			array($v['uuid'], $v['name'], $v['email'], $v['mobile'], ehms_today_nairobi()));
+		$r = hq("insert into farmer (uuid,name,email,mobile,registered_on,branch_id,created_by) values (?,?,?,?,?,?,?)",
+			array($v['uuid'], $v['name'], $v['email'], $v['mobile'], ehms_today_nairobi(), $branch, (int)$actor['id']));
 		$id = (int)$r[1];
 		hq("update farmer set farmer_no=? where id=?", array(sprintf('F%06d', $id), $id));
 		if ($actor['role'] === 'field_officer') {

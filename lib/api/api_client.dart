@@ -21,7 +21,18 @@ class Session {
   final String name;
   final String role;
   final Set<String> permissions;
-  Session(this.id, this.name, this.role, this.permissions);
+
+  /// Branches the user may work with: {id, branch, company_id, company}.
+  final List<Map> branches;
+  Session(this.id, this.name, this.role, this.permissions, {this.branches = const []});
+
+  /// Where the user works, for headings; null when no branches are set up.
+  String? get orgLabel {
+    if (branches.isEmpty) return null;
+    if (branches.length == 1) return "${branches.first['company']} - ${branches.first['branch']}";
+    final companies = {for (final b in branches) "${b['company']}"};
+    return companies.length == 1 ? "${companies.first} - all branches" : "All companies";
+  }
 
   bool can(String permission) => permissions.contains(permission);
 }
@@ -174,7 +185,8 @@ class ApiClient {
     }
     return session = Session(
         int.tryParse("${u["id"]}") ?? 0,
-        "${u["name"] ?? u["names"] ?? ""}", "${u["role"] ?? ""}", perms);
+        "${u["name"] ?? u["names"] ?? ""}", "${u["role"] ?? ""}", perms,
+        branches: [for (final b in (u["branches"] as List? ?? const [])) b as Map]);
   }
 
   Future<void> logout() async {

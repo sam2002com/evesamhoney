@@ -7,6 +7,7 @@ require_once dirname(__DIR__) . '/honey.php';
 require_once __DIR__ . '/http.php';
 require_once __DIR__ . '/audit.php';
 require_once __DIR__ . '/policy.php';
+require_once __DIR__ . '/org.php';
 require_once __DIR__ . '/auth.php';
 require_once __DIR__ . '/idempotency.php';
 require_once __DIR__ . '/farmers.php';

@@ -44,6 +44,19 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['op'])) {
 			hq("delete from users_sections where id=?", array($rid));
 			rights_audit("users_sections", $rid, "Deleted section " . $rec['section']);
 			$go = $list;
+		} elseif ($accessKind === 'user' && $op === 'org' && $isDirector) {
+			$choice = ehms_org_choice(@$_POST['works_in']);
+			$company = ''; $branch = '';
+			if ($choice && $choice[0] === 'branch_id') {
+				$b = hone("select id,companyid from branch where id=?", array($choice[1]));
+				if (!$b) { throw new Exception("Choose a branch from the list"); }
+				$company = (string)$b['companyid']; $branch = (string)$b['id'];
+			} elseif ($choice) {
+				if (!hone("select id from company where id=?", array($choice[1]))) { throw new Exception("Choose a company from the list"); }
+				$company = (string)$choice[1];
+			}
+			hq("update client set companyid=?, branchid=? where id=?", array($company, $branch, $rid));
+			rights_audit("client", $rid, "Set company/branch access for " . $rec['names']);
 		} elseif ($accessKind === 'faq' && $op === 'toggle') {
 			hq("update faq set status=if(status='1','0','1') where id=?", array($rid));
 			proc_log("faq", $rid, "Toggled FAQ entry visibility", "FAQ");
@@ -105,6 +118,19 @@ case 'user':
 	$info = array($item('fa-envelope', $rec['email'] ?: 'No email address'), $item('fa-phone', $rec['mobile'] ?: 'No mobile number'),
 		$item('fa-sitemap', $section ? $section['section'] : 'All sections'));
 	if ($rec['extension'] !== null && $rec['extension'] !== '') { $info[] = $item('fa-tty', 'Extension ' . $rec['extension']); }
+	$worksIn = (int)$rec['branchid'] > 0 ? 'b:' . (int)$rec['branchid'] : ((int)$rec['companyid'] > 0 ? 'c:' . (int)$rec['companyid'] : '');
+	/* The list is the whole organisation, not just what the person editing may see. */
+	$options = array('' => 'All companies and branches');
+	foreach (hq(EHMS_BRANCH_SELECT . " order by c.name, b.name") as $b) {
+		$options['c:' . $b['company_id']] = $b['company'] . ' (all branches)';
+		$options['b:' . $b['id']] = $b['company'] . ' - ' . $b['branch'];
+	}
+	$info[] = $item('fa-building', isset($options[$worksIn]) ? $options[$worksIn] : 'All companies and branches');
+	if ($isDirector) {
+		$form = '<form method="post" action="' . $self . '"><input type="hidden" name="op" value="org"><input type="hidden" name="token" value="' . hh($_SESSION['fp_token']) . '"><select class="form-control" name="works_in">';
+		foreach ($options as $k => $v) { $form .= '<option value="' . hh($k) . '"' . ($k === $worksIn ? ' selected' : '') . '>' . hh($v) . '</option>'; }
+		$manage[] = array('Company and branch', 'Limits which farmers, farms, apiaries, hives and reports this user sees.', $form . '</select> <button class="btn btn-default" type="submit">Save</button></form>');
+	}
 	if ($rec['mobile']) { $links[] = array('tel:' . $rec['mobile'], 'fa-phone', 'Call', ''); }
 	if ($rec['email']) { $links[] = array('mailto:' . $rec['email'], 'fa-envelope', 'Email', ''); }
 	if (!$isSelf) {

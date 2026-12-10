@@ -35,7 +35,11 @@ function ehms_apiary_view($r)
 /* Alias a. Beekeepers: assigned apiaries only. Others follow the farm scope. */
 function ehms_apiary_scope($actor)
 {
-	if ($actor['role'] === 'beekeeper') { return array(" and a.id in (select entity_id from assignment where client_id=? and entity_type='apiary')", array((int)$actor['id'])); }
+	if ($actor['role'] === 'beekeeper') {
+		list($os, $op) = ehms_org_sql($actor, 'o.branch_id');
+		return array(" and a.id in (select entity_id from assignment where client_id=? and entity_type='apiary')"
+			. ($os === '' ? '' : " and a.farmid in (select ofm.id from farm ofm join farmer o on o.id=ofm.farmerid where 1=1 $os)"), array_merge(array((int)$actor['id']), $op));
+	}
 	list($s, $p) = ehms_farm_scope($actor);
 	if ($s === '') { return array('', array()); }
 	return array(" and a.farmid in (select fm.id from farm fm where 1=1 $s)", $p);
@@ -128,9 +132,9 @@ function ehms_apiary_create($actor, $in, $ip)
 	$db = honey_db();
 	$db->begin_transaction();
 	try {
-		$r = hq("insert into apiary (uuid,farmid,name,no,gps_lat,gps_lng,gps_accuracy_m,polygon,capacity,established_on,geofence_override_reason) values (?,?,?,?,?,?,?,?,?,?,?)",
+		$r = hq("insert into apiary (uuid,farmid,name,no,gps_lat,gps_lng,gps_accuracy_m,polygon,capacity,established_on,geofence_override_reason,created_by) values (?,?,?,?,?,?,?,?,?,?,?,?)",
 			array($uuid, $farmId, $v['name'], 'TMP' . bin2hex(random_bytes(6)), $v['lat'], $v['lng'], $v['gps_accuracy_m'],
-				$v['ring'] === null ? null : json_encode($v['ring']), $v['capacity'], $v['established_on'], $v['override']));
+				$v['ring'] === null ? null : json_encode($v['ring']), $v['capacity'], $v['established_on'], $v['override'], (int)$actor['id']));
 		$id = (int)$r[1];
 		hq("update apiary set no=? where id=?", array(sprintf('A%06d', $id), $id));
 		ehms_audit($actor, 'apiary.create', 'apiary', $uuid, array('name' => $v['name'], 'farm' => $farm['uuid']), $ip);

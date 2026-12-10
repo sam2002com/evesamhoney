@@ -12,14 +12,14 @@ function ehms_validate_gps($in, &$out, &$err, $latKey = 'latitude', $lngKey = 'l
 	$out['lat'] = round((float)$lat, 7); $out['lng'] = round((float)$lng, 7);
 }
 
-/* Validates county/subcounty/ward. Reference ids win; free-text subcounty/ward is accepted only where no reference rows exist yet. */
+/* Validates county/subcounty. Reference ids win; free-text subcounty is accepted only where no reference rows exist yet. */
 function ehms_validate_location($in, &$out, &$err)
 {
 	$cid = isset($in['county_id']) ? $in['county_id'] : null;
 	$county = is_numeric($cid) ? hone("select id,name from loc_county where id=?", array((int)$cid)) : null;
 	if (!$county) { $err['county_id'] = 'Select a valid county.'; return; }
 	$out['county_id'] = (int)$county['id']; $out['county'] = $county['name'];
-	$out['subcounty_id'] = null; $out['subcounty'] = null; $out['ward_id'] = null; $out['ward'] = null;
+	$out['subcounty_id'] = null; $out['subcounty'] = null;
 
 	$hasSub = (int)hone("select count(*) c from loc_subcounty where county_id=?", array($out['county_id']))['c'] > 0;
 	$sid = isset($in['subcounty_id']) && $in['subcounty_id'] !== '' ? $in['subcounty_id'] : null;
@@ -32,17 +32,6 @@ function ehms_validate_location($in, &$out, &$err)
 	} else {
 		$t = trim((string)(isset($in['subcounty']) ? $in['subcounty'] : ''));
 		$out['subcounty'] = $t === '' ? null : mb_substr($t, 0, 100);
-	}
-	$wid = isset($in['ward_id']) && $in['ward_id'] !== '' ? $in['ward_id'] : null;
-	if ($out['subcounty_id'] !== null && (int)hone("select count(*) c from loc_ward where subcounty_id=?", array($out['subcounty_id']))['c'] > 0) {
-		if ($wid !== null) {
-			$w = is_numeric($wid) ? hone("select id,name from loc_ward where id=? and subcounty_id=?", array((int)$wid, $out['subcounty_id'])) : null;
-			if (!$w) { $err['ward_id'] = 'Ward does not belong to the selected subcounty.'; return; }
-			$out['ward_id'] = (int)$w['id']; $out['ward'] = $w['name'];
-		}
-	} else {
-		$t = trim((string)(isset($in['ward']) ? $in['ward'] : ''));
-		$out['ward'] = $t === '' ? null : mb_substr($t, 0, 100);
 	}
 }
 
@@ -63,7 +52,7 @@ function ehms_farm_validate($in)
 	return array($out, $err);
 }
 
-const EHMS_FARM_SELECT = "select fm.id,fm.uuid,fm.name,fm.status,fm.area,fm.county_id,fm.county,fm.subcounty_id,fm.subcounty,fm.ward_id,fm.ward,
+const EHMS_FARM_SELECT = "select fm.id,fm.uuid,fm.name,fm.status,fm.area,fm.county_id,fm.county,fm.subcounty_id,fm.subcounty,
 	fm.gps_lat,fm.gps_lng,fm.gps_accuracy_m,fm.created,f.uuid farmer_uuid,f.name farmer_name,f.farmer_no
 	from farm fm join farmer f on f.id=fm.farmerid";
 
@@ -74,7 +63,7 @@ function ehms_farm_view($r)
 		'area' => $r['area'] === null ? null : (float)$r['area'],
 		'county_id' => $r['county_id'] === null ? null : (int)$r['county_id'], 'county' => $r['county'],
 		'subcounty_id' => $r['subcounty_id'] === null ? null : (int)$r['subcounty_id'], 'subcounty' => $r['subcounty'],
-		'ward_id' => $r['ward_id'] === null ? null : (int)$r['ward_id'], 'ward' => $r['ward'],
+		
 		'latitude' => $r['gps_lat'] === null ? null : (float)$r['gps_lat'], 'longitude' => $r['gps_lng'] === null ? null : (float)$r['gps_lng'],
 		'gps_accuracy_m' => $r['gps_accuracy_m'] === null ? null : (float)$r['gps_accuracy_m'], 'created' => $r['created']);
 }
@@ -83,7 +72,9 @@ function ehms_farm_view($r)
 function ehms_farm_scope($actor)
 {
 	if ($actor['role'] === 'beekeeper') {
-		return array(" and fm.id in (select a.farmid from apiary a where a.id in (select entity_id from assignment where client_id=? and entity_type='apiary'))", array((int)$actor['id']));
+		list($os, $op) = ehms_org_sql($actor, 'branch_id');
+		return array(" and fm.id in (select a.farmid from apiary a where a.id in (select entity_id from assignment where client_id=? and entity_type='apiary'))"
+			. ($os === '' ? '' : " and fm.farmerid in (select id from farmer where 1=1 $os)"), array_merge(array((int)$actor['id']), $op));
 	}
 	list($s, $p) = ehms_farmer_scope($actor);
 	if ($s === '') { return array('', array()); }
@@ -96,8 +87,8 @@ function ehms_farm_list($actor, $page, $perPage, $q, $status, $farmerUuid)
 	$q = trim((string)$q);
 	if ($q !== '') {
 		$like = '%' . str_replace(array('\\', '%', '_'), array('\\\\', '\\%', '\\_'), $q) . '%';
-		$scope .= " and (fm.name like ? or fm.county like ? or fm.subcounty like ? or fm.ward like ? or f.name like ?)";
-		$p = array_merge($p, array($like, $like, $like, $like, $like));
+		$scope .= " and (fm.name like ? or fm.county like ? or fm.subcounty like ? or f.name like ?)";
+		$p = array_merge($p, array($like, $like, $like, $like));
 	}
 	if ($status === 'active' || $status === 'inactive') { $scope .= " and fm.status=?"; $p[] = $status; }
 	if ($farmerUuid !== null && $farmerUuid !== '') { $scope .= " and f.uuid=?"; $p[] = strtolower((string)$farmerUuid); }
@@ -141,8 +132,8 @@ function ehms_farm_create($actor, $in, $ip)
 		throw new ApiError(422, 'validation_failed', 'Some fields are invalid.', array('name' => 'This farmer already has a farm with that name.'));
 	}
 	try {
-		hq("insert into farm (uuid,farmerid,name,county_id,county,subcounty_id,subcounty,ward_id,ward,area,gps_lat,gps_lng,gps_accuracy_m) values (?,?,?,?,?,?,?,?,?,?,?,?,?)",
-			array($uuid, (int)$farmer['id'], $v['name'], $v['county_id'], $v['county'], $v['subcounty_id'], $v['subcounty'], $v['ward_id'], $v['ward'], $v['area'], $v['lat'], $v['lng'], $v['gps_accuracy_m']));
+		hq("insert into farm (uuid,farmerid,name,county_id,county,subcounty_id,subcounty,area,gps_lat,gps_lng,gps_accuracy_m,created_by) values (?,?,?,?,?,?,?,?,?,?,?,?,?)",
+			array($uuid, (int)$farmer['id'], $v['name'], $v['county_id'], $v['county'], $v['subcounty_id'], $v['subcounty'], $v['area'], $v['lat'], $v['lng'], $v['gps_accuracy_m'], (int)$actor['id']));
 	} catch (mysqli_sql_exception $e) {
 		if ((int)$e->getCode() === 1062) { throw new ApiError(409, 'uuid_conflict', 'A farm with this UUID already exists.'); }
 		throw $e;
@@ -156,20 +147,19 @@ function ehms_farm_update($actor, $uuid, $in, $ip)
 {
 	$cur = ehms_farm_get($actor, $uuid);
 	$base = array('name' => $cur['name'] === null ? 'Farm ' . $cur['id'] : $cur['name'], 'area' => $cur['area'], 'county_id' => $cur['county_id'], 'subcounty_id' => $cur['subcounty_id'],
-		'subcounty' => $cur['subcounty'], 'ward_id' => $cur['ward_id'], 'ward' => $cur['ward'], 'latitude' => $cur['gps_lat'],
+		'subcounty' => $cur['subcounty'], 'latitude' => $cur['gps_lat'],
 		'longitude' => $cur['gps_lng'], 'gps_accuracy_m' => $cur['gps_accuracy_m']);
 	$allowed = array_intersect_key($in, $base);
 	if (isset($allowed['county_id']) && (int)$allowed['county_id'] !== (int)$cur['county_id']) {
-		$base['subcounty_id'] = $base['ward_id'] = $base['subcounty'] = $base['ward'] = null;
+		$base['subcounty_id'] = $base['subcounty'] = null;
 	}
-	if (isset($allowed['subcounty_id']) && (int)$allowed['subcounty_id'] !== (int)$cur['subcounty_id']) { $base['ward_id'] = $base['ward'] = null; }
 	list($v, $err) = ehms_farm_validate(array_merge($base, $allowed));
 	if (!$err && $v['name'] !== $cur['name'] && hone("select id from farm where farmerid=(select farmerid from farm where id=?) and name=? and id<>?", array((int)$cur['id'], $v['name'], (int)$cur['id']))) {
 		$err['name'] = 'This farmer already has a farm with that name.';
 	}
 	if ($err) { throw new ApiError(422, 'validation_failed', 'Some fields are invalid.', $err); }
-	hq("update farm set name=?,county_id=?,county=?,subcounty_id=?,subcounty=?,ward_id=?,ward=?,area=?,gps_lat=?,gps_lng=?,gps_accuracy_m=? where id=?",
-		array($v['name'], $v['county_id'], $v['county'], $v['subcounty_id'], $v['subcounty'], $v['ward_id'], $v['ward'], $v['area'], $v['lat'], $v['lng'], $v['gps_accuracy_m'], (int)$cur['id']));
+	hq("update farm set name=?,county_id=?,county=?,subcounty_id=?,subcounty=?,area=?,gps_lat=?,gps_lng=?,gps_accuracy_m=? where id=?",
+		array($v['name'], $v['county_id'], $v['county'], $v['subcounty_id'], $v['subcounty'], $v['area'], $v['lat'], $v['lng'], $v['gps_accuracy_m'], (int)$cur['id']));
 	ehms_audit($actor, 'farm.update', 'farm', $cur['uuid'], array('fields' => array_keys($allowed)), $ip);
 	return ehms_farm_get($actor, $cur['uuid']);
 }

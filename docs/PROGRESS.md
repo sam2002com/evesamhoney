@@ -183,6 +183,8 @@ Rebuilt settings/home.php; role-based cards in include/ehms/dashboard_cards.php 
 
 - Release builds sign with `apk signing key/evesam_release.jks` via android/key.properties (both outside git: back them up); release APK not yet built.
 
+- Company/branch access (migration 015, include/ehms/org.php): user assignment, farmer transfer, added-by, branch filters on reports, dashboard summary, ward capture removed; web and app updated (FR-01/02/21). Run migration 015 on each server. Existing farmers need a branch assigned. Stock/sales records are not branch-scoped.
+
 ## Next task
 Run docs/DEVICE_TEST_PHASE5.md on a device (Phase 5 gate), run Release 1 acceptance AC-01..04,06,07 with evidence, obtain approval before commercial release; then Phase 7.
 Assumptions to confirm: supervisors = administrator accounts; escalation after 3 days overdue; SMS/push providers undecided (email is opt-in via EHMS_NOTIFY_EMAIL=1); the template sendSMS has legacy hard-coded credentials and is deliberately NOT used.

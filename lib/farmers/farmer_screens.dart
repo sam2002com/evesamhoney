@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../component/branch_field.dart';
 import '../api/api_client.dart';
 import '../config.dart';
 import '../farms/farm_screens.dart';
@@ -166,6 +167,33 @@ class _FarmerDetailScreenState extends State<FarmerDetailScreen> {
     if (mounted) setState(() {});
   }
 
+  Future<void> _transfer() async {
+    int? to;
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (c) => StatefulBuilder(
+        builder: (c, set) => AlertDialog(
+          title: const Text('Transfer farmer'),
+          content: Column(mainAxisSize: MainAxisSize.min, children: [
+            const Text('Their farms, apiaries and hives move with them.'),
+            BranchField(value: to, label: 'New branch', onChanged: (v) => set(() => to = v)),
+          ]),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Cancel')),
+            TextButton(onPressed: to == null ? null : () => Navigator.pop(c, true), child: const Text('Transfer')),
+          ],
+        ),
+      ),
+    );
+    if (ok != true) return;
+    try {
+      await ApiClient.instance.request("POST", "/v1/farmers/${widget.uuid}/transfer", body: {"branch_id": to});
+      _load();
+    } on ApiException catch (e) {
+      if (mounted) _toast(context, e.message);
+    }
+  }
+
   Future<void> _toggle() async {
     final deactivate = _f!['status'] == 'active';
     final ok = await showDialog<bool>(
@@ -221,6 +249,13 @@ class _FarmerDetailScreenState extends State<FarmerDetailScreen> {
                   AppTile(
                       leading: const Icon(Icons.event),
                       title: Text("Registered ${f['registered_on']}")),
+                  if (f['branch'] != null)
+                    AppTile(
+                        leading: const Icon(Icons.business),
+                        title: Text("${f['company']} - ${f['branch']}"),
+                        subtitle: const Text('Managing branch')),
+                  if (f['added_by'] != null)
+                    AppTile(leading: const Icon(Icons.person_add_alt), title: Text("Added by ${f['added_by']}")),
                   AppTile(
                       leading: const Icon(Icons.landscape),
                       title: Text("${f['farm_count']} farm(s)"),
@@ -231,6 +266,12 @@ class _FarmerDetailScreenState extends State<FarmerDetailScreen> {
                         _load();
                       }),
                   ]),
+                  if (_can('transfer') && (ApiClient.instance.session?.branches.length ?? 0) > 1)
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+                      child: OutlinedButton.icon(
+                          onPressed: _transfer, icon: const Icon(Icons.swap_horiz), label: const Text('Transfer to another branch')),
+                    ),
                   if (_can('deactivate'))
                     Padding(
                       padding: const EdgeInsets.all(16),
@@ -262,6 +303,9 @@ class _FarmerFormScreenState extends State<FarmerFormScreen> {
   String? _error;
   bool _busy = false;
 
+  final _branches = ApiClient.instance.session?.branches ?? const <Map>[];
+  late int? _branch = _branches.length == 1 ? _branches.first['id'] as int : null;
+
   Future<void> _save() async {
     setState(() {
       _busy = true;
@@ -276,7 +320,7 @@ class _FarmerFormScreenState extends State<FarmerFormScreen> {
     try {
       if (widget.existing == null) {
         await ApiClient.instance.request("POST", "/v1/farmers",
-            body: {...body, "uuid": _uuid}, idempotencyKey: _key);
+            body: {...body, "uuid": _uuid, if (_branch != null) "branch_id": _branch}, idempotencyKey: _key);
       } else {
         await ApiClient.instance.request("PATCH", "/v1/farmers/${widget.existing!['uuid']}",
             body: body);
@@ -309,6 +353,8 @@ class _FarmerFormScreenState extends State<FarmerFormScreen> {
             controller: _email,
             keyboardType: TextInputType.emailAddress,
             decoration: InputDecoration(labelText: 'Email (optional)', errorText: _fieldErrors['email'])),
+        if (widget.existing == null && _branches.length > 1)
+          BranchField(value: _branch, errorText: _fieldErrors['branch_id'], onChanged: (v) => setState(() => _branch = v)),
         if (_error != null)
           Padding(
               padding: const EdgeInsets.only(top: 12),

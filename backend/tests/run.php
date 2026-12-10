@@ -42,6 +42,7 @@ function reset_honey()
 	$db->query("UPDATE processing_setting SET value=2.00, provisional=1, reason=NULL, updated_by=NULL, updated_at=NULL WHERE name='mass_balance_tolerance_pct'");
 	$db->query("UPDATE quality_limit SET value=20.00, provisional=1, reason=NULL, updated_by=NULL, updated_at=NULL WHERE name='moisture_max_pct'");
 	unset($GLOBALS['EHMS_TODAY'], $GLOBALS['EHMS_NOW'], $GLOBALS['EHMS_SENDERS'], $GLOBALS['EHMS_NOTIFY_CHANNELS']);
+	$db->query("DELETE FROM branch WHERE name LIKE 'ZZ %'"); $db->query("DELETE FROM company WHERE name LIKE 'ZZ %'");
 	$db->query("DELETE FROM client WHERE email LIKE '%@test.ehms'");
 	$db->query("SET FOREIGN_KEY_CHECKS=1");
 }

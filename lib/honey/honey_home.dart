@@ -329,6 +329,8 @@ class _HoneyHomeState extends State<HoneyHome> {
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: const TextStyle(color: Colors.white, fontSize: 24, fontWeight: FontWeight.w700)),
+        if (_session?.orgLabel != null)
+          Text(_session!.orgLabel!, style: const TextStyle(color: Colors.white70, fontSize: 13)),
         const SizedBox(height: 10),
         Wrap(spacing: 10, runSpacing: 6, crossAxisAlignment: WrapCrossAlignment.center, children: [
           if (role.isNotEmpty)
@@ -475,6 +477,8 @@ class _HoneyHomeState extends State<HoneyHome> {
               leading: const Icon(Icons.person_outline),
               title: Text(_session?.name ?? ''),
               subtitle: Text((_session?.role ?? '').replaceAll('_', ' '))),
+          if (_session?.orgLabel != null)
+            AppTile(leading: const Icon(Icons.business_outlined), title: Text(_session!.orgLabel!), subtitle: const Text('Company and branch')),
           AppTile(leading: const Icon(Icons.logout), title: const Text('Log out'), onTap: _logout),
         ]),
       );

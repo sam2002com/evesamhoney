@@ -178,6 +178,7 @@ class _ReportViewState extends State<ReportViewScreen> {
     final totals = (_rep?['totals'] as Map?) ?? {};
     final groups = _groups[widget.name];
     final canExport = ApiClient.instance.session?.can('reports.export') ?? false;
+    final branches = ApiClient.instance.session?.branches ?? const <Map>[];
     return Scaffold(
       appBar: AppBar(flexibleSpace: const HoneycombBar(), title: Text(widget.title), backgroundColor: Globals.swatchColor, actions: [
         if (canExport)
@@ -195,6 +196,22 @@ class _ReportViewState extends State<ReportViewScreen> {
           child: Wrap(spacing: 8, children: [
             ActionChip(avatar: const Icon(Icons.date_range, size: 18), label: Text(_f['from'] == null ? 'From' : 'From ${_f['from']}'), onPressed: () => _pickDate('from')),
             ActionChip(avatar: const Icon(Icons.date_range, size: 18), label: Text(_f['to'] == null ? 'To' : 'To ${_f['to']}'), onPressed: () => _pickDate('to')),
+            if (branches.length > 1)
+              DropdownButton<String>(
+                value: _f['branch_id'] != null ? 'b${_f['branch_id']}' : (_f['company_id'] != null ? 'c${_f['company_id']}' : ''),
+                items: [
+                  const DropdownMenuItem(value: '', child: Text('All branches')),
+                  for (final c in {for (final b in branches) b['company_id']: "${b['company']}"}.entries)
+                    DropdownMenuItem(value: 'c${c.key}', child: Text('${c.value} (all)')),
+                  for (final b in branches) DropdownMenuItem(value: 'b${b['id']}', child: Text("${b['company']} - ${b['branch']}")),
+                ],
+                onChanged: (v) {
+                  _f.remove('branch_id');
+                  _f.remove('company_id');
+                  if (v != null && v.isNotEmpty) _f[v.startsWith('b') ? 'branch_id' : 'company_id'] = v.substring(1);
+                  _load(reset: true);
+                },
+              ),
             if (groups != null)
               DropdownButton<String>(
                 value: _f['group_by'] ?? groups.first,

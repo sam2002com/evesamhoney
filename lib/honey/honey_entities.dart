@@ -55,7 +55,6 @@ const farm = HoneyEntity(
         required: true, lookup: 'farmer'),
     HoneyField('county', 'County', FieldType.text, required: true),
     HoneyField('subcounty', 'Subcounty', FieldType.text),
-    HoneyField('ward', 'Ward', FieldType.text),
     HoneyField('area', 'Area (acres)', FieldType.number),
     HoneyField('gps_lat', 'GPS', FieldType.gps, key2: 'gps_lng'),
   ],

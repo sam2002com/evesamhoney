@@ -159,9 +159,9 @@ function ehms_hive_create($actor, $in, $ip)
 		if (!ehms_apiary_has_room($lock['id'], $lock['capacity'])) { throw new ApiError(422, 'apiary_full', 'The apiary has reached its capacity.', array('apiary_uuid' => 'Apiary is at capacity.')); }
 		$due = date('Y-m-d', strtotime($v['installed_on'] . ' +' . honey_stage_duration(1) . ' days'));
 		$r = hq("insert into beehive (uuid,apiaryid,no,type_id,date_installed,first_arrival_on,date_bees_settled,queen_excluder_on,honey_chamber_on,gps_lat,gps_lng,gps_accuracy_m,
-			geofence_override_reason,qr_token,stage_no,stage_started,stage_due) values (?,?,?,?,?,?,?,?,?,?,?,?,?,?,1,?,?)",
+			geofence_override_reason,qr_token,stage_no,stage_started,stage_due,created_by) values (?,?,?,?,?,?,?,?,?,?,?,?,?,?,1,?,?,?)",
 			array($uuid, (int)$apiary['id'], 'TMP' . bin2hex(random_bytes(6)), $v['type_id'], $v['installed_on'], $v['first_arrival_on'], $v['settled_on'], $v['queen_excluder_on'],
-				$v['honey_chamber_on'], $v['lat'], $v['lng'], $v['gps_accuracy_m'], $v['override'], bin2hex(random_bytes(12)), $v['installed_on'], $due));
+				$v['honey_chamber_on'], $v['lat'], $v['lng'], $v['gps_accuracy_m'], $v['override'], bin2hex(random_bytes(12)), $v['installed_on'], $due, (int)$actor['id']));
 		$id = (int)$r[1];
 		hq("update beehive set no=? where id=?", array(sprintf('H%06d', $id), $id));
 		hq("insert into beehive_stage_log (beehiveid,stage_no,started) values (?,1,?)", array($id, $v['installed_on']));

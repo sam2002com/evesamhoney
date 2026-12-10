@@ -5,7 +5,7 @@ function ehms_permission_matrix()
 {
 	return array(
 		/* farm..report are legacy get_honey.php resources until they move to v1 in Phase 3 */
-		'administrator' => array('farmer' => array('read', 'create', 'update', 'deactivate'), 'reports' => array('read', 'export'), 'location' => array('read'),
+		'administrator' => array('farmer' => array('read', 'create', 'update', 'deactivate', 'transfer'), 'reports' => array('read', 'export'), 'location' => array('read'),
 			'farm' => array('read', 'create', 'update', 'deactivate', 'delete'), 'apiary' => array('read', 'create', 'update', 'deactivate', 'override_geofence', 'delete'),
 			'hive' => array('read', 'create', 'update', 'deactivate', 'relocate', 'override_geofence', 'regenerate_qr'),
 			'forecast' => array('read', 'configure'), 'inspection' => array('read', 'create'), 'harvest' => array('read', 'create', 'reverse'), 'stock' => array('read', 'transfer', 'adjust'), 'quality' => array('read', 'test', 'decide', 'configure'), 'supplier' => array('read', 'manage'), 'procurement' => array('read', 'receive', 'decide'), 'payable' => array('read', 'pay'), 'processing' => array('read', 'manage', 'complete', 'configure'), 'packaging' => array('read', 'manage', 'receive', 'run'), 'customer' => array('read', 'manage'), 'sales' => array('read', 'create', 'confirm', 'dispatch', 'cancel', 'return', 'pay', 'refund', 'approve_discount', 'configure'), 'finance' => array('read', 'expense'), 'trace' => array('read'), 'recall' => array('read', 'manage'), 'creports' => array('read', 'export'), 'sync' => array('use'),
@@ -50,6 +50,13 @@ function ehms_require($actor, $resource, $action, $ip = null)
 
 /* Ownership scope for farmers: [sql fragment starting with " and ", params]. Alias of the farmer table is f. */
 function ehms_farmer_scope($actor)
+{
+	list($s, $p) = ehms_farmer_role_scope($actor);
+	list($os, $op) = ehms_org_sql($actor, 'f.branch_id');
+	return array($s . $os, array_merge($p, $op));
+}
+
+function ehms_farmer_role_scope($actor)
 {
 	switch ($actor['role']) {
 		case 'administrator':

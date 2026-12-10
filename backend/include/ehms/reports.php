@@ -373,8 +373,8 @@ function ehms_report_run($actor, $name, $q)
 {
 	$cat = ehms_report_catalogue();
 	if (!isset($cat[$name])) { throw new ApiError(404, 'not_found', 'Unknown report.'); }
-	$r = call_user_func('ehms_report_' . $name, $actor, $q);
+	$r = call_user_func('ehms_report_' . $name, ehms_org_filtered($actor, $q), $q);
 	$f = ehms_rep_filters($q);
 	return array_merge(array('report' => $name, 'title' => $cat[$name][0], 'as_of' => ehms_today_nairobi(), 'generated_at' => ehms_utc_now(),
-		'filters' => array_filter(array_intersect_key($q, array_flip(array('from', 'to', 'county_id', 'farmer_uuid', 'farm_uuid', 'apiary_uuid', 'hive_uuid', 'hive_type_id', 'state', 'status', 'group_by', 'batch_no'))), function ($v) { return $v !== '' && $v !== null; })), $r);
+		'filters' => array_filter(array_intersect_key($q, array_flip(array('from', 'to', 'county_id', 'farmer_uuid', 'farm_uuid', 'apiary_uuid', 'hive_uuid', 'hive_type_id', 'state', 'status', 'group_by', 'batch_no', 'company_id', 'branch_id'))), function ($v) { return $v !== '' && $v !== null; })), $r);
 }
