@@ -1,6 +1,27 @@
 /* Presentation only for every menu page except the dashboard: page header, table search, row actions.
    Elements are moved, never recreated, so their links and handlers keep working. */
 jQuery(function ($) {
+	/* Clickable list rows, and the panels and tabs of the details pages (.fp). */
+	$(document).on('click', 'tr.um-open', function (e) {
+		if (!$(e.target).closest('a, button, form, input').length) { document.location = $(this).data('href'); }
+	});
+	$(document).on('click', '.fp button', function () {
+		var b = $(this), root = b.closest('.fp');
+		if (b.is('[data-fp-open]')) {
+			root.find('.fp-panel').prop('hidden', true);
+			var panel = $('#' + b.data('fp-open')).prop('hidden', false);
+			panel.find('.form-control').first().trigger('focus');
+			panel[0].scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+		} else if (b.is('[data-fp-close]')) {
+			b.closest('.fp-panel').prop('hidden', true);
+		} else if (b.is('[data-fp-tab]')) {
+			root.find('[data-fp-tab]').removeClass('on');
+			b.addClass('on');
+			root.find('.fp-tab').prop('hidden', true);
+			$('#fp-tab-' + b.data('fp-tab')).prop('hidden', false);
+		}
+	});
+
 	var root = $('#main-content.um');
 	if (!root.length) { return; }
 	var pages = {

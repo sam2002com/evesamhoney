@@ -327,23 +327,3 @@ if ($canChild) {
 		</form>
 	</div>
 </section>
-<script>
-(function () {
-	var root = document.querySelector('.fp');
-	root.addEventListener('click', function (e) {
-		var el = e.target.closest('button');
-		if (!el) { return; }
-		if (el.hasAttribute('data-fp-open')) {
-			root.querySelectorAll('.fp-panel').forEach(function (p) { p.hidden = p.id !== el.getAttribute('data-fp-open'); });
-			var panel = document.getElementById(el.getAttribute('data-fp-open'));
-			panel.querySelector('.form-control').focus();
-			panel.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
-		} else if (el.hasAttribute('data-fp-close')) {
-			el.closest('.fp-panel').hidden = true;
-		} else if (el.hasAttribute('data-fp-tab')) {
-			root.querySelectorAll('[data-fp-tab]').forEach(function (b) { b.classList.toggle('on', b === el); });
-			root.querySelectorAll('.fp-tab').forEach(function (t) { t.hidden = t.id !== 'fp-tab-' + el.getAttribute('data-fp-tab'); });
-		}
-	});
-})();
-</script>

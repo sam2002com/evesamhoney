@@ -97,6 +97,11 @@ Rebuilt settings/home.php; role-based cards in include/ehms/dashboard_cards.php 
 - Tests: add farm/apiary/hive/harvest, stage moves, edit and status actions on temporary local records (removed after). Not tested: tab/form clicks in a browser, photo upload, monitor link.
 - Open: web "Move to next stage" uses `honey_advance` (no lifecycle events, unlike the app); deleting a harvest does not move the hive back.
 
+## Web details pages (App Users menu) - 2026-12-10
+- `settings/client_pages.php`: shared list and details page for Field officers, Directors and Staff: edit, enable/disable, disconnect device, delete unused account; password reset and farmer/apiary assignment for directors; recent audit activity. Field officers now filters `ehms_role='field_officer'` (was legacy `tourist`). FR-01.
+- Tests: edit, assign/remove, device, disable, delete and refusals on a temporary local account (removed). Not tested: password reset (sends SMS/email), app sign-in while disabled.
+- Open: app role is shown but not editable on the web; Add staff form is the legacy one.
+
 ## Next task
 Run docs/DEVICE_TEST_PHASE5.md on a device (Phase 5 gate), run Release 1 acceptance AC-01..04,06,07 with evidence, obtain approval before commercial release; then Phase 7.
 Assumptions to confirm: supervisors = administrator accounts; escalation after 3 days overdue; SMS/push providers undecided (email is opt-in via EHMS_NOTIFY_EMAIL=1); the template sendSMS has legacy hard-coded credentials and is deliberately NOT used.

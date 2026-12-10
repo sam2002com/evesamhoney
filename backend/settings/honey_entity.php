@@ -120,12 +120,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 <?php } ?>
 		</tbody>
 	</table>
-	<script>
-	document.addEventListener('click', function (e) {
-		var row = e.target.closest('tr.um-open');
-		if (row && !e.target.closest('a, button, form, input')) { document.location = row.getAttribute('data-href'); }
-	});
-	</script>
 <?php } ?>
 	</div></div>
 </div>
