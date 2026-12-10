@@ -1,4 +1,4 @@
-/* Users Management pages. Everything is scoped to .um so no other screen changes. */
+/* Menu pages. Everything is scoped to .um, which every page except the dashboard carries. */
 .um{--ink:#1f1a12;--muted:#6f675a;--line:#eee8dc;--honey:#99600a;--tint:#fdf3df;--bad:#b3261e}
 .um .wrapper{max-width:1280px}
 .um .gallery{padding:0}
@@ -48,13 +48,13 @@
 .um input[type=checkbox]{width:17px;height:17px;margin:0;accent-color:#99600a;cursor:pointer}
 
 /* Toolbar and tables */
-.um-tools{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding:14px 18px;background:#fff;border:1px solid var(--line);border-bottom:0;border-radius:16px 16px 0 0}
+.um-tools{clear:both;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding:14px 18px;background:#fff;border:1px solid var(--line);border-bottom:0;border-radius:16px 16px 0 0}
 .um-search{position:relative;flex:0 1 340px}
 .um-search i{position:absolute;left:14px;top:13px;color:var(--muted)}
 .um-search input{width:100%;height:40px;border:1px solid var(--line);border-radius:30px;background:#faf7f0;padding:0 14px 0 38px;outline:0}
 .um-search input:focus{border-color:#b26a00;background:#fff;box-shadow:0 0 0 3px rgba(178,106,0,.15)}
 .um-count{font-size:12px;font-weight:600;color:var(--honey);background:var(--tint);padding:5px 12px;border-radius:20px}
-.um-scroll{overflow-x:auto;background:#fff;border:1px solid var(--line);border-radius:0 0 16px 16px;box-shadow:0 4px 16px rgba(60,40,10,.05);margin-bottom:18px}
+.um-scroll{clear:both;overflow-x:auto;background:#fff;border:1px solid var(--line);border-radius:0 0 16px 16px;box-shadow:0 4px 16px rgba(60,40,10,.05);margin-bottom:18px}
 .um .um-scroll table.table{margin:0;width:100%;border:0!important;box-shadow:none}
 .um .um-scroll .table>thead>tr>th{background:#faf6ec;padding:13px 18px;white-space:nowrap}
 .um .um-scroll .table>tbody>tr>td{padding:12px 18px;border-top:1px solid #f1ece0!important;font-size:13px}
@@ -80,3 +80,31 @@
   .um form.cmxform .form-group{width:100%}
   .um form.cmxform{padding:20px 10px 6px}
 }
+
+/* Rights that lead nowhere */
+.um-phantom-chip{display:inline-block;margin-left:6px;padding:2px 9px;border-radius:20px;border:1px dashed #b3261e;background:#fdeceb;color:#b3261e;font-size:11px;font-weight:600}
+.um .um-scroll .table>tbody>tr.um-phantom>td{background:#fff6f5}
+.um-note{font-size:12.5px;color:#6f675a;margin-bottom:14px}
+.um-note .um-phantom-chip{margin:0 6px 0 0}
+
+/* Pages beyond Users Management */
+.um .wrapper>.row:first-child h3,.um .wrapper h2.w3ls_head,.um .wrapper h3.w3ls_head{display:none}
+.um form.form-inline{background:#fff;border:1px solid var(--line);border-radius:16px;padding:16px 20px;margin-bottom:18px;display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+.um form.form-inline .form-control{width:auto}
+.um .um-scroll.um-alone{border-radius:16px}
+.um .um-grid .form-control{min-height:38px}
+.um .alert-info{background:var(--tint);border:1px solid #efdcb0;color:#6b4308;border-radius:12px;max-width:none}
+.um .btn-default{border:1px solid var(--line);background:#fff}
+.um h4 .btn{padding:4px 12px;font-size:12px;margin-left:8px}
+.um-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:14px;margin-bottom:22px}
+.um-stat{background:#fff;border:1px solid var(--line);border-radius:16px;padding:16px 18px;box-shadow:0 4px 14px rgba(60,40,10,.05)}
+.um-stat b{display:block;font-size:26px;line-height:1.2;color:var(--ink)}
+.um-stat span{font-size:12px;color:var(--muted)}
+.um-chip{display:inline-block;padding:4px 11px;border-radius:20px;background:#fff4d6;color:#8a5a00;font-size:12px;font-weight:600;white-space:nowrap}
+.um-chip.um-bad{background:#fdeceb;color:var(--bad)}
+.um .alert-danger{border-radius:12px}
+.um .panel-body img{max-width:100%}
+.um input[type=file]{padding:10px;border:1px dashed #ded6c6;border-radius:10px;width:100%;background:#fdfcf9}
+
+/* Complaint wizard keeps one column so its steps stay aligned */
+.um[data-page="add-complaints"] form.cmxform .form-group{width:100%;max-width:640px;float:none;margin-left:auto;margin-right:auto}

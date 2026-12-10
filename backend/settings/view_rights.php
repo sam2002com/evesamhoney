@@ -12,6 +12,29 @@
 	   them already was. */
 	if(!rights_admin_ok("Rights settings")){ return; }
 
+	/* A "phantom" right is only an entry: no menu item or page leads to its act,
+	   so granting it changes nothing a user can see. Found by reading the source,
+	   so a link assembled at run time would not be seen. */
+	if(!function_exists("right_is_phantom")){
+		function right_is_phantom($act)
+		{
+			static $src = null;
+			if($src===null){
+				$src = array();
+				foreach(array_merge(array("dashboard.php"), glob("settings/*.php"), glob("include/*.php")) as $f){
+					$src[$f] = file_get_contents($f);
+				}
+			}
+			$q = preg_quote((string)$act, "/");
+			$page = preg_match('/case\s+"'.$q.'"\s*:.*?include\(\'([^\']+)\'\)/s', $src["dashboard.php"], $m) ? $m[1] : "";
+			if($page==="" || !is_file($page)){ return true; }
+			foreach($src as $f=>$code){
+				if($f!==$page && preg_match('/act='.$q.'(?![a-z0-9\-])/', $code)){ return false; }
+			}
+			return true;
+		}
+	}
+
  	if(@$_REQUEST['do'] == 'del')
 	{
 		/* Digits or nothing. This id used to go straight into the delete, so
@@ -201,6 +224,7 @@
 	
 	?>
 	<p>&nbsp;</p>
+	<div class="um-note"><span class="um-phantom-chip">Phantom</span> No menu item or page leads here. Granting the right has no visible effect. Type "phantom" in a filter box to list them.</div>
 	<h4><span>Set Rights</span></h4>
     <p>&nbsp;</p>
       <table class="table" ui-jq="footable" ui-options='{
@@ -251,10 +275,10 @@
 			}
 			 
 		?>
-          <tr data-expanded="true"   > 
+          <tr data-expanded="true"<?php $phantom = right_is_phantom($rights[3]); if($phantom){ echo ' class="um-phantom"'; } ?>>
 			<td> <?php echo $disptitle; ?> </td>
             <td><?php echo $rights[2]; ?></td>
-			<td  ><?php echo $rights[3]; ?></td> 
+			<td  ><?php echo $rights[3]; ?><?php if($phantom){ echo ' <span class="um-phantom-chip">Phantom</span>'; } ?></td> 
             <td  class="mobile_h_col"><?php echo $rights[5]; ?></td>  
 			 
 			<td ><a href="home.php?<?php echo encryptGET("act=view-rights&do=edit&id=".$rights[0]); ?>"><i class="fa fa-edit zoomicon "> Edit</i></a> | <?php
@@ -376,8 +400,8 @@
 				}
 			 	 
 		?>
-          <tr data-expanded="true" >
-            <td> <font color='#A19999'><?php echo $rights; ?></font> </td> 
+          <tr data-expanded="true"<?php $phantom = right_is_phantom(trim($rights)); if($phantom){ echo ' class="um-phantom"'; } ?>>
+            <td> <font color='#A19999'><?php echo $rights; ?></font><?php if($phantom){ echo ' <span class="um-phantom-chip">Phantom</span>'; } ?></td> 
 			<td colspan="2"><a href="home.php?<?php echo encryptGET("act=view-rights&do=add&ract=".$rights.$s); ?>">Add</a></td>   
           </tr>
 		  <?php

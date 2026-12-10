@@ -1,4 +1,4 @@
-/* Presentation only for the Users Management pages: page header, table search, row actions.
+/* Presentation only for every menu page except the dashboard: page header, table search, row actions.
    Elements are moved, never recreated, so their links and handlers keep working. */
 jQuery(function ($) {
 	var root = $('#main-content.um');
@@ -11,11 +11,46 @@ jQuery(function ($) {
 		'add-role': ['Add role', 'Name the role and choose its rights', 'fa-briefcase'],
 		'view-section': ['Sections', 'Departments and teams', 'fa-sitemap'],
 		'add-section': ['Add section', 'Create a department or team', 'fa-sitemap'],
-		'view-faq': ['FAQ', 'Questions and answers shown to app users', 'fa-question-circle']
+		'view-faq': ['FAQ', 'Questions and answers shown to app users', 'fa-question-circle'],
+		'view-farmer': ['Farmers', 'Beekeepers and their contact details', 'fa-user'],
+		'view-farm': ['Farms', 'Where the apiaries are located', 'fa-leaf'],
+		'view-apiary': ['Apiaries', 'Groups of hives on each farm', 'fa-map-marker'],
+		'view-beehive': ['Beehives', 'Every hive and its current stage', 'fa-cubes'],
+		'view-harvest': ['Harvests', 'Honey and wax collected from hives', 'fa-balance-scale'],
+		'honey-monitor': ['Lifecycle monitor', 'Where each hive is, and what is due next', 'fa-heartbeat'],
+		'honey-lifecycle': ['Honey lifecycle', 'How long each hive stage should take', 'fa-refresh'],
+		'honey-reports': ['Reports', 'Production totals, stages and top producers', 'fa-bar-chart'],
+		'view-client-tourist': ['Field officers', 'People who record hives from the app', 'fa-briefcase'],
+		'view-client-director': ['Directors', 'Accounts with director access', 'fa-star'],
+		'view-client-staff': ['Staff', 'Staff app accounts', 'fa-users'],
+		'add-client': ['App user', 'Create or update an app account', 'fa-user-plus'],
+		'add-complaints': ['Add complaint', 'Record a complaint in three steps', 'fa-plus-circle'],
+		'view-added-ticket': ['Ticket', 'The complaint you just recorded', 'fa-ticket'],
+		'new-complaints': ['New complaints', 'Waiting to be picked up', 'fa-inbox'],
+		'process-complaints': ['In progress', 'Complaints being worked on', 'fa-cogs'],
+		'disregarded-complaints': ['Disregarded', 'Complaints set aside', 'fa-ban'],
+		'pending-complaints': ['Pending', 'Complaints waiting on someone else', 'fa-clock-o'],
+		'resolved-complaints': ['Resolved', 'Awaiting closure', 'fa-check-circle'],
+		'closed-complaints': ['Closed', 'Finished complaints', 'fa-archive'],
+		'all-complaints': ['All complaints', 'Every complaint at every stage', 'fa-list'],
+		'view-company': ['Company', 'Companies and their branches', 'fa-building'],
+		'add-company': ['Company', 'Company details', 'fa-building'],
+		'view-branch': ['Branches', 'Branches of the company', 'fa-code-fork'],
+		'add-branch': ['Branch', 'Branch details', 'fa-code-fork'],
+		'view-payment-methods': ['Payment methods', 'How money is received', 'fa-credit-card'],
+		'payment-method-details': ['Payment method', 'Provider settings', 'fa-credit-card'],
+		'view-contacts': ['Contacts', 'Contact details shown to users', 'fa-phone'],
+		'add-contacts': ['Contact', 'Contact details', 'fa-phone'],
+		'my-account': ['My account', 'Change your password', 'fa-lock']
 	};
-	var page = pages[root.data('page')];
-	if (!page) { return; }
 	var wrap = root.find('.wrapper').first();
+	if (!wrap.length) { return; }
+	var key = String(root.data('page'));
+	/* Anything not listed takes its title from the page's own heading. */
+	var heading = $.trim(wrap.find('h2, h3').first().text()).toLowerCase() || key.replace(/-/g, ' ');
+	var page = pages[key] || [heading.charAt(0).toUpperCase() + heading.slice(1), '', /complaint/.test(key) ? 'fa-comments' : 'fa-file-text-o'];
+	if (pages[key] === undefined) { root.addClass('um-plain'); }
+	if (key.indexOf('fa-phone') > -1) { page[2] = 'fa-phone'; }
 	var head = $('<div class="um-head"><div class="um-title"><i class="fa ' + page[2] + '"></i><div><h1></h1><p></p></div></div><div class="um-actions"></div></div>');
 	head.find('h1').text(page[0]);
 	head.find('p').text(page[1]);
@@ -29,7 +64,7 @@ jQuery(function ($) {
 	wrap.find('br, p').filter(function () { var e = $(this); return !e.closest('form, table').length && !e.children().length && !$.trim(e.text()); }).hide();
 
 	/* The "Add ..." button belongs in the page header. */
-	wrap.find('button.btn').filter(function () { return /^\s*add (user|role|section)\s*$/i.test($(this).text()); }).first().each(function () {
+	wrap.find('button.btn').filter(function () { return /^\s*add\b(?!\s*entry)/i.test($(this).text()); }).first().each(function () {
 		var b = $(this), form = b.closest('form'), column = b.parent('[class*="col-"]');
 		if (form.length) {
 			/* Keep it submitting its own form from outside it. */
@@ -41,7 +76,7 @@ jQuery(function ($) {
 	});
 
 	/* Edit screens: name the page after the task and put Back in the header. */
-	wrap.find('h4').filter(function () { return /^\s*(edit|set|assign)\b/i.test($(this).text()) && !/set rights\s*$/i.test($(this).text()); }).first().each(function () {
+	wrap.find('h4').filter(function () { return /^\s*(edit|new|set|assign)\b/i.test($(this).text()) && !/set rights\s*$/i.test($(this).text()); }).first().each(function () {
 		head.find('h1').text($.trim($(this).text()));
 		$(this).hide();
 	});
@@ -82,7 +117,9 @@ jQuery(function ($) {
 
 	wrap.find('table.table').each(function () {
 		var table = $(this), rows = table.find('tbody > tr');
-		if (table.closest('form.cmxform').length) { return; }
+		if (table.closest('form.cmxform').length || table.hasClass('table_footer')) { return; }
+		/* Settings grids you type into are not lists to filter. */
+		if (table.find('input[type=text], input[type=number], input:not([type]), select').length) { table.addClass('um-grid').wrap('<div class="um-scroll um-alone"></div>'); return; }
 		var headers = table.find('thead th').map(function () { return $.trim($(this).text()).toLowerCase(); }).get();
 		var actionAt = headers.indexOf('action'), nameAt = headers.indexOf('names');
 		rows.each(function () {
@@ -91,7 +128,14 @@ jQuery(function ($) {
 				var cell = cells.eq(actionAt).addClass('um-acts');
 				/* Drop the "|" separators, wherever the template put them. */
 				cell.find('*').addBack().contents().filter(function () { return this.nodeType === 3 && /^[\s| ]+$/.test(this.nodeValue) && this.nodeValue.indexOf('|') > -1; }).remove();
-				cell.find('a, button').each(function () { if (/delete|deactivate|de-activate|remove/i.test($(this).text())) { $(this).addClass('um-danger'); } });
+				cell.find('a, button').each(function () {
+					var el = $(this), icon = el.find('.fa-remove, .fa-times, .fa-trash').length;
+					if (icon || /delete|deactivate|de-activate|remove/i.test(el.text())) { el.addClass('um-danger'); }
+					if (!$.trim(el.text())) {
+						var name = icon ? 'Delete' : (el.find('.fa-edit, .fa-pencil').length ? 'Edit' : '');
+						if (name) { el.attr({ title: name, 'aria-label': name }); }
+					}
+				});
 			}
 			if (nameAt > -1) {
 				var td = cells.eq(nameAt), name = $.trim(td.text());
@@ -123,6 +167,29 @@ jQuery(function ($) {
 		}).on('keydown', function (e) { if (e.which === 13) { e.preventDefault(); } });
 	});
 
+	/* Reports: the one-row totals table reads better as tiles. */
+	if (key === 'honey-reports') {
+		var totals = wrap.find('table.table').first(), names = totals.find('th'), values = totals.find('tr').has('td').first().children('td');
+		if (names.length && names.length === values.length) {
+			var tiles = $('<div class="um-stats"></div>');
+			names.each(function (i) { tiles.append($('<div class="um-stat"></div>').append($('<b></b>').text($.trim(values.eq(i).text()))).append($('<span></span>').text($.trim($(this).text())))); });
+			var box = totals.closest('.um-scroll');
+			box.prev('.um-tools').remove();
+			box.replaceWith(tiles);
+		}
+		/* Short report tables need no filter box. */
+		wrap.find('.um-tools').remove();
+		wrap.find('.um-scroll').addClass('um-alone');
+	}
+	/* Hive status as a chip. */
+	wrap.find('.um-scroll td').each(function () {
+		var t = $.trim($(this).text());
+		if (!$(this).children().length || !$(this).find('a, button, input').length) {
+			if (/^\d+\s*d(ays?)? left$/i.test(t)) { $(this).html($('<span class="um-chip"></span>').text(t)); }
+			else if (/overdue/i.test(t) && t.length < 30) { $(this).html($('<span class="um-chip um-bad"></span>').text(t)); }
+		}
+	});
+
 	/* The old "Title (5)" headings above lists repeat the new header and count. */
-	wrap.find('h4').filter(function () { return /^\s*(user|users|roles\s+\(\d+\)|sections\s+\(\d+\)|set rights|\d+\s+entries)\s*$/i.test($(this).text()); }).hide();
+	wrap.find('h4').filter(function () { return /^\s*(user|users|set rights|\d+\s+entries|[a-z ]+\(\d+\))\s*$/i.test($(this).text()); }).hide();
 });

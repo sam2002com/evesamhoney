@@ -253,7 +253,7 @@
 			$accbal=fetchValue_query("SELECT amount FROM `myacc` where clientid='$client[0]'",0);
 		?>
           <tr data-expanded="true"   class="<?php echo $alert; ?>"   >
-		  	<td  style="border-left: solid thick <?php echo $color_code; ?> "><?php echo ($x+$start); ?></td>
+		  	<td ><?php echo ($x+$start); ?></td>
             <td><?php echo $names; ?></td>
             <td><?php echo $client[3]; ?></td>   
 			<td><?php echo $companies; ?></td> 
