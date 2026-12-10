@@ -12,14 +12,14 @@ class SplashView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     // The wordmark fills the plate, capped so it stays modest on tablets.
-    final width = math.min(320.0, MediaQuery.of(context).size.width - 96);
+    final width = math.min(280.0, MediaQuery.of(context).size.width * 0.64);
     return Material(
       child: DecoratedBox(
         decoration: const BoxDecoration(
           gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: AppColors.headerGradient),
         ),
         child: CustomPaint(
-          painter: const _Honeycomb(),
+          painter: const HoneycombPainter(),
           child: SafeArea(
             child: TweenAnimationBuilder<double>(
               tween: Tween(begin: 0, end: 1),
@@ -32,8 +32,7 @@ class SplashView extends StatelessWidget {
               child: Column(children: [
                 const Spacer(flex: 3),
                 Container(
-                  margin: const EdgeInsets.symmetric(horizontal: 28),
-                  padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
+                  padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
                   decoration: BoxDecoration(
                     borderRadius: BorderRadius.circular(AppRadius.xl),
                     color: Colors.white,
@@ -69,8 +68,8 @@ class SplashView extends StatelessWidget {
 }
 
 /// Faint honeycomb fading out from the top and bottom edges.
-class _Honeycomb extends CustomPainter {
-  const _Honeycomb();
+class HoneycombPainter extends CustomPainter {
+  const HoneycombPainter();
 
   @override
   void paint(Canvas canvas, Size size) {
