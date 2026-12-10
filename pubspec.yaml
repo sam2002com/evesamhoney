@@ -78,13 +78,13 @@ dev_dependencies:
   flutter_launcher_icons: ^0.14.3
 
 flutter_launcher_icons:
-  image_path: "assets/branding/evesam_app_icon.png"
+  image_path: "assets/images/icon.png"
   android: true
   ios: true
   remove_alpha_ios: true
   adaptive_icon_background: "#0B3D1C"
-  adaptive_icon_foreground: "assets/branding/evesam_app_icon.png"
-  adaptive_icon_foreground_inset: 22
+  adaptive_icon_foreground: "assets/images/icon.png"
+  adaptive_icon_foreground_inset: 12
   web:
     generate: true
     image_path: "assets/branding/evesam_app_icon.png"

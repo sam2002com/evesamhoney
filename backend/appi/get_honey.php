@@ -28,6 +28,8 @@ try {
 	$is_admin = true;
 	$ents = honey_entities();
 	$entity = (string)@$req['entity'];
+	/* Harvests moved to /v1/harvests (harvest table). Older app builds must not write the old table. */
+	if ($entity === 'honey_harvest') { honey_out("Error", array(), "Please update the app to see and record harvests."); }
 
 	switch ($do) {
 		case 'lookup':

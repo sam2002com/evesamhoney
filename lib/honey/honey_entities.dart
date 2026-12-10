@@ -98,21 +98,4 @@ const beehive = HoneyEntity(
   'stage_name',
 );
 
-const harvest = HoneyEntity(
-  'honey_harvest',
-  'Harvests',
-  'Harvest',
-  'opacity',
-  [
-    HoneyField('beehiveid', 'Beehive', FieldType.select,
-        required: true, lookup: 'beehive'),
-    HoneyField('harvestdate', 'Harvest date', FieldType.date, required: true),
-    HoneyField('honey_kg', 'Honey (kg)', FieldType.number, required: true),
-    HoneyField('wax_kg', 'Wax (kg)', FieldType.number),
-    HoneyField('comb_intact', 'Comb left intact', FieldType.toggle),
-  ],
-  'label',
-  'harvestdate',
-);
-
-const honeyEntities = [farmer, farm, apiary, beehive, harvest];
+const honeyEntities = [farmer, farm, apiary, beehive];

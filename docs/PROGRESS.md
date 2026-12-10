@@ -134,6 +134,14 @@ Rebuilt settings/home.php; role-based cards in include/ehms/dashboard_cards.php 
 - Tested: backend suite 174 passed; record and reverse on a throwaway copy of the dev DB. Not tested: recording as field officer.
 - Open: dashboard stages/overdue and Lifecycle monitor still use legacy `beehive.stage_no`; the app's old `honey_harvest` screen still writes the old table.
 
+## App: harvests on /v1, new icon, home redesign
+
+- `lib/harvests/harvest_screens.dart`: list, details, reverse; recording stays on the hive. Legacy CRUD harvest entity removed; `get_honey.php` refuses `honey_harvest` and the permission is gone from the matrix.
+- Launcher icons regenerated from `assets/images/icon.png` (the square logo).
+- `lib/honey/honey_home.dart`: header, task summary (`/v1/dashboard/lifecycle`), sync bar, grouped tiles.
+- Tested: Flutter tests (3) and backend suite (174) passed; home checked in a test render. Not tested: on a device or against the local server.
+- Open: `lib/honey/crud_screen.dart` is no longer reached from the home screen.
+
 ## Next task
 Run docs/DEVICE_TEST_PHASE5.md on a device (Phase 5 gate), run Release 1 acceptance AC-01..04,06,07 with evidence, obtain approval before commercial release; then Phase 7.
 Assumptions to confirm: supervisors = administrator accounts; escalation after 3 days overdue; SMS/push providers undecided (email is opt-in via EHMS_NOTIFY_EMAIL=1); the template sendSMS has legacy hard-coded credentials and is deliberately NOT used.

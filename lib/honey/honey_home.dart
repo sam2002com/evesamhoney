@@ -5,10 +5,9 @@ import '../auth/login_screen.dart';
 import '../config.dart';
 import '../apiaries/apiary_screens.dart';
 import '../farmers/farmer_screens.dart';
+import '../harvests/harvest_screens.dart';
 import '../hives/hive_screens.dart';
 import '../farms/farm_screens.dart';
-import 'crud_screen.dart';
-import 'honey_entities.dart';
 import '../lifecycle/lifecycle_screens.dart';
 import '../sync/outbox.dart';
 import '../sync/sync_screens.dart';
@@ -18,14 +17,17 @@ import '../commercial/production_screens.dart';
 import '../commercial/sales_screens.dart';
 import '../commercial/trace_screens.dart';
 import '../commercial/commercial_report_screens.dart';
+import '../theme/app_theme.dart';
 
-const _icons = <String, IconData>{
-  'person': Icons.person,
-  'landscape': Icons.landscape,
-  'hive': Icons.hive,
-  'home_work': Icons.home_work,
-  'opacity': Icons.opacity,
-};
+const _honeyGold = Color(0xFFE8A317);
+
+class _Item {
+  final String title;
+  final IconData icon;
+  final bool visible;
+  final Widget Function() screen;
+  const _Item(this.title, this.icon, this.visible, this.screen);
+}
 
 class HoneyHome extends StatefulWidget {
   final int initialTab;
@@ -39,6 +41,9 @@ class _HoneyHomeState extends State<HoneyHome> {
   late int _tab = widget.initialTab;
   int _unsynced = 0;
 
+  /// Open lifecycle tasks; null until loaded or when it cannot be (offline).
+  Map<String, int>? _tasks;
+
   @override
   void initState() {
     super.initState();
@@ -46,6 +51,7 @@ class _HoneyHomeState extends State<HoneyHome> {
     Outbox.instance.addListener(_refreshCount);
     _refreshCount();
     Outbox.instance.sync();
+    _loadTasks();
   }
 
   @override
@@ -59,104 +65,248 @@ class _HoneyHomeState extends State<HoneyHome> {
     if (mounted && n != _unsynced) setState(() => _unsynced = n);
   }
 
-  void _push(Widget w) =>
-      Navigator.of(context).push(MaterialPageRoute(builder: (_) => w));
+  Future<void> _loadTasks() async {
+    if (!_can('lifecycle', 'read')) return;
+    try {
+      final rows = (await ApiClient.instance.request("GET", "/v1/dashboard/lifecycle",
+          query: {"group_by": "date"}))["data"]["rows"] as List;
+      final sum = {'overdue': 0, 'due': 0, 'upcoming': 0};
+      for (final r in rows) {
+        for (final k in sum.keys.toList()) {
+          sum[k] = sum[k]! + (int.tryParse("${r[k]}") ?? 0);
+        }
+      }
+      if (mounted) setState(() => _tasks = sum);
+    } on ApiException catch (_) {
+      if (mounted) setState(() => _tasks = null);
+    }
+  }
 
-  Widget _card(String title, IconData icon, VoidCallback onTap) => Card(
-        child: InkWell(
-          onTap: onTap,
-          child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-            Icon(icon, size: 40, color: Globals.swatchColor),
-            const SizedBox(height: 8),
-            Text(title, style: const TextStyle(fontWeight: FontWeight.w600)),
-          ]),
-        ),
-      );
+  Future<void> _push(Widget w) async {
+    await Navigator.of(context).push(MaterialPageRoute(builder: (_) => w));
+    if (mounted) _loadTasks();
+  }
 
   final _session = ApiClient.instance.session;
   bool _can(String r, String a) => _session?.can('$r.$a') ?? false;
 
-  Widget _home() => Scaffold(
-        appBar: AppBar(
-          title: const Text('Evesam Honey'),
-          backgroundColor: Globals.swatchColor,
+  Map<String, List<_Item>> get _sections => {
+        'Field operations': [
+          _Item('Farmers', Icons.person_outline, _can('farmer', 'read'), () => const FarmerListScreen()),
+          _Item('Farms', Icons.landscape_outlined, _can('farm', 'read'), () => const FarmListScreen()),
+          _Item('Apiaries', Icons.home_work_outlined, _can('apiary', 'read'), () => const ApiaryListScreen()),
+          _Item('Hives', Icons.hive_outlined, _can('hive', 'read'), () => const HiveListScreen()),
+          _Item('Harvests', Icons.opacity, _can('harvest', 'read'), () => const HarvestListScreen()),
+          _Item('Tasks', Icons.checklist, _can('lifecycle', 'read'), () => const TaskListScreen()),
+        ],
+        'Production and quality': [
+          _Item('Deliveries', Icons.local_shipping_outlined, _can('procurement', 'read'), () => const DeliveryListScreen()),
+          _Item('Quality queue', Icons.science_outlined, _can('quality', 'test') || _can('quality', 'decide'),
+              () => const StockLotListScreen(title: 'Quality queue', status: 'quarantine')),
+          _Item('Processing', Icons.precision_manufacturing_outlined, _can('processing', 'read'), () => const ProcessingListScreen()),
+          _Item('Packaging', Icons.inventory_2_outlined, _can('packaging', 'read'), () => const PackagingRunListScreen()),
+          _Item('Stock', Icons.inventory_outlined, _can('stock', 'read'), () => const StockLotListScreen()),
+          _Item('Trace a pack', Icons.account_tree_outlined, _can('trace', 'read'), () => const TraceSerialScreen()),
+          _Item('Recalls', Icons.warning_amber_outlined, _can('recall', 'read'), () => const RecallListScreen()),
+        ],
+        'Sales and finance': [
+          _Item('Sales', Icons.point_of_sale, _can('sales', 'read'), () => const SalesOrderListScreen()),
+          _Item('Supplier payables', Icons.account_balance_wallet_outlined, _can('payable', 'read'), () => const PayableListScreen()),
+          _Item('Finance', Icons.stacked_line_chart, _can('finance', 'read'), () => const FinanceSummaryScreen()),
+          _Item('Expenses', Icons.receipt_long_outlined, _can('finance', 'read'), () => const ExpenseListScreen()),
+        ],
+        'Insights': [
+          _Item('Reports', Icons.bar_chart, _can('reports', 'read'), () => const ReportListScreen()),
+          _Item('Stock & sales reports', Icons.table_chart_outlined, _can('creports', 'read'), () => const CommercialReportListScreen()),
+        ],
+      };
+
+  String get _greeting {
+    final h = DateTime.now().hour;
+    return h < 12 ? 'Good morning' : (h < 17 ? 'Good afternoon' : 'Good evening');
+  }
+
+  String get _today {
+    const days = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+    const months = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+    final n = DateTime.now();
+    return '${days[n.weekday - 1]}, ${n.day} ${months[n.month - 1]}';
+  }
+
+  Widget _header() {
+    final name = (_session?.name ?? '').trim();
+    final role = (_session?.role ?? '').replaceAll('_', ' ');
+    return Container(
+      padding: EdgeInsets.fromLTRB(20, MediaQuery.of(context).padding.top + 16, 12, 28),
+      decoration: BoxDecoration(
+        borderRadius: const BorderRadius.vertical(bottom: Radius.circular(28)),
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [Globals.swatchColor, const Color(0xFF1F4D17)],
         ),
-        body: GridView.count(
-          crossAxisCount: 2,
-          padding: const EdgeInsets.all(12),
-          mainAxisSpacing: 8,
-          crossAxisSpacing: 8,
-          children: [
-            if (_can('farmer', 'read'))
-              _card('Farmers', Icons.person,
-                  () => _push(const FarmerListScreen())),
-            if (_can('farm', 'read'))
-              _card('Farms', Icons.landscape,
-                  () => _push(const FarmListScreen())),
-            if (_can('apiary', 'read'))
-              _card('Apiaries', Icons.home_work,
-                  () => _push(const ApiaryListScreen())),
-            if (_can('hive', 'read'))
-              _card('Hives', Icons.hive,
-                  () => _push(const HiveListScreen())),
-            if (_can('hive', 'read'))
-              _card('Scan hive QR', Icons.qr_code_scanner,
-                  () => _push(const HiveScanScreen())),
-            for (final e in honeyEntities)
-              if (e.name != 'farmer' && e.name != 'farm' && e.name != 'apiary' && e.name != 'beehive' && _can(e.name, 'read'))
-                _card(e.title, _icons[e.icon] ?? Icons.circle,
-                    () => _push(CrudListScreen(entity: e))),
-            if (_can('lifecycle', 'read'))
-              _card('Tasks', Icons.checklist,
-                  () => _push(const TaskListScreen())),
-            if (_can('notification', 'read'))
-              _card('Notifications', Icons.notifications,
-                  () => _push(const NotificationListScreen())),
-            if (_can('sync', 'use'))
-              _card(_unsynced > 0 ? 'Sync status ($_unsynced waiting)' : 'Sync status', _unsynced > 0 ? Icons.sync_problem : Icons.sync,
-                  () => _push(const SyncStatusScreen())),
-            if (_can('processing', 'read'))
-              _card('Processing', Icons.precision_manufacturing,
-                  () => _push(const ProcessingListScreen())),
-            if (_can('packaging', 'read'))
-              _card('Packaging', Icons.inventory_2,
-                  () => _push(const PackagingRunListScreen())),
-            if (_can('sales', 'read'))
-              _card('Sales', Icons.point_of_sale,
-                  () => _push(const SalesOrderListScreen())),
-            if (_can('payable', 'read'))
-              _card('Supplier payables', Icons.account_balance_wallet,
-                  () => _push(const PayableListScreen())),
-            if (_can('finance', 'read'))
-              _card('Finance', Icons.stacked_line_chart,
-                  () => _push(const FinanceSummaryScreen())),
-            if (_can('finance', 'read'))
-              _card('Expenses', Icons.receipt,
-                  () => _push(const ExpenseListScreen())),
-            if (_can('trace', 'read'))
-              _card('Trace a pack', Icons.account_tree,
-                  () => _push(const TraceSerialScreen())),
-            if (_can('recall', 'read'))
-              _card('Recalls', Icons.warning_amber,
-                  () => _push(const RecallListScreen())),
-            if (_can('quality', 'test') || _can('quality', 'decide'))
-              _card('Quality queue', Icons.science,
-                  () => _push(const StockLotListScreen(title: 'Quality queue', status: 'quarantine'))),
-            if (_can('procurement', 'read'))
-              _card('Deliveries', Icons.local_shipping,
-                  () => _push(const DeliveryListScreen())),
-            if (_can('stock', 'read'))
-              _card('Stock', Icons.inventory,
-                  () => _push(const StockLotListScreen())),
-            if (_can('creports', 'read'))
-              _card('Stock & sales reports', Icons.table_chart,
-                  () => _push(const CommercialReportListScreen())),
-            if (_can('reports', 'read'))
-              _card('Reports', Icons.bar_chart,
-                  () => _push(const ReportListScreen())),
-          ],
+      ),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(children: [
+          Container(
+            width: 48,
+            height: 48,
+            padding: const EdgeInsets.all(3),
+            decoration: const BoxDecoration(color: Colors.white, shape: BoxShape.circle),
+            child: Image.asset('assets/images/icon.png'),
+          ),
+          const SizedBox(width: 12),
+          const Expanded(
+            child: Text('Evesam Honey', style: TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.w700)),
+          ),
+          if (_can('notification', 'read'))
+            IconButton(
+              tooltip: 'Notifications',
+              icon: const Icon(Icons.notifications_none, color: Colors.white),
+              onPressed: () => _push(const NotificationListScreen()),
+            ),
+          if (_can('hive', 'read'))
+            IconButton(
+              tooltip: 'Scan hive QR',
+              icon: const Icon(Icons.qr_code_scanner, color: Colors.white),
+              onPressed: () => _push(const HiveScanScreen()),
+            ),
+        ]),
+        const SizedBox(height: 20),
+        Text('$_greeting,', style: const TextStyle(color: Colors.white70, fontSize: 14)),
+        Text(name.isEmpty ? 'Welcome' : name,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(color: Colors.white, fontSize: 24, fontWeight: FontWeight.w700)),
+        const SizedBox(height: 10),
+        Wrap(spacing: 10, runSpacing: 6, crossAxisAlignment: WrapCrossAlignment.center, children: [
+          if (role.isNotEmpty)
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+              decoration: BoxDecoration(color: _honeyGold, borderRadius: BorderRadius.circular(20)),
+              child: Text(role[0].toUpperCase() + role.substring(1),
+                  style: const TextStyle(color: Color(0xFF241800), fontSize: 12, fontWeight: FontWeight.w700)),
+            ),
+          Text(_today, style: const TextStyle(color: Colors.white70, fontSize: 12)),
+        ]),
+      ]),
+    );
+  }
+
+  BoxDecoration get _cardDecoration => BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(AppRadius.lg),
+        boxShadow: AppShadows.card,
+      );
+
+  Widget _stat(String label, int value, Color color) => Expanded(
+        child: InkWell(
+          onTap: () => _push(const TaskListScreen()),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 14),
+            child: Column(children: [
+              Text('$value', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800, color: value > 0 ? color : AppColors.textMuted)),
+              const SizedBox(height: 2),
+              Text(label, style: const TextStyle(fontSize: 12, color: AppColors.textSecondary)),
+            ]),
+          ),
         ),
       );
+
+  Widget _taskSummary(Map<String, int> t) => Container(
+        decoration: _cardDecoration,
+        child: Material(
+          type: MaterialType.transparency,
+          child: Row(children: [
+            _stat('Overdue tasks', t['overdue']!, AppColors.danger),
+            _stat('Due today', t['due']!, AppColors.warning),
+            _stat('Coming up', t['upcoming']!, AppColors.success),
+          ]),
+        ),
+      );
+
+  Widget _syncBanner() => Card(
+        margin: const EdgeInsets.only(top: 12),
+        color: _unsynced > 0 ? AppColors.warningSoft : AppColors.surface,
+        elevation: 0,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.md)),
+        child: ListTile(
+          leading: Icon(_unsynced > 0 ? Icons.sync_problem : Icons.cloud_done_outlined,
+              color: _unsynced > 0 ? AppColors.warning : AppColors.success),
+          title: Text(_unsynced > 0 ? '$_unsynced waiting to sync' : 'Sync status',
+              style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
+          trailing: const Icon(Icons.chevron_right),
+          onTap: () => _push(const SyncStatusScreen()),
+        ),
+      );
+
+  Widget _tile(_Item item) => Container(
+        decoration: _cardDecoration,
+        child: Material(
+          type: MaterialType.transparency,
+          child: InkWell(
+            borderRadius: BorderRadius.circular(AppRadius.lg),
+            onTap: () => _push(item.screen()),
+            child: Padding(
+              padding: const EdgeInsets.all(8),
+              child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+                Container(
+                  padding: const EdgeInsets.all(10),
+                  decoration: BoxDecoration(color: const Color(0xFFFDF3DF), borderRadius: BorderRadius.circular(AppRadius.md)),
+                  child: Icon(item.icon, size: 26, color: const Color(0xFF9A6200)),
+                ),
+                const SizedBox(height: 8),
+                Text(item.title,
+                    textAlign: TextAlign.center,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(fontSize: 12.5, height: 1.2, fontWeight: FontWeight.w600, color: AppColors.textPrimary)),
+              ]),
+            ),
+          ),
+        ),
+      );
+
+  Widget _home() {
+    final body = <Widget>[
+      if (_tasks != null) _taskSummary(_tasks!),
+      if (_can('sync', 'use')) _syncBanner(),
+    ];
+    _sections.forEach((title, items) {
+      final shown = items.where((i) => i.visible).toList();
+      if (shown.isEmpty) return;
+      body.addAll([
+        Padding(
+          padding: const EdgeInsets.fromLTRB(4, 22, 4, 10),
+          child: Text(title, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: AppColors.textPrimary)),
+        ),
+        GridView(
+          shrinkWrap: true,
+          padding: EdgeInsets.zero,
+          physics: const NeverScrollableScrollPhysics(),
+          gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
+              maxCrossAxisExtent: 140, mainAxisExtent: 112, crossAxisSpacing: 10, mainAxisSpacing: 10),
+          children: [for (final i in shown) _tile(i)],
+        ),
+      ]);
+    });
+    return Scaffold(
+      backgroundColor: AppColors.background,
+      body: RefreshIndicator(
+        onRefresh: () async {
+          Outbox.instance.sync();
+          await _loadTasks();
+        },
+        child: ListView(padding: EdgeInsets.zero, physics: const AlwaysScrollableScrollPhysics(), children: [
+          _header(),
+          Padding(
+            padding: appListPadding(context, left: 16, top: 16, right: 16, bottom: 24),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: body),
+          ),
+        ]),
+      ),
+    );
+  }
 
   Widget _account() => Scaffold(
         appBar: AppBar(
@@ -208,19 +358,17 @@ class _HoneyHomeState extends State<HoneyHome> {
     final pages = [_home(), _account()];
     return Scaffold(
       body: pages[_tab],
-      bottomNavigationBar: BottomNavigationBar(
-        type: BottomNavigationBarType.fixed,
-        backgroundColor: Globals.swatchColor,
-        unselectedItemColor: Colors.white70,
-        selectedItemColor: Globals.swatchColor2,
-        currentIndex: _tab,
-        onTap: (i) => setState(() => _tab = i),
-        items: const [
-          BottomNavigationBarItem(icon: Icon(Icons.home), label: 'Home'),
-          BottomNavigationBarItem(icon: Icon(Icons.person), label: 'Account'),
+      bottomNavigationBar: NavigationBar(
+        height: 66,
+        backgroundColor: AppColors.surface,
+        indicatorColor: const Color(0xFFFDF3DF),
+        selectedIndex: _tab,
+        onDestinationSelected: (i) => setState(() => _tab = i),
+        destinations: const [
+          NavigationDestination(icon: Icon(Icons.home_outlined), selectedIcon: Icon(Icons.home), label: 'Home'),
+          NavigationDestination(icon: Icon(Icons.person_outline), selectedIcon: Icon(Icons.person), label: 'Account'),
         ],
       ),
     );
   }
 }
-
