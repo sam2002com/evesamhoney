@@ -11,7 +11,7 @@
 		}   
 	</style>
 	<body style="height:100%">
-		<center><div><img src="images/attlogo.png" style="vertical-align:middle" /></div></center>
+		<center><div><span style="font:bold 34px Arial,Helvetica,sans-serif;color:#6b4308">Evesam Honey</span></div></center>
 	</body>
 </html>
 

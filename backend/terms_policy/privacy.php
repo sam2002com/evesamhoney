@@ -9,7 +9,7 @@
 <body>
 <center>
 <div>
-	<div style="margin:50px"  align="center"><img src="../images/logo.png" height="60" width="200"  /> </div>
+	<div style="margin:50px"  align="center"><span style="font:bold 28px Arial,Helvetica,sans-serif;color:#6b4308">Evesam Honey</span> </div>
  	<div  style=" font:Arial, Helvetica, sans-serif; font-size:30px; width:100%;" align="center">Our privacy policy</div>
 </div>
 <div style="margin:10px;  padding:20px; " class="shadow" align="left">
