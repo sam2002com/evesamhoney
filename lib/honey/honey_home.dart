@@ -24,6 +24,7 @@ import '../commercial/trace_screens.dart';
 import '../commercial/commercial_report_screens.dart';
 import '../theme/app_theme.dart';
 import '../component/honeycomb.dart';
+import '../component/page_states.dart';
 
 const _honeyGold = Color(0xFFE8A317);
 
@@ -136,11 +137,11 @@ class _HoneyHomeState extends State<HoneyHome> {
       builder: (c) => FutureBuilder(
         future: Future.wait([sites, here]),
         builder: (c, snap) {
-          if (snap.hasError) return SizedBox(height: 160, child: Center(child: Text('${snap.error}')));
-          if (!snap.hasData) return const SizedBox(height: 160, child: Center(child: CircularProgressIndicator()));
+          if (snap.hasError) return SizedBox(height: 160, child: AppEmpty('${snap.error}'));
+          if (!snap.hasData) return const SizedBox(height: 160, child: AppLoading());
           final list = snap.data![0] as List<Site>;
           final at = snap.data![1] as LatLng?;
-          if (list.isEmpty) return SizedBox(height: 160, child: Center(child: Text('No active ${kind.label.toLowerCase()} found')));
+          if (list.isEmpty) return SizedBox(height: 160, child: AppEmpty('No active ${kind.label.toLowerCase()} found'));
           return ListView.builder(
             itemCount: list.length,
             itemBuilder: (_, i) {

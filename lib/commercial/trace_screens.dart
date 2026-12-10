@@ -7,6 +7,7 @@ import 'commercial_common.dart';
 import 'commercial_screens.dart';
 import '../component/app_tile.dart';
 import '../component/honeycomb.dart';
+import '../component/page_states.dart';
 
 /// Traceability and recall (FR-20). Internal screens: they show farm, hive, supplier and customer references.
 
@@ -154,9 +155,9 @@ class _LotTraceState extends State<LotTraceScreen> {
     return Scaffold(
       appBar: AppBar(flexibleSpace: const HoneycombBar(), title: Text(up == null ? 'Trace' : "Trace ${up['lot_no']}"), backgroundColor: Globals.swatchColor),
       body: _error != null
-          ? Center(child: Text(_error!))
+          ? AppError(_error!)
           : up == null || down == null
-              ? const Center(child: CircularProgressIndicator())
+              ? const AppLoading()
               : ListView(padding: const EdgeInsets.all(12), children: [
                   Text('Where it came from', style: Theme.of(context).textTheme.titleMedium),
                   ..._node(up),
@@ -219,13 +220,13 @@ class _RecallListState extends State<RecallListScreen> {
     return Scaffold(
       appBar: AppBar(flexibleSpace: const HoneycombBar(), title: const Text('Recalls'), backgroundColor: Globals.swatchColor),
       body: _first
-          ? const Center(child: CircularProgressIndicator())
+          ? const AppLoading()
           : _p.error != null && _p.rows.isEmpty
-              ? Center(child: Text(_p.error!))
+              ? AppError(_p.error!, onRetry: _load)
               : RefreshIndicator(
                   onRefresh: _load,
                   child: ListView(children: [
-                    if (_p.rows.isEmpty) const Padding(padding: EdgeInsets.all(32), child: Center(child: Text('No recalls. To start one, open the affected lot from Stock.'))),
+                    if (_p.rows.isEmpty) AppEmpty('No recalls. To start one, open the affected lot from Stock.'),
                     for (final r in _p.rows)
                       AppTile(
                         title: Text("${r['number']}  ·  lot ${r['root_lot']['lot_no']}"),
@@ -342,9 +343,9 @@ class _RecallDetailState extends State<RecallDetailScreen> {
     return Scaffold(
       appBar: AppBar(flexibleSpace: const HoneycombBar(), title: Text(r == null ? 'Recall' : "${r['number']}"), backgroundColor: Globals.swatchColor),
       body: _error != null
-          ? Center(child: Text(_error!))
+          ? AppError(_error!, onRetry: _load)
           : r == null
-              ? const Center(child: CircularProgressIndicator())
+              ? const AppLoading()
               : RefreshIndicator(
                   onRefresh: _load,
                   child: ListView(padding: const EdgeInsets.all(12), children: [

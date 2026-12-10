@@ -7,6 +7,8 @@ import '../apiaries/apiary_screens.dart';
 import '../config.dart';
 import '../component/app_tile.dart';
 import '../component/honeycomb.dart';
+import '../component/page_states.dart';
+import '../component/detail.dart';
 
 bool _can(String a) => ApiClient.instance.session?.can('farm.$a') ?? false;
 
@@ -78,11 +80,11 @@ class _FarmListScreenState extends State<FarmListScreen> {
         ),
         Expanded(
           child: _loading
-              ? const Center(child: CircularProgressIndicator())
+              ? const AppLoading()
               : _error != null
-                  ? Center(child: Text(_error!))
+                  ? AppError(_error!, onRetry: _load)
                   : _rows.isEmpty
-                      ? const Center(child: Text('No farms found'))
+                      ? AppEmpty('No farms found')
                       : RefreshIndicator(
                           onRefresh: _load,
                           child: ListView.builder(
@@ -166,11 +168,12 @@ class _FarmDetailScreenState extends State<FarmDetailScreen> {
         ],
       ),
       body: _error != null
-          ? Center(child: Text(_error!))
+          ? AppError(_error!, onRetry: _load)
           : f == null
-              ? const Center(child: CircularProgressIndicator())
+              ? const AppLoading()
               : ListView(children: [
-                  AppTile(title: Text("${f['name']}"), subtitle: Text("Farmer: ${f['farmer']['name']} (${f['farmer']['farmer_no']})")),
+                  DetailHeader(icon: Icons.landscape, title: "${f['name']}", subtitle: "Farmer: ${f['farmer']['name']} (${f['farmer']['farmer_no']})", status: "${f['status']}"),
+                  DetailGroup('Details', children: [
                   AppTile(
                       leading: const Icon(Icons.place),
                       title: Text([f['county'], f['subcounty'], f['ward']].where((e) => e != null).join(' › '))),
@@ -196,7 +199,7 @@ class _FarmDetailScreenState extends State<FarmDetailScreen> {
                             builder: (_) => ApiaryListScreen(farmUuid: widget.uuid)));
                         _load();
                       }),
-                  AppTile(leading: const Icon(Icons.verified_user), title: Text("${f['status']}")),
+                  ]),
                   if (_can('deactivate'))
                     Padding(
                       padding: const EdgeInsets.all(16),

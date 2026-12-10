@@ -16,6 +16,8 @@ import '../sync/outbox.dart';
 import '../sync/sync_screens.dart';
 import '../component/app_tile.dart';
 import '../component/honeycomb.dart';
+import '../component/page_states.dart';
+import '../component/detail.dart';
 
 bool _can(String a) => ApiClient.instance.session?.can('hive.$a') ?? false;
 
@@ -93,11 +95,11 @@ class _HiveListScreenState extends State<HiveListScreen> {
         ),
         Expanded(
           child: _loading
-              ? const Center(child: CircularProgressIndicator())
+              ? const AppLoading()
               : _error != null
-                  ? Center(child: Text(_error!))
+                  ? AppError(_error!, onRetry: _load)
                   : _rows.isEmpty
-                      ? const Center(child: Text('No hives found'))
+                      ? AppEmpty('No hives found')
                       : RefreshIndicator(
                           onRefresh: _load,
                           child: ListView.builder(
@@ -312,10 +314,11 @@ class _HiveDetailScreenState extends State<HiveDetailScreen> {
         ],
       ),
       body: _error != null
-          ? Center(child: Text(_error!))
+          ? AppError(_error!, onRetry: _load)
           : h == null
-              ? const Center(child: CircularProgressIndicator())
+              ? const AppLoading()
               : ListView(children: [
+                  DetailHeader(icon: Icons.hive, title: "Hive ${h['number']}", subtitle: "${h['type']?['name'] ?? ''}\n${h['apiary']['name']} · ${h['farm']['name']} · ${h['farmer']['name']}", status: "${h['status']}"),
                   if (_img != null) Image.memory(_img!, height: 180, fit: BoxFit.cover),
                   if (_can('update'))
                     AppTile(
@@ -323,11 +326,8 @@ class _HiveDetailScreenState extends State<HiveDetailScreen> {
                         title: Text(_img == null ? 'Take photo' : 'Retake photo'),
                         subtitle: const Text('Photograph this hive'),
                         onTap: _photo),
-                  AppTile(
-                      title: Text("${h['number']} · ${h['type']?['name'] ?? ''}"),
-                      subtitle: Text("${h['apiary']['name']} · ${h['farm']['name']} · ${h['farmer']['name']}")),
                   AppTile(leading: const Icon(Icons.directions), title: const Text('Directions'), subtitle: const Text('Route to this hive'), onTap: _directions),
-                  _row(Icons.verified_user, "${h['status']}"),
+                  DetailGroup('Details', children: [
                   _row(Icons.event, "Installed ${h['installed_on']}"),
                   if (h['first_arrival_on'] != null) _row(Icons.flight_land, "First bee arrival ${h['first_arrival_on']}"),
                   if (h['settled_on'] != null) _row(Icons.home, "Settled ${h['settled_on']}"),
@@ -350,6 +350,7 @@ class _HiveDetailScreenState extends State<HiveDetailScreen> {
                         _load();
                       },
                     ),
+                  ]),
                   const Divider(),
                   Center(child: QrImageView(data: "${h['qr']}", size: 180, backgroundColor: Colors.white)),
                   Center(child: Text("${h['number']}", style: const TextStyle(fontWeight: FontWeight.bold))),

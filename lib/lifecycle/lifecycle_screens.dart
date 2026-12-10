@@ -6,6 +6,7 @@ import '../sync/outbox.dart';
 import '../component/app_tile.dart';
 import '../theme/app_theme.dart';
 import '../component/honeycomb.dart';
+import '../component/page_states.dart';
 
 bool _can(String p) => ApiClient.instance.session?.can(p) ?? false;
 
@@ -163,9 +164,9 @@ class _HiveTimelineScreenState extends State<HiveTimelineScreen> {
           ? FloatingActionButton.extended(onPressed: _record, icon: const Icon(Icons.add), label: const Text('Record event'))
           : null,
       body: _error != null
-          ? Center(child: Text(_error!))
+          ? AppError(_error!, onRetry: _load)
           : t == null
-              ? const Center(child: CircularProgressIndicator())
+              ? const AppLoading()
               : RefreshIndicator(
                   onRefresh: _load,
                   child: ListView(padding: const EdgeInsets.only(bottom: 88), children: [
@@ -437,11 +438,11 @@ class _TaskListScreenState extends State<TaskListScreen> {
         ),
         Expanded(
           child: _loading
-              ? const Center(child: CircularProgressIndicator())
+              ? const AppLoading()
               : _error != null
-                  ? Center(child: Text(_error!))
+                  ? AppError(_error!, onRetry: _load)
                   : _rows.isEmpty
-                      ? const Center(child: Text('No open tasks'))
+                      ? AppEmpty('No open tasks')
                       : RefreshIndicator(
                           onRefresh: _load,
                           child: ListView.separated(
@@ -516,11 +517,11 @@ class _NotificationListScreenState extends State<NotificationListScreen> {
     return Scaffold(
       appBar: AppBar(flexibleSpace: const HoneycombBar(), title: const Text('Notifications'), backgroundColor: Globals.swatchColor),
       body: _loading
-          ? const Center(child: CircularProgressIndicator())
+          ? const AppLoading()
           : _error != null
-              ? Center(child: Text(_error!))
+              ? AppError(_error!, onRetry: _load)
               : _rows.isEmpty
-                  ? const Center(child: Text('No notifications'))
+                  ? AppEmpty('No notifications')
                   : RefreshIndicator(
                       onRefresh: _load,
                       child: ListView.separated(

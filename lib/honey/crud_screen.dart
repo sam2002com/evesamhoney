@@ -10,6 +10,7 @@ import 'honey_api.dart';
 import 'honey_entities.dart';
 import '../component/app_tile.dart';
 import '../component/honeycomb.dart';
+import '../component/page_states.dart';
 
 void _toast(BuildContext c, String m) =>
     ScaffoldMessenger.of(c).showSnackBar(SnackBar(content: Text(m)));
@@ -109,7 +110,7 @@ class _CrudListScreenState extends State<CrudListScreen> {
         ),
         Expanded(
           child: _loading
-              ? const Center(child: CircularProgressIndicator())
+              ? const AppLoading()
               : _error != null
                   ? Center(
                       child: Column(
@@ -120,7 +121,7 @@ class _CrudListScreenState extends State<CrudListScreen> {
                                 onPressed: _load, child: const Text('Retry'))
                           ]))
                   : shown.isEmpty
-                      ? Center(child: Text('No ${e.title.toLowerCase()} yet'))
+                      ? AppEmpty('No ${e.title.toLowerCase()} yet')
                       : RefreshIndicator(
                           onRefresh: _load,
                           child: ListView.separated(

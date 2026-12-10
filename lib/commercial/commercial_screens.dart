@@ -7,6 +7,7 @@ import 'commercial_common.dart';
 import 'trace_screens.dart';
 import '../component/app_tile.dart';
 import '../component/honeycomb.dart';
+import '../component/page_states.dart';
 
 /// Storekeeper and quality officer screens (FR-13, FR-14, FR-17). They work online only: the server owns stock
 /// integrity, so a rejected action (insufficient stock, no passing sample...) is shown as the server's message.
@@ -123,13 +124,13 @@ class _StockLotListState extends State<StockLotListScreen> {
         ),
         Expanded(
           child: _first
-              ? const Center(child: CircularProgressIndicator())
+              ? const AppLoading()
               : _p.error != null && _p.rows.isEmpty
-                  ? Center(child: Text(_p.error!))
+                  ? AppError(_p.error!, onRetry: _load)
                   : RefreshIndicator(
                       onRefresh: _load,
                       child: ListView(children: [
-                        if (_p.rows.isEmpty) const Padding(padding: EdgeInsets.all(32), child: Center(child: Text('No lots match.'))),
+                        if (_p.rows.isEmpty) AppEmpty('No lots match.'),
                         for (final l in _p.rows)
                           AppTile(
                             title: Text("${l['lot_no']}  ·  ${"${l['item']}".replaceAll('_', ' ')}"),
@@ -335,9 +336,9 @@ class _LotDetailState extends State<LotDetailScreen> {
     return Scaffold(
       appBar: AppBar(flexibleSpace: const HoneycombBar(), title: Text(l == null ? 'Lot' : "${l['lot_no']}"), backgroundColor: Globals.swatchColor),
       body: _error != null
-          ? Center(child: Text(_error!))
+          ? AppError(_error!, onRetry: _load)
           : l == null
-              ? const Center(child: CircularProgressIndicator())
+              ? const AppLoading()
               : RefreshIndicator(
                   onRefresh: _load,
                   child: ListView(padding: const EdgeInsets.all(12), children: [
@@ -530,13 +531,13 @@ class _DeliveryListState extends State<DeliveryListScreen> {
               child: const Icon(Icons.add))
           : null,
       body: _first
-          ? const Center(child: CircularProgressIndicator())
+          ? const AppLoading()
           : _p.error != null && _p.rows.isEmpty
-              ? Center(child: Text(_p.error!))
+              ? AppError(_p.error!, onRetry: _load)
               : RefreshIndicator(
                   onRefresh: _load,
                   child: ListView(children: [
-                    if (_p.rows.isEmpty) const Padding(padding: EdgeInsets.all(32), child: Center(child: Text('No deliveries yet.'))),
+                    if (_p.rows.isEmpty) AppEmpty('No deliveries yet.'),
                     for (final d in _p.rows)
                       AppTile(
                         title: Text("${d['number']}  ·  ${d['supplier']['name']}"),
@@ -754,9 +755,9 @@ class _DeliveryDetailState extends State<DeliveryDetailScreen> {
     return Scaffold(
       appBar: AppBar(flexibleSpace: const HoneycombBar(), title: Text(d == null ? 'Delivery' : "${d['number']}"), backgroundColor: Globals.swatchColor),
       body: _error != null
-          ? Center(child: Text(_error!))
+          ? AppError(_error!, onRetry: _load)
           : d == null
-              ? const Center(child: CircularProgressIndicator())
+              ? const AppLoading()
               : ListView(padding: const EdgeInsets.all(16), children: [
                   Text("${d['supplier']['name']}", style: Theme.of(context).textTheme.titleLarge),
                   const SizedBox(height: 8),

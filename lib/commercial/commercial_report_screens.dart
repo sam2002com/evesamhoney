@@ -9,6 +9,7 @@ import '../config.dart';
 import 'commercial_common.dart';
 import '../component/app_tile.dart';
 import '../component/honeycomb.dart';
+import '../component/page_states.dart';
 
 /// Commercial reports (FR-21): stock, expiry, processing yield, sales and receivables, with CSV/Excel/PDF export.
 
@@ -150,7 +151,7 @@ class _ReportState extends State<CommercialReportScreen> {
         if (rep != null) ...[
           Padding(padding: const EdgeInsets.symmetric(vertical: 8), child: Text("As of ${rep['as_of']}. ${rep['basis']}", style: Theme.of(context).textTheme.bodySmall)),
           if (_rows.isEmpty)
-            const Padding(padding: EdgeInsets.all(24), child: Center(child: Text('Nothing to report.')))
+            AppEmpty('Nothing to report.')
           else
             SingleChildScrollView(
               scrollDirection: Axis.horizontal,

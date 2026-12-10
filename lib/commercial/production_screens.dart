@@ -8,6 +8,7 @@ import 'commercial_common.dart';
 import 'commercial_screens.dart';
 import '../component/app_tile.dart';
 import '../component/honeycomb.dart';
+import '../component/page_states.dart';
 
 /// Production officer screens (FR-15, FR-16): processing work orders, SKUs and packaging runs. Online only; the
 /// server checks released lots, stock, and mass/weight balance, and its message is shown when it refuses.
@@ -57,13 +58,13 @@ class _ProcessingListState extends State<ProcessingListScreen> {
               child: const Icon(Icons.add))
           : null,
       body: _first
-          ? const Center(child: CircularProgressIndicator())
+          ? const AppLoading()
           : _p.error != null && _p.rows.isEmpty
-              ? Center(child: Text(_p.error!))
+              ? AppError(_p.error!, onRetry: _load)
               : RefreshIndicator(
                   onRefresh: _load,
                   child: ListView(children: [
-                    if (_p.rows.isEmpty) const Padding(padding: EdgeInsets.all(32), child: Center(child: Text('No work orders yet.'))),
+                    if (_p.rows.isEmpty) AppEmpty('No work orders yet.'),
                     for (final w in _p.rows)
                       AppTile(
                         title: Text("${w['number']}  ·  ${w['family']}"),
@@ -312,9 +313,9 @@ class _ProcessingDetailState extends State<ProcessingDetailScreen> {
     return Scaffold(
       appBar: AppBar(flexibleSpace: const HoneycombBar(), title: Text(w == null ? 'Work order' : "${w['number']}"), backgroundColor: Globals.swatchColor),
       body: _error != null
-          ? Center(child: Text(_error!))
+          ? AppError(_error!, onRetry: _load)
           : w == null
-              ? const Center(child: CircularProgressIndicator())
+              ? const AppLoading()
               : RefreshIndicator(
                   onRefresh: _load,
                   child: ListView(padding: const EdgeInsets.all(12), children: [
@@ -439,11 +440,11 @@ class _SkuListState extends State<SkuListScreen> {
       appBar: AppBar(flexibleSpace: const HoneycombBar(), title: const Text('SKUs'), backgroundColor: Globals.swatchColor),
       floatingActionButton: cCan('packaging.manage') ? FloatingActionButton(backgroundColor: Globals.swatchColor, onPressed: () => _edit(), child: const Icon(Icons.add)) : null,
       body: _first
-          ? const Center(child: CircularProgressIndicator())
+          ? const AppLoading()
           : _p.error != null && _p.rows.isEmpty
-              ? Center(child: Text(_p.error!))
+              ? AppError(_p.error!, onRetry: _load)
               : ListView(children: [
-                  if (_p.rows.isEmpty) const Padding(padding: EdgeInsets.all(32), child: Center(child: Text('No SKUs yet.'))),
+                  if (_p.rows.isEmpty) AppEmpty('No SKUs yet.'),
                   for (final s in _p.rows)
                     AppTile(
                       title: Text("${s['code']}  ·  ${s['name']}"),
@@ -496,13 +497,13 @@ class _RunListState extends State<PackagingRunListScreen> {
               child: const Icon(Icons.add))
           : null,
       body: _first
-          ? const Center(child: CircularProgressIndicator())
+          ? const AppLoading()
           : _p.error != null && _p.rows.isEmpty
-              ? Center(child: Text(_p.error!))
+              ? AppError(_p.error!, onRetry: _load)
               : RefreshIndicator(
                   onRefresh: _load,
                   child: ListView(children: [
-                    if (_p.rows.isEmpty) const Padding(padding: EdgeInsets.all(32), child: Center(child: Text('No packaging runs yet.'))),
+                    if (_p.rows.isEmpty) AppEmpty('No packaging runs yet.'),
                     for (final r in _p.rows)
                       AppTile(
                         title: Text("${r['number']}  ·  ${r['sku']['name']}"),
@@ -689,9 +690,9 @@ class _RunDetailState extends State<PackagingRunDetailScreen> {
     return Scaffold(
       appBar: AppBar(flexibleSpace: const HoneycombBar(), title: Text(r == null ? 'Packaging run' : "${r['number']}"), backgroundColor: Globals.swatchColor),
       body: _error != null
-          ? Center(child: Text(_error!))
+          ? AppError(_error!)
           : r == null
-              ? const Center(child: CircularProgressIndicator())
+              ? const AppLoading()
               : ListView(padding: const EdgeInsets.all(12), children: [
                   Text("${r['sku']['name']}", style: Theme.of(context).textTheme.titleLarge),
                   Text("${r['packs']} packs of ${r['sku']['pack_size_g']} g  ·  packed ${r['packed_on']}${r['expiry_on'] != null ? '  ·  best before ${r['expiry_on']}' : ''}"),

@@ -13,6 +13,8 @@ import '../config.dart';
 import '../hives/hive_screens.dart';
 import '../component/app_tile.dart';
 import '../component/honeycomb.dart';
+import '../component/page_states.dart';
+import '../component/detail.dart';
 
 bool _can(String a) => ApiClient.instance.session?.can('apiary.$a') ?? false;
 
@@ -97,11 +99,11 @@ class _ApiaryListScreenState extends State<ApiaryListScreen> {
         ),
         Expanded(
           child: _loading
-              ? const Center(child: CircularProgressIndicator())
+              ? const AppLoading()
               : _error != null
-                  ? Center(child: Text(_error!))
+                  ? AppError(_error!, onRetry: _load)
                   : _rows.isEmpty
-                      ? const Center(child: Text('No apiaries found'))
+                      ? AppEmpty('No apiaries found')
                       : RefreshIndicator(
                           onRefresh: _load,
                           child: ListView.builder(
@@ -199,10 +201,11 @@ class _ApiaryDetailScreenState extends State<ApiaryDetailScreen> {
         ],
       ),
       body: _error != null
-          ? Center(child: Text(_error!))
+          ? AppError(_error!, onRetry: _load)
           : a == null
-              ? const Center(child: CircularProgressIndicator())
+              ? const AppLoading()
               : ListView(children: [
+                  DetailHeader(icon: Icons.home_work, title: "${a['name']}", subtitle: "${a['number']} · ${a['farm']['name']} · ${a['farmer']['name']}", status: "${a['status']}"),
                   if (point != null || poly.isNotEmpty)
                     AppTile(
                         leading: const Icon(Icons.directions),
@@ -234,7 +237,7 @@ class _ApiaryDetailScreenState extends State<ApiaryDetailScreen> {
                         title: Text(_img == null ? 'Take photo' : 'Retake photo'),
                         subtitle: const Text('Photograph this apiary'),
                         onTap: _photo),
-                  AppTile(title: Text("${a['name']}"), subtitle: Text("${a['number']} · ${a['farm']['name']} · ${a['farmer']['name']}")),
+                  DetailGroup('Details', children: [
                   AppTile(
                       leading: const Icon(Icons.hive),
                       title: Text(a['capacity'] != null ? "${a['hive_count']} of ${a['capacity']} hives" : "${a['hive_count']} hives"),
@@ -250,7 +253,7 @@ class _ApiaryDetailScreenState extends State<ApiaryDetailScreen> {
                         leading: const Icon(Icons.warning_amber, color: Colors.orange),
                         title: const Text('Point outside boundary (override)'),
                         subtitle: Text("${a['geofence_override_reason']}")),
-                  AppTile(leading: const Icon(Icons.verified_user), title: Text("${a['status']}")),
+                  ]),
                   if (_can('deactivate'))
                     Padding(
                       padding: const EdgeInsets.all(16),

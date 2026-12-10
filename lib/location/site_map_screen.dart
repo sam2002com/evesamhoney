@@ -8,6 +8,7 @@ import '../config.dart';
 import '../theme/app_theme.dart';
 import 'nearby.dart';
 import '../component/honeycomb.dart';
+import '../component/page_states.dart';
 
 /// Hives, apiaries and farms on a map, nearest first.
 class SiteMapScreen extends StatefulWidget {
@@ -146,9 +147,9 @@ class _SiteMapState extends State<SiteMapScreen> {
         actions: [IconButton(tooltip: 'My location', icon: const Icon(Icons.my_location), onPressed: _locate)],
       ),
       body: _error != null
-          ? Center(child: Text(_error!))
+          ? AppError(_error!, onRetry: _load)
           : sites == null
-              ? const Center(child: CircularProgressIndicator())
+              ? const AppLoading()
               : Column(children: [
                   Expanded(child: _mapView(shown)),
                   if (_locationError != null)
@@ -166,7 +167,7 @@ class _SiteMapState extends State<SiteMapScreen> {
                   ),
                   Expanded(
                     child: rows.isEmpty
-                        ? const Center(child: Text('No sites to show'))
+                        ? AppEmpty('No sites to show')
                         : ListView.builder(
                             padding: appListPadding(context, bottom: 12),
                             itemCount: rows.length,

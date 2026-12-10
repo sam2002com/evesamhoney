@@ -5,6 +5,7 @@ import '../config.dart';
 import '../hives/hive_screens.dart';
 import '../component/app_tile.dart';
 import '../component/honeycomb.dart';
+import '../component/page_states.dart';
 
 bool _can(String a) => ApiClient.instance.session?.can('harvest.$a') ?? false;
 
@@ -78,7 +79,7 @@ class _HarvestListState extends State<HarvestListScreen> {
           if (_error != null)
             Padding(padding: const EdgeInsets.all(24), child: Text(_error!, textAlign: TextAlign.center)),
           if (_loading)
-            const Padding(padding: EdgeInsets.all(24), child: Center(child: CircularProgressIndicator()))
+            const Padding(padding: EdgeInsets.all(24), child: AppLoading())
           else if (_error == null && _rows.isEmpty)
             const Padding(padding: EdgeInsets.all(24), child: Text('No harvests recorded yet', textAlign: TextAlign.center))
           else if (_rows.length < _total)

@@ -5,6 +5,8 @@ import '../config.dart';
 import '../farms/farm_screens.dart';
 import '../component/app_tile.dart';
 import '../component/honeycomb.dart';
+import '../component/page_states.dart';
+import '../component/detail.dart';
 
 Future<dynamic> _get(String path, [Map<String, String>? q]) =>
     ApiClient.instance.request("GET", path, query: q);
@@ -104,11 +106,11 @@ class _FarmerListScreenState extends State<FarmerListScreen> {
         ),
         Expanded(
           child: _loading
-              ? const Center(child: CircularProgressIndicator())
+              ? const AppLoading()
               : _error != null
-                  ? Center(child: Text(_error!))
+                  ? AppError(_error!, onRetry: _load)
                   : _rows.isEmpty
-                      ? const Center(child: Text('No farmers found'))
+                      ? AppEmpty('No farmers found')
                       : RefreshIndicator(
                           onRefresh: _load,
                           child: ListView.builder(
@@ -207,11 +209,12 @@ class _FarmerDetailScreenState extends State<FarmerDetailScreen> {
         ],
       ),
       body: _error != null
-          ? Center(child: Text(_error!))
+          ? AppError(_error!, onRetry: _load)
           : f == null
-              ? const Center(child: CircularProgressIndicator())
+              ? const AppLoading()
               : ListView(children: [
-                  AppTile(title: Text("${f['name']}"), subtitle: Text("${f['farmer_no']}")),
+                  DetailHeader(icon: Icons.person, title: "${f['name']}", subtitle: "${f['farmer_no']}", status: "${f['status']}"),
+                  DetailGroup('Details', children: [
                   AppTile(leading: const Icon(Icons.phone), title: Text("${f['mobile']}")),
                   if ((f['email'] ?? '').toString().isNotEmpty)
                     AppTile(leading: const Icon(Icons.email), title: Text("${f['email']}")),
@@ -227,9 +230,7 @@ class _FarmerDetailScreenState extends State<FarmerDetailScreen> {
                             builder: (_) => FarmListScreen(farmerUuid: widget.uuid)));
                         _load();
                       }),
-                  AppTile(
-                      leading: const Icon(Icons.verified_user),
-                      title: Text("${f['status']}")),
+                  ]),
                   if (_can('deactivate'))
                     Padding(
                       padding: const EdgeInsets.all(16),

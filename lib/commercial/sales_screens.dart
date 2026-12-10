@@ -6,6 +6,7 @@ import '../config.dart';
 import 'commercial_common.dart';
 import '../component/app_tile.dart';
 import '../component/honeycomb.dart';
+import '../component/page_states.dart';
 
 /// Sales officer, accountant and dispatch screens (FR-18, FR-19). Online only. Totals, tax, discount approval,
 /// stock reservation and payment limits are all decided by the server; its message is shown when it refuses.
@@ -136,11 +137,11 @@ class _CustomerListState extends State<CustomerListScreen> {
               child: const Icon(Icons.person_add))
           : null,
       body: _first
-          ? const Center(child: CircularProgressIndicator())
+          ? const AppLoading()
           : _p.error != null && _p.rows.isEmpty
-              ? Center(child: Text(_p.error!))
+              ? AppError(_p.error!, onRetry: _load)
               : ListView(children: [
-                  if (_p.rows.isEmpty) const Padding(padding: EdgeInsets.all(32), child: Center(child: Text('No customers yet.'))),
+                  if (_p.rows.isEmpty) AppEmpty('No customers yet.'),
                   for (final c in _p.rows) AppTile(title: Text("${c['number']}  ·  ${c['name']}"), subtitle: Text("${c['kind']}${c['phone'] != null ? '  ·  ${c['phone']}' : ''}")),
                   if (_p.more)
                     TextButton(
@@ -219,13 +220,13 @@ class _OrderListState extends State<SalesOrderListScreen> {
         ),
         Expanded(
           child: _first
-              ? const Center(child: CircularProgressIndicator())
+              ? const AppLoading()
               : _p.error != null && _p.rows.isEmpty
-                  ? Center(child: Text(_p.error!))
+                  ? AppError(_p.error!, onRetry: _load)
                   : RefreshIndicator(
                       onRefresh: _load,
                       child: ListView(children: [
-                        if (_p.rows.isEmpty) const Padding(padding: EdgeInsets.all(32), child: Center(child: Text('No orders.'))),
+                        if (_p.rows.isEmpty) AppEmpty('No orders.'),
                         for (final o in _p.rows)
                           AppTile(
                             title: Text("${o['number']}  ·  ${o['customer']['name']}"),
@@ -471,9 +472,9 @@ class _OrderDetailState extends State<SalesOrderDetailScreen> {
     return Scaffold(
       appBar: AppBar(flexibleSpace: const HoneycombBar(), title: Text(o == null ? 'Order' : "${o['number']}"), backgroundColor: Globals.swatchColor),
       body: _error != null
-          ? Center(child: Text(_error!))
+          ? AppError(_error!, onRetry: _load)
           : o == null
-              ? const Center(child: CircularProgressIndicator())
+              ? const AppLoading()
               : RefreshIndicator(
                   onRefresh: _load,
                   child: ListView(padding: const EdgeInsets.all(12), children: [
@@ -551,13 +552,13 @@ class _InvoiceListState extends State<InvoiceListScreen> {
     return Scaffold(
       appBar: AppBar(flexibleSpace: const HoneycombBar(), title: const Text('Invoices'), backgroundColor: Globals.swatchColor),
       body: _first
-          ? const Center(child: CircularProgressIndicator())
+          ? const AppLoading()
           : _p.error != null && _p.rows.isEmpty
-              ? Center(child: Text(_p.error!))
+              ? AppError(_p.error!, onRetry: _load)
               : RefreshIndicator(
                   onRefresh: _load,
                   child: ListView(children: [
-                    if (_p.rows.isEmpty) const Padding(padding: EdgeInsets.all(32), child: Center(child: Text('No invoices yet.'))),
+                    if (_p.rows.isEmpty) AppEmpty('No invoices yet.'),
                     for (final i in _p.rows)
                       AppTile(
                         title: Text("${i['number']}  ·  ${i['customer']['name']}"),
@@ -630,9 +631,9 @@ class _InvoiceDetailState extends State<InvoiceDetailScreen> {
     return Scaffold(
       appBar: AppBar(flexibleSpace: const HoneycombBar(), title: Text(i == null ? 'Invoice' : "${i['number']}"), backgroundColor: Globals.swatchColor),
       body: _error != null
-          ? Center(child: Text(_error!))
+          ? AppError(_error!, onRetry: _load)
           : i == null
-              ? const Center(child: CircularProgressIndicator())
+              ? const AppLoading()
               : ListView(padding: const EdgeInsets.all(12), children: [
                   Text("${i['customer']['name']}", style: Theme.of(context).textTheme.titleLarge),
                   Text("Order ${i['order']['number']}  ·  issued ${i['issued_on']}"),
@@ -703,14 +704,14 @@ class _PayableListState extends State<PayableListScreen> {
     return Scaffold(
       appBar: AppBar(flexibleSpace: const HoneycombBar(), title: const Text('Supplier payables'), backgroundColor: Globals.swatchColor),
       body: _first
-          ? const Center(child: CircularProgressIndicator())
+          ? const AppLoading()
           : _p.error != null && _p.rows.isEmpty
-              ? Center(child: Text(_p.error!))
+              ? AppError(_p.error!, onRetry: _load)
               : RefreshIndicator(
                   onRefresh: _load,
                   child: ListView(children: [
                     if (_meta != null) Padding(padding: const EdgeInsets.all(12), child: Text("Owed ${_money(_meta!['balance'])} of ${_money(_meta!['amount'])} (paid ${_money(_meta!['paid'])})", style: Theme.of(context).textTheme.titleMedium)),
-                    if (_p.rows.isEmpty) const Padding(padding: EdgeInsets.all(32), child: Center(child: Text('Nothing payable yet. Payables appear when a delivery is accepted.'))),
+                    if (_p.rows.isEmpty) AppEmpty('Nothing payable yet. Payables appear when a delivery is accepted.'),
                     for (final p in _p.rows)
                       AppTile(
                         title: Text("${p['supplier']['name']}  ·  ${p['delivery']['number']}"),
@@ -814,14 +815,14 @@ class _ExpenseListState extends State<ExpenseListScreen> {
       appBar: AppBar(flexibleSpace: const HoneycombBar(), title: const Text('Expenses'), backgroundColor: Globals.swatchColor),
       floatingActionButton: cCan('finance.expense') ? FloatingActionButton(backgroundColor: Globals.swatchColor, onPressed: _add, child: const Icon(Icons.add)) : null,
       body: _first
-          ? const Center(child: CircularProgressIndicator())
+          ? const AppLoading()
           : _p.error != null && _p.rows.isEmpty
-              ? Center(child: Text(_p.error!))
+              ? AppError(_p.error!, onRetry: _load)
               : RefreshIndicator(
                   onRefresh: _load,
                   child: ListView(children: [
                     if (_meta != null) Padding(padding: const EdgeInsets.all(12), child: Text("Total ${_money(_meta!['amount'])}", style: Theme.of(context).textTheme.titleMedium)),
-                    if (_p.rows.isEmpty) const Padding(padding: EdgeInsets.all(32), child: Center(child: Text('No expenses recorded.'))),
+                    if (_p.rows.isEmpty) AppEmpty('No expenses recorded.'),
                     for (final e in _p.rows)
                       AppTile(title: Text("${e['category']}  ·  ${_money(e['amount'])}"), subtitle: Text("${e['expense_on']}  ${e['payee'] ?? ''}  ${e['batch_no'] != null ? '· batch ${e['batch_no']}' : ''}\n${e['description'] ?? ''}"), isThreeLine: true),
                     if (_p.more)
@@ -880,9 +881,9 @@ class _FinanceSummaryState extends State<FinanceSummaryScreen> {
     return Scaffold(
       appBar: AppBar(flexibleSpace: const HoneycombBar(), title: const Text('Finance'), backgroundColor: Globals.swatchColor),
       body: _error != null
-          ? Center(child: Text(_error!))
+          ? AppError(_error!, onRetry: _load)
           : s == null
-              ? const Center(child: CircularProgressIndicator())
+              ? const AppLoading()
               : RefreshIndicator(
                   onRefresh: _load,
                   child: ListView(padding: const EdgeInsets.all(12), children: [

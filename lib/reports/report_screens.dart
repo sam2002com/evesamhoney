@@ -9,6 +9,7 @@ import '../config.dart';
 import '../lifecycle/lifecycle_screens.dart';
 import '../component/app_tile.dart';
 import '../component/honeycomb.dart';
+import '../component/page_states.dart';
 
 String _fmt(DateTime d) =>
     "${d.year.toString().padLeft(4, '0')}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}";
@@ -39,7 +40,7 @@ class _ReportListState extends State<ReportListScreen> {
     return Scaffold(
       appBar: AppBar(flexibleSpace: const HoneycombBar(), title: const Text('Reports'), backgroundColor: Globals.swatchColor),
       body: _error != null
-          ? Center(child: Text(_error!))
+          ? AppError(_error!)
           : ListView(children: [
               for (final r in _reports)
                 AppTile(
@@ -246,7 +247,7 @@ class _ReportViewState extends State<ReportViewScreen> {
                 ),
               ),
             ),
-          if (_rows.isEmpty && !_loading) const Padding(padding: EdgeInsets.all(24), child: Center(child: Text('No data for these filters'))),
+          if (_rows.isEmpty && !_loading) AppEmpty('No data for these filters'),
           if (_rows.length < _total)
             Padding(
               padding: const EdgeInsets.all(12),
@@ -260,7 +261,7 @@ class _ReportViewState extends State<ReportViewScreen> {
                   child: Text('Load more (${_rows.length} of $_total)')),
             ),
         ],
-        if (_loading) const Padding(padding: EdgeInsets.all(24), child: Center(child: CircularProgressIndicator())),
+        if (_loading) const Padding(padding: EdgeInsets.all(24), child: AppLoading()),
       ]),
     );
   }
