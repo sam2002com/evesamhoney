@@ -40,7 +40,7 @@ $rows = honey_monitor();
 	$status = $r['overdue'] ? "<span style='color:#c00'>Overdue " . (int)$r['days_overdue'] . " d</span>" : ($r['days_left'] !== null ? (int)$r['days_left'] . " d left" : "-");
 ?>
 			<tr>
-				<td><a href="home.php?<?php echo encryptGET("act=honey-monitor&history=" . (int)$r['id']); ?>"><?php echo hh($r['label']); ?></a></td>
+				<td><a href="home.php?<?php echo encryptGET(is_allowed("view-beehive") ? "act=view-beehive&do=view&id=" . (int)$r['id'] : "act=honey-monitor&history=" . (int)$r['id']); ?>"><?php echo hh($r['label']); ?></a></td>
 				<td><?php echo (int)$r['stage_no'] . ". " . hh($r['stage_name']); ?></td>
 				<td><?php echo hh($r['stage_started']); ?></td>
 				<td><?php echo hh($r['stage_due']); ?></td>

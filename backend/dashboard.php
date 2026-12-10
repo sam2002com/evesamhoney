@@ -78,7 +78,7 @@ if(@$title=="")
 <link href="css/style.css?<?php echo "r=".time();?>" rel='stylesheet' type='text/css' />
 <link href="css/style-responsive.css" rel="stylesheet"/>
 <link href="css/staff_theme.css?v=4" rel="stylesheet"/>
-<link href="css/user_mgmt.css?v=11" rel="stylesheet"/>
+<link href="css/user_mgmt.css?v=12" rel="stylesheet"/>
 <!--<link href='//fonts.googleapis.com/css?family=Roboto:400,100,100italic,300,300italic,400italic,500,500italic,700,700italic,900,900italic' rel='stylesheet' type='text/css'>-->
 <link rel="stylesheet" href="css/font.css" type="text/css"/>
 <link href="css/font-awesome.css" rel="stylesheet"> 

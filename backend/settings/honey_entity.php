@@ -12,7 +12,7 @@ $do = (string)@$_REQUEST['do'];
 $rid = (int)@$_REQUEST['id'];
 $self = "home.php?" . encryptGET("act=$act");
 
-if ($honey_entity === 'farmer' && $do === 'view') { include(__DIR__ . '/farmer_profile.php'); return; }
+if ($do === 'view') { include(__DIR__ . '/honey_profile.php'); return; }
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 	try {
@@ -104,14 +104,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 		</tr></thead>
 		<tbody>
 <?php foreach ($rows as $i => $r) { ?>
-<?php $open = $honey_entity === 'farmer' ? "home.php?" . encryptGET("act=$act&do=view&id=" . (int)$r['id']) : ''; ?>
-			<tr<?php if ($open) { echo ' class="um-open" data-href="' . $open . '"'; } ?>>
+<?php $open = "home.php?" . encryptGET("act=$act&do=view&id=" . (int)$r['id']); ?>
+			<tr class="um-open" data-href="<?php echo $open; ?>">
 				<td><?php echo $i + 1; ?></td>
-<?php foreach ($E['columns'] as $c => $label) { $cell = hh(isset($r[$c]) ? $r[$c] : ''); echo "<td>" . ($open && $c === 'name' ? "<a href='$open'><b>$cell</b></a>" : $cell) . "</td>"; } ?>
+<?php foreach ($E['columns'] as $c => $label) { $cell = hh(isset($r[$c]) ? $r[$c] : ''); echo "<td>" . ($c === array_key_first($E['columns']) ? "<a href='$open'><b>$cell</b></a>" : $cell) . "</td>"; } ?>
 				<td>
-<?php if ($open) { ?>
 					<a href="<?php echo $open; ?>"><i class="fa fa-eye"></i> View</a> |
-<?php } ?>
 					<a href="home.php?<?php echo encryptGET("act=$act&do=edit&id=" . (int)$r['id']); ?>"><i class="fa fa-edit"></i> Edit</a> |
 					<form method="post" action="" style="display:inline" onsubmit="return confirm('Delete this record?')">
 						<input type="hidden" name="delete_id" value="<?php echo (int)$r['id']; ?>">
@@ -122,14 +120,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 <?php } ?>
 		</tbody>
 	</table>
-<?php if ($honey_entity === 'farmer') { ?>
 	<script>
 	document.addEventListener('click', function (e) {
 		var row = e.target.closest('tr.um-open');
 		if (row && !e.target.closest('a, button, form, input')) { document.location = row.getAttribute('data-href'); }
 	});
 	</script>
-<?php } ?>
 <?php } ?>
 	</div></div>
 </div>
