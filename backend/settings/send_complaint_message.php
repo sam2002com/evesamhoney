@@ -4,6 +4,8 @@
 	
 	require_once("../include/dbinfo.inc.php");  
 	require_once("../include/admin.func.php"); 
+session_start();
+if(@$_SESSION["tour_logged"] != 1){ http_response_code(403); exit; }
 	$ticket_no = string_sanitize(@$_POST['ticket_no']);   
 	$message=string_sanitize(@$_POST['msg']);  
 	$quoteid="";

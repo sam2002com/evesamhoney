@@ -4,7 +4,7 @@
         <div class="gallery-grids">
                 <div>
                         <?php
-                        $id = @$_REQUEST['cid'];
+                        $id = row_id(@$_REQUEST['cid']);
 
                         if(@$_REQUEST['do'] == 'cd')
                         {
@@ -33,13 +33,13 @@
                                 $profiles = @$rs_client[0];
                                 if(isset($_POST['updateclient']))
                                 {
-                                        $names = @$_POST['names'];
-                                        $username = @$_POST['username'];
-                                        $phone = @$_POST['phone'];
-                                        $sectionid = @$_POST['sectionid'];
-                                        $role = @$_POST['role'];
-                                        $client_type = @$_POST['client_type'];
-                                        $extension = @$_POST['extension'];
+                                        $names = string_sanitize(@$_POST['names']);
+                                        $username = string_sanitize(@$_POST['username']);
+                                        $phone = string_sanitize(@$_POST['phone']);
+                                        $sectionid = string_sanitize(@$_POST['sectionid']);
+                                        $role = string_sanitize(@$_POST['role']);
+                                        $client_type = string_sanitize(@$_POST['client_type']);
+                                        $extension = string_sanitize(@$_POST['extension']);
                                         $newpass = @$_POST['newpass'];
                                         $confirmpass = @$_POST['confirmpass'];
                                         $rights = fetchValue_query("select rights from users_roles where role='".@$role."'",0);

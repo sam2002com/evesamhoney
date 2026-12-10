@@ -6,7 +6,7 @@
     	<div>
 	<?php 
 	
-	$id = @$_REQUEST['cid'];
+	$id = row_id(@$_REQUEST['cid']);
 	
 	if(@$_REQUEST['do'] == 'pub')
 	{
@@ -16,14 +16,14 @@
 		if(isset($_POST['btnForward']))
 		{
 			//move complaints
-			$id = @$_REQUEST['cid'];
+			$id = row_id(@$_REQUEST['cid']);
 			$ticket_no=fetchValue_query("select ticket_no from  complaints_processing  where id='$id' ","0");
 			$dated=date("Y-m-d H:i:s");
 			$timed=date("H:i:s");
-			$action=string_sanitize(str_replace("'","''", @$_POST['txtAction']));
+			$action=string_sanitize(@$_POST['txtAction']);
 			 
 			$sectionid=string_sanitize(@$_POST['sectionid']);
-			$support_channel=fetchValue_query("select section from  users_sections where id='$sectionid'" ,"0");
+			$support_channel=sql_escape(fetchValue_query("select section from  users_sections where id='$sectionid'" ,"0"));
 			$previous_action= fetchValue_query("select id from  complaints_action where ticket_no='$ticket_no' and status='0'" ,"0");
 			
 			$rs_=fetchValue_query("update  complaints_action
@@ -49,7 +49,7 @@
 			
 			proc_log("complaints",$ticket_no,"Complaint forwarded to $support_channel for action","Forwarded");
 			
-			$staffid=@$_POST['staffid'];
+			$staffid=row_id(@$_POST['staffid']);
 			if($staffid=="")
 			{	
 				$issued_by="System";
@@ -58,7 +58,7 @@
 			}else{
 				$issued_by=@$_SESSION["myid"];
 			} 
-			$staff_names=fetchValue_query(" select names  from  users where id='$staffid'" ,"0");
+			$staff_names=sql_escape(fetchValue_query(" select names  from  users where id='$staffid'" ,"0"));
 			$issued_to=$staffid;
 			$action_expected=$action; 
 			$action_type="main"; 
@@ -82,11 +82,11 @@
 		if(isset($_POST['btnClose']))
 		{
 			//move complaints
-			$id = @$_REQUEST['cid'];
+			$id = row_id(@$_REQUEST['cid']);
 			$ticket_no=fetchValue_query("select ticket_no from  complaints_processing  where id='$id' ","0");
 			$dated=date("Y-m-d H:i:s");
 			$timed=date("H:i:s");
-			$action="Ticket closed reason: ".string_sanitize(str_replace("'","''", @$_POST['txtReason'])); 
+			$action="Ticket closed reason: ".string_sanitize(@$_POST['txtReason']); 
 			 
 			$rs_=fetchValue_query("update  complaints_action
 			set  
@@ -142,7 +142,7 @@
 		resolution_time='$timed'  
 		where id='$previous_actionid'" ,""); 
 		
-		$staff_name=@fetchValue_query("select names from users where id='$prev_staffid'",0);
+		$staff_name=sql_escape(@fetchValue_query("select names from users where id='$prev_staffid'",0));
 		proc_log("complaints",$ticket_no,"Pulled unattended complaint from $staff_name in $support_channel","Pull");  
 		include("obj_new_complaints_details.php"); 
 	}  else if(@$_REQUEST['do'] == 'cht' )  

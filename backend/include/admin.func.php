@@ -203,11 +203,25 @@ function disablecache() {
 }
 
  
+/* Makes a value safe to place between quotes in a query. Backslashes must be
+   escaped too, or one typed before a quote cancels the escaping. */
+function sql_escape($value)
+{
+	return str_replace(array("\\","'",'"',"\0"), array("\\\\","\\'",'\\"',""), (string)$value);
+}
+
+/* Evidence uploads sit under the web root, so only passive file types may land. */
+function attachment_allowed($name)
+{
+	return in_array(strtolower(pathinfo((string)$name, PATHINFO_EXTENSION)),
+		array("jpg","jpeg","png","gif","webp","pdf","txt","doc","docx","xls","xlsx","mp3","mp4","3gp","amr"), true);
+}
+
 function string_sanitize($strData)
 {
 	$strData = stripslashes($strData); 
 	$strData = html_entity_decode($strData, ENT_QUOTES);
-	$strTemp=str_replace("'","''",$strData);
+	$strTemp=sql_escape($strData);
 	$strTemp=str_replace("`","",$strTemp);
 	$strTemp=str_replace("--","",$strTemp);
 	return $strTemp;
@@ -330,6 +344,7 @@ function days_to_expiry($start_date,$end_date){
 } 
 
 function proc_log($table,$entityid,$log,$action){ 
+	$table=sql_escape(stripslashes((string)$table)); $entityid=sql_escape(stripslashes((string)$entityid)); $log=sql_escape(stripslashes((string)$log)); $action=sql_escape(stripslashes((string)$action));
 	$userid=@$_SESSION["myid"];
 	$dated=date("Y-m-d");
 	$timed=date("H:i:s");
@@ -384,6 +399,7 @@ function proc_log_payment_gateway($clientid ,$processid , $process, $request ,$r
 }
 
 function sendMessage($ticket_number,$message,$quoteid,$type,$deviceid){ 
+	$ticket_number=sql_escape(stripslashes((string)$ticket_number)); $message=sql_escape(stripslashes((string)$message)); $quoteid=sql_escape(stripslashes((string)$quoteid)); $type=sql_escape(stripslashes((string)$type)); $deviceid=sql_escape(stripslashes((string)$deviceid));
 	if($message!="")
 	{
 		$userid=@$_SESSION["myid"];
@@ -404,6 +420,7 @@ function sendMessage($ticket_number,$message,$quoteid,$type,$deviceid){
  
 
 function addAction($ticket_number,$support_channel,$issued_by,$issued_to,$previous_action,$action_expected,$action_type){ 
+	$ticket_number=sql_escape(stripslashes((string)$ticket_number)); $support_channel=sql_escape(stripslashes((string)$support_channel)); $issued_by=sql_escape(stripslashes((string)$issued_by)); $issued_to=sql_escape(stripslashes((string)$issued_to)); $previous_action=sql_escape(stripslashes((string)$previous_action)); $action_expected=sql_escape(stripslashes((string)$action_expected)); $action_type=sql_escape(stripslashes((string)$action_type));
  
 	if($ticket_number!="")
 	{
@@ -1577,9 +1594,9 @@ function csrf_guard()
 
 	$where = (string)@$_REQUEST["act"];
 	proc_log("csrf", 0, "POST without a valid token from act=".$where
-		.($this_would_block = csrf_enforced() ? " (blocked)" : " (allowed - enforcement off)"), "Security");
+		.($this_would_block = csrf_enforced() || preg_match('/complaint|ticket/i', $where) ? " (blocked)" : " (allowed - enforcement off)"), "Security");
 
-	if(csrf_enforced()){
+	if(csrf_enforced() || preg_match('/complaint|ticket/i', $where)){
 		header("HTTP/1.1 403 Forbidden");
 		echo "<h3>That form has expired</h3>"
 			."<p>Please go back, reload the page and try again.</p>";

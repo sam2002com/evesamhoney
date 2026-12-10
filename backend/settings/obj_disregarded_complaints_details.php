@@ -1,5 +1,5 @@
 <?php
-	$id = @$_REQUEST['cid'];
+	$id = row_id(@$_REQUEST['cid']);
 	$rs_complaints = fetchValue_array("select * from  complaints_closed where id='$id' ");
 	$complaints=@$rs_complaints[0];
 	//$rs_ = fetchValue_query("update  complaints set status='2' where id='$id' ","");

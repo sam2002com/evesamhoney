@@ -22,7 +22,7 @@
 									
 									if(@$_POST[$x]!="") 
 									{
-										$rights.=@$_POST[$x]; 
+										$rights.=string_sanitize(@$_POST[$x]); 
 									}
 								} 	  
 								 

@@ -1,11 +1,11 @@
 <?php
-	$id = @$_REQUEST['cid'];
+	$id = row_id(@$_REQUEST['cid']);
 	$rs_complaints = fetchValue_array("select * from  complaints_processing where id='$id' ");
 	$complaints=@$rs_complaints[0]; 
 	$ticket_number=$complaints[1]; 
 	$rs_ = fetchValue_query("update  complaints_processing set status='6' where id='$id' ","");
 	if( @fetchValue_query("select count(1) from  complaints_action where ticket_no='$ticket_number' and (status='0' || status='')" ,"0")=="0" ){ 
-		$support_channel=fetchValue_query("select section from users_sections where id='$complaints[16]'",0);
+		$support_channel=sql_escape(fetchValue_query("select section from users_sections where id='$complaints[16]'",0));
 		$previous_actionid=fetchValue_query("select max(id)  from  complaints_action where ticket_no='$ticket_number' and status='99'" ,"0");
 		$issued_by="System";
 		$issued_to=@$_SESSION["myid"];

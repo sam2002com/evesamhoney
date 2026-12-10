@@ -1,6 +1,6 @@
 <?php
  
-	$id = @$_REQUEST['cid'];
+	$id = row_id(@$_REQUEST['cid']);
 	$rs_complaints = fetchValue_array("select * from  complaints where id='$id' 
 	union select * from  complaints_processing where id='$id'   ");
 	$complaints=@$rs_complaints[0]; 

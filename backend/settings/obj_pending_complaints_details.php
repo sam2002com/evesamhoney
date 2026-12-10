@@ -1,5 +1,5 @@
 <?php
-	$id = @$_REQUEST['cid'];
+	$id = row_id(@$_REQUEST['cid']);
 	$rs_complaints = fetchValue_array("select * from  complaints where id='$id' union 
 	select * from  complaints_processing where id='$id'    ");
 	$complaints=@$rs_complaints[0]; 
@@ -157,7 +157,7 @@
 				$staffnames="";
 				$extension="";
 			} 
-			$support_channel=@fetchValue_query("select section from users_sections where id='$complaints[16]'",0);
+			$support_channel=sql_escape(@fetchValue_query("select section from users_sections where id='$complaints[16]'",0));
 			if($support_channel==""){
 				$support_channel="Customer Care";
 			}

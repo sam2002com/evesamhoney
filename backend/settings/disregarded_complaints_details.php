@@ -21,11 +21,11 @@
 		 if(isset($_POST['btnRestore']))
 		 {
 		 	//move complaints
-			$id = @$_REQUEST['cid'];
+			$id = row_id(@$_REQUEST['cid']);
 			$ticket_no=fetchValue_query("select ticket_no from  complaints_closed  where id='$id' ","0");
 			$dated=date("Y-m-d H:i:s");
 			$timed=date("H:i:s");
-			$reason= str_replace("'","''", @$_POST['txtReason']);
+			$reason= string_sanitize(@$_POST['txtReason']);
 			$rs_=fetchValue_query("update  complaints_action
 			set  
 			action_taken='restored complaint: $reason',
@@ -38,7 +38,7 @@
 			status='2' 
 			where id='$id'" ,"");
 			
-			$notification= str_replace("'","''", @$_POST['txtNotification']);
+			$notification= string_sanitize(@$_POST['txtNotification']);
 			$message="your complaint has been restored, reason: $notification";
 			$quoteid="";
 			$remoteid="";

@@ -69,7 +69,7 @@
 				
 				for($x=0;$x<sizeof($_FILES['attachment']["name"]);$x++) 
 				{   
-					if(is_file($_FILES['attachment']['tmp_name'][$x]))
+					if(is_file($_FILES['attachment']['tmp_name'][$x]) && attachment_allowed($_FILES['attachment']['name'][$x]))
 					{
 						$entity_type="Evidence attachment for complaint with ticket_no: $ticket_no ";
 						$entityid=$ticket_no;

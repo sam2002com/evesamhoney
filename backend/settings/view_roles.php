@@ -82,7 +82,7 @@ if ((string)@$_REQUEST['do'] === 'view') { $accessKind = 'role'; include(__DIR__
 				
 				if(@$_POST[$x]!="") 
 				{
-					$rights.=@$_POST[$x]; 
+					$rights.=string_sanitize(@$_POST[$x]); 
 				}
 			} 
 			

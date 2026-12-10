@@ -11,7 +11,7 @@
 				header("location:home.php?act=dashboard");
 				exit;
 			} 
-			$id = @$_REQUEST['cid'];
+			$id = row_id(@$_REQUEST['cid']);
 			$ticket_no=fetchValue_query("select ticket_no from  complaints  where id='$id' ","0"); 
 		?>
 <style >

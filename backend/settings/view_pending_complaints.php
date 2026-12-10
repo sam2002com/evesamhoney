@@ -119,7 +119,7 @@ input:checked + .slider:before {
 				$rs_allocations=fetchValue_array("select distinct(issued_to) from complaints_action where issued_to <>'".@$_SESSION["myid"]."' and issued_to <>'' and status ='0'  and ticket_no in (select ticket_no from complaints)");
 				foreach($rs_allocations as $allocation)
 				{
-					$staff_names=fetchValue_query("select names from users where id = '".$allocation[0]."' ",0);
+					$staff_names=sql_escape(fetchValue_query("select names from users where id = '".$allocation[0]."' ",0));
 					?>
 					<option value="<?php echo $allocation[0]; ?>" <?php if(@$_REQUEST["a_c"]==$allocation[0]){?> selected="selected" <?php } ?> ><?php echo $staff_names; ?></option> 
 					<?php
@@ -251,7 +251,7 @@ input:checked + .slider:before {
 			}else{
 				$staffnames="";
 			} 
-			$support_channel=@fetchValue_query("select section from users_sections where id='$complaints[27]'",0);
+			$support_channel=sql_escape(@fetchValue_query("select section from users_sections where id='$complaints[27]'",0));
 			if($support_channel==""){
 				$support_channel="Customer Care";
 			}

@@ -1,5 +1,5 @@
 <?php
-	$userid=@$_REQUEST['sid'];
+	$userid=row_id(@$_REQUEST['sid']);
 	$temp=array();
 	$temp=fetchValue_array("select names,mobile from client where id='$userid'");
 	if(sizeof($temp)>0)

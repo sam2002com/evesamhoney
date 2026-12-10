@@ -6,7 +6,7 @@
     	<div>
 	<?php 
 	
-	$id = @$_REQUEST['cid'];
+	$id = row_id(@$_REQUEST['cid']);
 	
 	if(@$_REQUEST['do'] == 'pub')
 	{

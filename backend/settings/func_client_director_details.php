@@ -6,25 +6,25 @@
     	<div>
 	<?php 
 	
-	$id = @$_REQUEST['cid'];
+	$id = row_id(@$_REQUEST['cid']);
 	
 	 if(@$_REQUEST['do'] == 's' )  
 	{  
 		if(isset($_POST['btnSaveterminal']))
 		{
 		//move complaints
-			$clientid=@$_REQUEST["cid"];
+			$clientid=row_id(@$_REQUEST["cid"]);
 			$rs=fetchValue_query("delete from client_stage_operator_stage where clientid='$clientid'",""); 
 			if( @$_REQUEST["selectedterminals"]!=""){
-				$substr=substr( @$_REQUEST["selectedterminals"],1, strlen(@$_REQUEST["selectedterminals"])-2);
+				$substr=string_sanitize(substr( @$_REQUEST["selectedterminals"],1, strlen(@$_REQUEST["selectedterminals"])-2));
 			 	$terminalids=array();
 				$terminalids=explode("##",$substr); 
 				foreach($terminalids as $terminalid){ 
 					$temp_terminal=explode("!",$terminalid); 
-					$routename=@fetchValue_query("select route from route where id='$temp_terminal[0]'","0"); 
-					$latlng=@fetchValue_query("select latlng1 from route where id='$temp_terminal[0]' and terminal1='$temp_terminal[1]'","0");
+					$routename=sql_escape(@fetchValue_query("select route from route where id='$temp_terminal[0]'","0")); 
+					$latlng=sql_escape(@fetchValue_query("select latlng1 from route where id='$temp_terminal[0]' and terminal1='$temp_terminal[1]'","0"));
 					if($latlng==""){
-						$latlng=@fetchValue_query("select latlng2 from route where id='$temp_terminal[0]' and terminal2='$temp_terminal[1]'","0");
+						$latlng=sql_escape(@fetchValue_query("select latlng2 from route where id='$temp_terminal[0]' and terminal2='$temp_terminal[1]'","0"));
 					}
 					 
 					$rs=fetchValue_query("insert into client_stage_operator_stage values(NULL,'$clientid','$temp_terminal[0]','$routename', '$temp_terminal[1]','$latlng' )",""); 

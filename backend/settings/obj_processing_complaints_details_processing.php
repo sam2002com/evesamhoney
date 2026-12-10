@@ -1,5 +1,5 @@
 <?php
-	$id = @$_REQUEST['cid'];
+	$id = row_id(@$_REQUEST['cid']);
 	$rs_complaints = fetchValue_array("select * from  complaints_processing where id='$id' "); 
 	$complaints=@$rs_complaints[0]; 
 	$rs_action = fetchValue_array("select * from  complaints_action where ticket_no='$complaints[1]' and status='0' and issued_to='".@$_SESSION["myid"]."' ");

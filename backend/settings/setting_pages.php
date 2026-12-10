@@ -112,6 +112,30 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 				honey_stage_save($rid, @$_POST['d1'], $rid === 7 ? @$_POST['d2'] : $rec['duration_days_alt']);
 			}
 			$done = "Changes saved";
+		} elseif ($settingList === 'view-company' && ($op === 'branch-add' || $op === 'branch-edit')) {
+			$bid = (int)@$_POST['bid'];
+			$bname = trim((string)@$_POST['bname']);
+			$county = trim((string)@$_POST['county']);
+			$area = trim((string)@$_POST['area']);
+			if ($bname === '') { throw new Exception("Branch name is required"); }
+			if (hone("select id from branch where companyid=? and name=? and id<>?", array((string)$rid, $bname, $op === 'branch-edit' ? $bid : 0))) {
+				throw new Exception("This company already has a branch with that name");
+			}
+			if ($op === 'branch-add') {
+				hq("insert into branch (companyid,county,area,latlng,name,theme_color,status,clientid,iconindex,starttime,endtime) values (?,?,?,'',?,'','1',?,'','','')",
+					array((string)$rid, $county, $area, $bname, (string)$owner));
+				$done = "Branch added";
+			} else {
+				if (!hone("select id from branch where id=? and companyid=?", array($bid, (string)$rid))) { throw new Exception("Branch not found"); }
+				hq("update branch set name=?, county=?, area=? where id=? and companyid=?", array($bname, $county, $area, $bid, (string)$rid));
+				$done = "Branch saved";
+			}
+		} elseif ($settingList === 'view-company' && $op === 'branch-delete') {
+			$bid = (int)@$_POST['bid'];
+			if (!hone("select id from branch where id=? and companyid=?", array($bid, (string)$rid))) { throw new Exception("Branch not found"); }
+			if (hone("select id from contact_us where branchid=? limit 1", array((string)$bid))) { throw new Exception("This branch still has contacts. Move or delete them first."); }
+			hq("delete from branch where id=? and companyid=?", array($bid, (string)$rid));
+			$done = "Branch deleted";
 		} elseif ($op === 'delete' && $canDelete) {
 			hq($settingList === 'view-company' ? "delete from company where id=?" : "delete from contact_us where id=?", array($rid));
 			$done = "Deleted";
@@ -155,14 +179,26 @@ if ($settingList === 'view-company') {
 	$heading = $rec['name'];
 	$sub = 'Company';
 	$noun = 'company';
-	$links[] = array($url("act=view-branch&pid=$rid"), 'fa-code-fork', 'Manage branches');
+	$branchForm = function ($op, $button, $b) use ($token) {
+		$h = '<form method="post" action="">' . $token . '<input type="hidden" name="op" value="' . $op . '"><input type="hidden" name="bid" value="' . (int)@$b['id'] . '">';
+		foreach (array('bname' => array('Branch name', 'name'), 'county' => array('County', 'county'), 'area' => array('Area', 'area')) as $field => $f) {
+			$h .= '<input class="form-control" name="' . $field . '" placeholder="' . $f[0] . '" aria-label="' . $f[0] . '"' . ($field === 'bname' ? ' required' : '') . ' value="' . hh(@$b[$f[1]]) . '" style="margin-bottom:6px">';
+		}
+		return $h . '<button class="btn btn-primary btn-sm" type="submit">' . $button . '</button></form>';
+	};
 	$rows = array();
-	foreach ($branches as $b) { $rows[] = array('<b>' . hh($b['name']) . '</b>', hh($b['county'] ?: '-'), hh($b['area'] ?: '-')); }
+	foreach ($branches as $b) {
+		$rows[] = array('<b>' . hh($b['name']) . '</b>', hh($b['county'] ?: '-'), hh($b['area'] ?: '-'),
+			'<details><summary class="fp-link"><i class="fa fa-pencil"></i> Edit</summary>' . $branchForm('branch-edit', 'Save', $b) . '</details>'
+			. '<form method="post" action="" onsubmit="return confirm(\'Delete this branch?\')">' . $token . '<input type="hidden" name="op" value="branch-delete"><input type="hidden" name="bid" value="' . (int)$b['id'] . '">'
+			. '<button class="btn btn-default btn-sm fp-danger" type="submit"><i class="fa fa-trash"></i> Delete</button></form>');
+	}
+	$addBranch = '<details style="margin-bottom:12px"><summary class="btn btn-primary btn-sm"><i class="fa fa-plus"></i> Add branch</summary><div style="max-width:420px;margin-top:10px">' . $branchForm('branch-add', 'Add branch', array()) . '</div></details>';
 	$contacts = array();
 	foreach (hq("select * from contact_us where companyid=? order by name", array((string)$rid)) as $c) {
 		$contacts[] = array($name('view-contacts', $c['id'], $c['name']), hh($c['contacts']), hh($label($c['function'])));
 	}
-	$tabs = array('branches' => array('Branches', array('Branch', 'County', 'Area'), $rows, 'No branches yet.'),
+	$tabs = array('branches' => array('Branches', array('Branch', 'County', 'Area', 'Actions'), $rows, 'No branches yet.', $addBranch),
 		'contacts' => array('Contacts', array('Name', 'Contact', 'Shown for'), $contacts, 'No contacts for this company.'));
 	$stats = array(array('fa-code-fork', count($rows), 'Branches'), array('fa-phone', count($contacts), 'Contacts'));
 	$fields = $input('Name', 'name', $val('name'));
@@ -260,6 +296,7 @@ if ($settingList === 'view-company') {
 		</div>
 <?php $first = true; foreach ($tabs as $k => $t) { ?>
 		<div class="fp-tab" id="fp-tab-<?php echo $k; ?>"<?php echo $first ? '' : ' hidden'; ?>>
+<?php if (!empty($t[4])) { echo $t[4]; } ?>
 <?php if (!$t[2]) { ?>
 			<div class="fp-empty"><?php echo $t[3]; ?></div>
 <?php } else { ?>

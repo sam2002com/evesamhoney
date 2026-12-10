@@ -179,6 +179,8 @@ Rebuilt settings/home.php; role-based cards in include/ehms/dashboard_cards.php 
 
 - Bottom bars are plain dark green (no honeycomb) and the unselected Account tab is brighter; 4 app tests pass.
 
+- Complaint and user screens hardened (SQL escaping, record ids, upload types, chat sign-in, complaint CSRF); branch add/edit/delete on the company page (not yet tried in a browser). 174 backend tests pass.
+
 ## Next task
 Run docs/DEVICE_TEST_PHASE5.md on a device (Phase 5 gate), run Release 1 acceptance AC-01..04,06,07 with evidence, obtain approval before commercial release; then Phase 7.
 Assumptions to confirm: supervisors = administrator accounts; escalation after 3 days overdue; SMS/push providers undecided (email is opt-in via EHMS_NOTIFY_EMAIL=1); the template sendSMS has legacy hard-coded credentials and is deliberately NOT used.

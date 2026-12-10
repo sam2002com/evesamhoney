@@ -6,7 +6,7 @@
     	<div>
 	<?php  
 	
-		$id = @$_REQUEST['cid'];
+		$id = row_id(@$_REQUEST['cid']);
 		
 		if(@$_REQUEST['do'] == 'pub')
 		{
@@ -17,14 +17,14 @@
 			if(isset($_POST['btnForward']))
 			{
 				//move complaints
-				$id = @$_REQUEST['cid'];
+				$id = row_id(@$_REQUEST['cid']);
 				$ticket_no=fetchValue_query("select ticket_no from  complaints_processing  where id='$id' ","0");
 				$dated=date("Y-m-d H:i:s");
 				$timed=date("H:i:s");
-				$action=string_sanitize(str_replace("'","''", @$_POST['txtAction']));
+				$action=string_sanitize(@$_POST['txtAction']);
 				 
 				$sectionid=string_sanitize(@$_POST['sectionid']);
-				$support_channel=fetchValue_query("select section from  users_sections where id='$sectionid'" ,"0");
+				$support_channel=sql_escape(fetchValue_query("select section from  users_sections where id='$sectionid'" ,"0"));
 				$previous_action= fetchValue_query("select id from  complaints_action where ticket_no='$ticket_no' and status='0'" ,"0");
 				
 				$rs_=fetchValue_query("update  complaints_action
@@ -49,7 +49,7 @@
 				
 				proc_log("complaints",$ticket_no,"Complaint forwarded to $support_channel for further action","Forwarded");
 				
-				$staffid=@$_POST['staffid'];
+				$staffid=row_id(@$_POST['staffid']);
 				if($staffid=="")
 				{	
 					$issued_by="System";
@@ -63,7 +63,7 @@
 									//upload attachment
 				for($x=0;$x<sizeof($_FILES['attachment']["name"]);$x++) 
 				{   
-					if(is_file($_FILES['attachment']['tmp_name'][$x]))
+					if(is_file($_FILES['attachment']['tmp_name'][$x]) && attachment_allowed($_FILES['attachment']['name'][$x]))
 					{
 						$entity_type="Evidence attachment for complaint with ticket_no: $ticket_no ";
 						$entityid=$ticket_no;
@@ -81,7 +81,7 @@
 				}
 				
 				
-				$staff_names=fetchValue_query(" select names  from  users where id='$staffid'" ,"0");
+				$staff_names=sql_escape(fetchValue_query(" select names  from  users where id='$staffid'" ,"0"));
 				$issued_to=$staffid;
 				$action_expected=$action; 
 				$action_type="main"; 
@@ -102,11 +102,11 @@
 			}else if(isset($_POST['btnComplete']))
 			{
 				//move complaints
-				$id = @$_REQUEST['cid'];
+				$id = row_id(@$_REQUEST['cid']);
 				$ticket_no=fetchValue_query("select ticket_no from  complaints_processing  where id='$id' ","0");
 				$dated=date("Y-m-d H:i:s");
 				$timed=date("H:i:s");
-				$action=string_sanitize(str_replace("'","''", @$_POST['txtAction'])); 
+				$action=string_sanitize(@$_POST['txtAction']); 
 				 
 				$rs_=fetchValue_query("update  complaints_action
 				set  
@@ -135,7 +135,7 @@
 									//upload attachment
 				for($x=0;$x<sizeof($_FILES['attachment']["name"]);$x++) 
 				{   
-					if(is_file($_FILES['attachment']['tmp_name'][$x]))
+					if(is_file($_FILES['attachment']['tmp_name'][$x]) && attachment_allowed($_FILES['attachment']['name'][$x]))
 					{
 						$entity_type="Evidence attachment for complaint with ticket_no: $ticket_no ";
 						$entityid=$ticket_no;
@@ -162,11 +162,11 @@
 			 if(isset($_POST['btnDisregard']))
 			 {
 				//move complaints
-				$id = @$_REQUEST['cid'];
+				$id = row_id(@$_REQUEST['cid']);
 				$ticket_no=fetchValue_query("select ticket_no from  complaints  where id='$id' ","0");
 				$dated=date("Y-m-d H:i:s");
 				$timed=date("H:i:s");
-				$reason= str_replace("'","''", @$_POST['txtReason']);
+				$reason= string_sanitize(@$_POST['txtReason']);
 				$rs_=fetchValue_query("update  complaints_action
 				set  
 				action_taken='disregarded complaint: $reason',
@@ -179,7 +179,7 @@
 				status='97' 
 				where id='$id'" ,"");
 				
-				$notification= str_replace("'","''", @$_POST['txtNotification']);
+				$notification= string_sanitize(@$_POST['txtNotification']);
 				$message="your complaint has been disregarded, reason: $notification";
 				$quoteid="";
 				$remoteid="";
@@ -205,7 +205,7 @@
 			$rs_=fetchValue_query("update  complaints_action set status='97' where id='$previous_actionid'" ,""); 
 			
 			$sectionid=fetchValue_query("select sectionid from complaints_processing where ticket_no='$ticket_no'",0);
-			$support_channel=fetchValue_query("select section from users_sections where id='$sectionid'",0);
+			$support_channel=sql_escape(fetchValue_query("select section from users_sections where id='$sectionid'",0));
 			$issued_by="System";
 			$issued_to=@$_SESSION["myid"];
 			$action_expected= fetchValue_query("select action_required from  complaints_action  where id='$previous_actionid'","0");
@@ -223,7 +223,7 @@
 			resolution_time='$timed'  
 			where id='$previous_actionid'" ,""); 
 		 
-			$staff_name=@fetchValue_query("select names from users where id='$prev_staffid'",0);
+			$staff_name=sql_escape(@fetchValue_query("select names from users where id='$prev_staffid'",0));
 		 	 
 			proc_log("complaints",$ticket_no,"Pulled unattended complaint from $staff_name in $support_channel","Pull");  
 			include("obj_processing_complaints_details.php"); 
